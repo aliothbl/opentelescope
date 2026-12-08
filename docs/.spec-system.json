@@ -1,0 +1,17 @@
+{
+  "schema": "sdd-4.0",
+  "template_revision": "4.2.0",
+  "installed_at": "2026-12-08 18:40",
+  "policy": "standard",
+  "interop": "inline",
+  "team": "solo",
+  "product": null,
+  "commands": {
+    "test": "",
+    "typecheck": "",
+    "lint": "",
+    "dev": "",
+    "e2e": ""
+  },
+  "lang": "pt"
+}
