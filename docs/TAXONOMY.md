@@ -6,8 +6,7 @@
 
 ## Áreas
 
-<!-- Exemplos — remova ao preencher:
-- api/auth — autenticação e sessão do backend (aliases proibidos: login→api/auth, sso→api/auth)
-- web/checkout — fluxo de compra no frontend (aliases proibidos: carrinho→web/checkout)
-- infra/ci — pipelines de build, teste e deploy (aliases proibidos: actions→infra/ci, gha→infra/ci)
--->
+- archive — busca, download e cache no MAST, mais o parser de ID de dataset (aliases proibidos: mast→archive, download→archive, ids→archive)
+- io — abrir ASDF do Roman (L1/L2/L3) e converter para FITS (aliases proibidos: asdf→io, convert→io, fits→io)
+- viz — stretch, normalização e pré-visualização PNG (aliases proibidos: preview→viz, png→viz)
+- cli — linha de comando `roman` (aliases proibidos: comandos→cli)
