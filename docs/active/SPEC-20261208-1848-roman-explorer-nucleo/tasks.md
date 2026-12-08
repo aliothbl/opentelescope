@@ -4,7 +4,7 @@
 
 ## Tasks
 
-- [ ] 1.0 Project skeleton, environment (uv + Python 3.11) and CI (FR-17, FR-19, LICENSE from FR-18)
+- [x] 1.0 Project skeleton, environment (uv + Python 3.11) and CI (FR-17, FR-19, LICENSE from FR-18) (2026-12-08 20:55, commit `1dc11c7`)
 - [ ] 2.0 `ids.py` — dataset ID parser (FR-6)
 - [ ] 3.0 `io.py` + synthetic ASDF fixtures (FR-7, FR-8, FR-9, FR-10)
 - [ ] 4.0 `convert.py` — ASDF to FITS with SIP and WCSERRMX (FR-11, FR-12)

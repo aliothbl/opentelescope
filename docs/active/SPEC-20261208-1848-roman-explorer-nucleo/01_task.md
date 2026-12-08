@@ -24,16 +24,16 @@ Create the package base so the next tasks have somewhere to write code, a local 
 
 ## Subtasks
 
-- [ ] 1.1 Install uv (official installer, `~/.local/bin`) and `uv python install 3.11`; record the versions in the journal.
-- [ ] 1.2 `pyproject.toml`: hatchling, `requires-python >=3.11`, dependencies and bounds from the techspec, empty `color`/`catalog` extras, `dev` group (pytest, ruff, mypy), script `roman = "roman_explorer.cli:app"`, ruff, mypy (`strict` on `src`, ignore_missing_imports for libs without stubs) and pytest configuration (`remote` marker, `addopts`).
-- [ ] 1.3 `uv lock` and `uv sync`; if `roman_datamodels` 0.22 rejects asdf 5.x, record the resolved pair in the journal (`decision`).
-- [ ] 1.4 `src/roman_explorer/__init__.py` (with `__version__`), `errors.py` (hierarchy from the techspec) and `config.py` (`Settings` and cache directory resolution: parameter > `ROMAN_EXPLORER_CACHE` > `XDG_CACHE_HOME` > `~/.cache/roman-explorer`; `repr` without the token).
-- [ ] 1.5 Minimal `cli.py` (`typer` app with `--version`) so the entry point exists.
-- [ ] 1.6 `.gitignore`: `data/`, `*.asdf`, `*.fits`, `.venv/`, `__pycache__/`, `.mypy_cache/`, `.ruff_cache/`, `.pytest_cache/`.
-- [ ] 1.7 BSD-3-Clause `LICENSE` (holder Alioth Latour, 2026).
-- [ ] 1.8 `.github/workflows/ci.yml`: 3.11/3.12 matrix, `astral-sh/setup-uv`, `uv sync --locked`, ruff, mypy, pytest. Do not touch `docs-gate.yml`.
-- [ ] 1.9 Fill `commands` in `docs/.spec-system.json`: test=`uv run pytest`, typecheck=`uv run mypy src`, lint=`uv run ruff check .`.
-- [ ] 1.10 Tests: `tests/conftest.py` with the network block; `tests/test_config.py` (cache precedence, token read from the environment and absent from `repr`, socket blocked outside `remote`).
+- [x] 1.1 Install uv (official installer, `~/.local/bin`) and `uv python install 3.11`; record the versions in the journal. (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.2 `pyproject.toml`: hatchling, `requires-python >=3.11`, dependencies and bounds from the techspec, empty `color`/`catalog` extras, `dev` group (pytest, ruff, mypy), script `roman = "roman_explorer.cli:app"`, ruff, mypy (`strict` on `src`, ignore_missing_imports for libs without stubs) and pytest configuration (`remote` marker, `addopts`). (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.3 `uv lock` and `uv sync`; if `roman_datamodels` 0.22 rejects asdf 5.x, record the resolved pair in the journal (`decision`). (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.4 `src/roman_explorer/__init__.py` (with `__version__`), `errors.py` (hierarchy from the techspec) and `config.py` (`Settings` and cache directory resolution: parameter > `ROMAN_EXPLORER_CACHE` > `XDG_CACHE_HOME` > `~/.cache/roman-explorer`; `repr` without the token). (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.5 Minimal `cli.py` (`typer` app with `--version`) so the entry point exists. (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.6 `.gitignore`: `data/`, `*.asdf`, `*.fits`, `.venv/`, `__pycache__/`, `.mypy_cache/`, `.ruff_cache/`, `.pytest_cache/`. (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.7 BSD-3-Clause `LICENSE` (holder Alioth Latour, 2026). (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.8 `.github/workflows/ci.yml`: 3.11/3.12 matrix, `astral-sh/setup-uv`, `uv sync --locked`, ruff, mypy, pytest. Do not touch `docs-gate.yml`. (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.9 Fill `commands` in `docs/.spec-system.json`: test=`uv run pytest`, typecheck=`uv run mypy src`, lint=`uv run ruff check .`. (2026-12-08 20:55, commit `1dc11c7`)
+- [x] 1.10 Tests: `tests/conftest.py` with the network block; `tests/test_config.py` (cache precedence, token read from the environment and absent from `repr`, socket blocked outside `remote`). (2026-12-08 20:55, commit `1dc11c7`)
 
 ## Implementation Details
 
@@ -48,9 +48,9 @@ See techspec.md: "Component Overview" (config, errors), "Technical Dependencies"
 
 ## Task Tests
 
-- [ ] Unit tests (`test_config.py`)
-- [ ] Integration tests (entry point `roman --version` via `CliRunner`)
-- [ ] E2E: not applicable
+- [x] Unit tests (`test_config.py`) (2026-12-08 20:55, commit `1dc11c7`)
+- [x] Integration tests (entry point `roman --version` via `CliRunner`) (2026-12-08 20:55, commit `1dc11c7`)
+- [x] E2E: not applicable (2026-12-08 20:55, commit `1dc11c7`)
 
 <critical>ALWAYS CREATE AND RUN THE TASK TESTS BEFORE CONSIDERING IT DONE</critical>
 

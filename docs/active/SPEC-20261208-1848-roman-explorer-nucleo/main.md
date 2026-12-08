@@ -81,7 +81,7 @@ Roman data is published on MAST in ASDF, a format poorly supported by everyday a
 - [ ] `viz.preview` produces a figure with RA/Dec axes when there is a WCS and `viz.save_png` produces a reduced PNG with bad dq transparent (covers FR-13, FR-14) | verify: `uv run pytest tests/test_viz.py`
 - [ ] `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadata and the maximum astrometry error in the header (covers FR-11, FR-12) | verify: `uv run pytest tests/test_convert.py`
 - [ ] CLI `search`, `download`, `info`, `preview`, `to-fits` work on fixtures, with help and exit code ≠ 0 on error (covers FR-15, FR-16) | verify: `uv run pytest tests/test_cli.py`
-- [ ] Clean lint and types and the project CI workflow present (covers FR-19) | verify: `uv run ruff check . && uv run mypy src && test -f .github/workflows/ci.yml`
-- [ ] Default suite runs without network; tests against the real MAST marked `remote` (covers FR-17) | verify: `uv run pytest -m "not remote"`
-- [ ] README and BSD-3-Clause LICENSE present (covers FR-18) | verify: `test -f README.md && grep -q "BSD 3-Clause" LICENSE`
+- [x] Clean lint and types and the project CI workflow present (covers FR-19) (2026-12-08 21:08, commit `1dc11c7`, verify: exit 0) | verify: `uv run ruff check . && uv run mypy src && test -f .github/workflows/ci.yml`
+- [x] Default suite runs without network; tests against the real MAST marked `remote` (covers FR-17) (2026-12-08 21:08, commit `1dc11c7`, verify: exit 0) | verify: `uv run pytest -m "not remote"`
+- [x] README and BSD-3-Clause LICENSE present (covers FR-18) (2026-12-08 21:08, commit `1dc11c7`, verify: exit 0) | verify: `test -f README.md && grep -q "BSD 3-Clause" LICENSE`
 - [ ] From a real program 1004 ID, `download → info → preview → to-fits` run in sequence and the FITS opens in DS9 with correct coordinates (covers FR-2, FR-11) | evidence: manual @aliothbl

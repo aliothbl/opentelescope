@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-08 20:55
-**Where I am:** task 1.0 implemented and translated to English; review cycle 1 = APPROVED WITH OBSERVATIONS on the PT version (stale); M1/L1–L4 fixed; cycle 2 pending
-**Next step:** task 01 review cycle 2 → tick 1.0 → commit (user decides per-task commits) → gate for task 2.0
+**Last updated:** 2026-12-08 21:08
+**Where I am:** task 1.0 DONE (commit 1dc11c7, review cycle 2 APPROVED WITH OBSERVATIONS); session ended by the user
+**Next step:** ask user about the 2 premature criteria (FR-17, FR-18); then gate for task 2.0 (ids.py)
 **Last decision:** project language = English everywhere, docs/ included (user, 2026-12-08 20:18); asdf pinned 3.x (rad 0.22 requires asdf<4)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
@@ -15,7 +15,7 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0 in review) | 2026-12-08 20:23 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0 done) | 2026-12-08 21:08 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -37,7 +37,7 @@
 - pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/*, tests/*
 
 ### Where I stopped
-- after translating code + docs; before review cycle 2 of task 1.0
+- after task 1.0 commit + verify; open: FR-17/FR-18 criteria ticked early by weak verify commands
 
 ### Sessions (max 5 lines + 1 aggregate)
 - 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
@@ -126,3 +126,22 @@ User decisions (2026-12-08 20:47), answering "1 - sim / 2 - sim":
 ## 2026-12-08 20:55 — [note] task 01 review cycle 2: APPROVED WITH OBSERVATIONS (no Critical/High/Medium; L1 docstring + L2 test fixed after review; L3 lint label done by user decision; L4 CI double-trigger/tag pins and L5 move CLI test to test_cli.py in task 8.0 left open)
 
 ⎿ commit 1151d89+dirty · 14 files changed, 287 insertions(+), 184 deletions(-)
+
+## 2026-12-08 21:08 — [note] verify: 3/9 criteria passed (commit `1dc11c7`)
+
+- FAIL: `ids.parse_id` decomposes valid IDs and rejects invalid one…
+- FAIL: `archive.search`/`download` apply filters, file and search …
+- FAIL: `io.open_image` opens synthetic L2 and L3 with data/err/dq/…
+- FAIL: `viz.preview` produces a figure with RA/Dec axes when there…
+- FAIL: `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadat…
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- PASS: Clean lint and types and the project CI workflow present (c…
+- PASS: Default suite runs without network; tests against the real …
+- PASS: README and BSD-3-Clause LICENSE present (covers FR-18) | ve…
+
+## 2026-12-08 21:08 — [note] verify ticked 3 criteria; 2 are premature (README stub, no remote tests yet)
+
+specctl verify (2026-12-08 21:08) marked [x]: lint/types/CI (FR-19, correct), offline suite (FR-17) and README/LICENSE (FR-18).
+FR-17 and FR-18 passed only because their verify commands are weak: README.md is the task-1.0 stub and no @pytest.mark.remote test exists yet.
+Treat both as NOT done in substance: re-verify at task 9.0; ask the user whether to reopen them now or strengthen their verify commands.
+⎿ commit 1dc11c7+dirty · 4 files changed, 30 insertions(+), 18 deletions(-)
