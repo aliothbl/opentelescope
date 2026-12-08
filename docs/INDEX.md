@@ -1,5 +1,5 @@
 # INDEX
 
-> GERADO — specctl index — NÃO EDITAR
+> GENERATED — specctl index — DO NOT EDIT
 
-_Sem features ainda._
+_No features yet._

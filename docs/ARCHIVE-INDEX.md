@@ -1,5 +1,5 @@
 # ARCHIVE-INDEX
 
-> GERADO — specctl index — NÃO EDITAR
+> GENERATED — specctl index — DO NOT EDIT
 
-_Vazio._
+_Empty._

@@ -1,54 +1,56 @@
-# CLAUDE.md — mission-roman
+# CLAUDE.md — roman-explorer
 
-> Regra dura de posicionamento: este bloco imperativo fica SEMPRE no TOPO, antes de qualquer outra seção. `specctl entrypoints` garante isso em regeneração/merge.
+> Hard placement rule: this imperative block ALWAYS stays at the TOP, before any other section. `specctl entrypoints` enforces this on regeneration/merge.
 
-## HARD BANS (TIER-0) — valem em TODA resposta
+## HARD BANS (TIER-0) — apply to EVERY answer
 
-1. **R.6.2** — só o USUÁRIO aceita entrega incompleta, defere ou adia (qualquer "deixar pra depois", em QUALQUER momento) — NUNCA a IA por conta própria. PERGUNTE item a item (implementar agora / SPEC nova / aceitar gap), com citação do usuário.
-2. **LOG append-only** — NUNCA editar entradas antigas do `## LOG` do journal.md; correção = nova entrada.
-3. **`docs/active/` VAZIO em `main`** — SPEC ativa vive só em branch (CI bloqueia).
-4. **Temporários na pasta da SPEC** — `tmp/` (descartável) ou `evidence/` (persistente); sem SPEC → `.scratch/`. Nunca na raiz.
-5. **PROIBIDO varrer `scripts/specctl.mjs` ou re-ler `docs/rules/*` só para "garantir compliance"** — os gates dizem o que falta (`close <id> --dry`). Ler a rule DA TAREFA no momento do uso é o caminho certo, não viola este ban.
+1. **R.6.2** — only the USER accepts incomplete delivery, defers or postpones (any "leave it for later", at ANY moment) — NEVER the AI on its own. ASK item by item (implement now / new SPEC / accept the gap), with the user's quote.
+2. **Append-only LOG** — NEVER edit old entries in the journal.md `## LOG`; a correction = a new entry.
+3. **`docs/active/` EMPTY on `main`** — an active SPEC lives only on a branch (CI blocks).
+4. **Temp files in the SPEC folder** — `tmp/` (disposable) or `evidence/` (persistent); no SPEC → `.scratch/`. Never at the root.
+5. **FORBIDDEN to sweep `scripts/specctl.mjs` or re-read `docs/rules/*` just to "ensure compliance"** — the gates say what is missing (`close <id> --dry`). Reading the rule FOR THE TASK at the moment of use is the right path and does not violate this ban.
 
-**Núcleo (R.1–R.17), sempre carregado:** @docs/RULES.md
+**Core (R.1–R.17), always loaded:** @docs/RULES.md
 
-**R.9 — 1ª linha de TODA resposta = classificação:** `[continuidade: SPEC-x]` (trabalho de SPEC existente) | `[nova]` (demanda que muda comportamento/código do produto → exige SPEC) | `[livre]` (pergunta, análise, leitura, config de ferramenta, bump de harness — nada que altere o produto; sem SPEC). Ambíguo? PERGUNTE. `/spec` abre os fluxos guiados.
+**R.9 — 1st line of EVERY answer = classification:** `[continuation: SPEC-x]` (work on an existing SPEC) | `[new]` (request that changes product behavior/code → requires a SPEC) | `[free]` (question, analysis, reading, tool config, harness bump — nothing that changes the product; no SPEC). Ambiguous? ASK. `/spec` opens the guided flows (`/spec close | status | pause | resume | import`).
 
-## Estrutura docs/
+## docs/ structure
 
-- `docs/RULES.md` — núcleo do processo (R.1–R.17); detalhe situacional em `docs/rules/*`
-- `docs/features/<area>.md` — memória viva por área · `docs/INDEX.md` — mapa (GERADO)
-- `docs/active|future|archive|discard/SPEC-<ts>-<slug>/` — main.md (contrato) + journal.md (SNAPSHOT + LOG)
-- `docs/claims/` — trabalho em voo visível em main · `docs/programs/` — DAGs de SPECs · `docs/PROGRAMS.md` (GERADO) + `docs/ROADMAP.md` — o que pegar a seguir (`specctl next`) · `docs/DEFERRED.md` (GERADO) — deferidos R.6.2
-- `docs/TAXONOMY.md` — áreas canônicas · `docs/ARCHITECTURE.md` — mapa região→feature
-- `docs/CONSTITUTION.md` — princípios · manifesto: `docs/.spec-system.json`
+- `docs/RULES.md` — process core (R.1–R.17); situational detail in `docs/rules/*`
+- `docs/features/<area>.md` — living memory per area · `docs/INDEX.md` — map (GENERATED)
+- `docs/active|future|archive|discard/SPEC-<ts>-<slug>/` — main.md (contract) + journal.md (SNAPSHOT + LOG)
+- `docs/claims/` — in-flight work visible on main · `docs/programs/` — SPEC DAGs · `docs/PROGRAMS.md` (GENERATED) + `docs/ROADMAP.md` — what to pick up next (`specctl next`) · `docs/DEFERRED.md` (GENERATED) — R.6.2 deferrals
+- `docs/TAXONOMY.md` — canonical areas · `docs/ARCHITECTURE.md` — region→feature map
+- `docs/CONSTITUTION.md` — principles · manifest: `docs/.spec-system.json`
 
-## Comandos
+## Commands
 
-- (defina os labels em docs/.spec-system.json → commands)
+- test: `uv run pytest`
+- typecheck: `uv run mypy src`
+- lint: `uv run ruff check . && uv run ruff format --check .`
 
-Labels `test/typecheck/lint/dev/e2e` espelhados em `docs/.spec-system.json` — hooks, CI e `verify:` consomem de lá; não hardcode.
+Labels `test/typecheck/lint/dev/e2e` are mirrored in `docs/.spec-system.json` — hooks, CI and `verify:` read them from there; do not hardcode.
 
-## Skills e quando disparar
+## Skills and when to trigger them
 
-| Situação | Skill |
+| Situation | Skill |
 |---|---|
-| Implementar contra lib/framework/API externa cuja API atual você não domina | **Context7 MCP** — confirme assinatura/versão antes de codar (se indisponível: vendor docs / WebSearch) |
-| UI / frontend / estilização | frontend-design (se instalada) |
-| Porte G — fase PRD (se pipeline instalado) | sdd-create-prd |
-| Fases seguintes (se instalado) | sdd-create-techspec → sdd-create-tasks → sdd-run-task → sdd-run-qa / sdd-review-feature / sdd-fix-bugs |
+| Implementing against an external lib/framework/API whose current API you do not know well | **Context7 MCP** — confirm signature/version before coding (if unavailable: vendor docs / WebSearch) |
+| UI / frontend / styling | frontend-design (if installed) |
+| Size L — PRD phase (if the pipeline is installed) | sdd-create-prd |
+| Next phases (if installed) | sdd-create-techspec → sdd-create-tasks → sdd-run-task → sdd-run-qa / sdd-review-feature / sdd-fix-bugs |
 
-## Mapa de referências — ler SÓ no momento do uso
+## Reference map — read ONLY at the moment of use
 
-`docs/rules/`: formats (criar/editar artefato) · lifecycle (transições de ciclo de vida) · programs (DAG de SPECs) · interop (workspace externo / pipeline prd) · context (compactação/orçamentos) · retrieval (archive N3) · verification (`verify:` e gates) · team (claims/multi-dev/onboarding) · ci (gates de CI).
+`docs/rules/`: formats (create/edit artifact) · lifecycle (lifecycle transitions) · programs (SPEC DAG) · interop (external workspace / prd pipeline) · context (compaction/budgets) · retrieval (L3 archive) · verification (`verify:` and gates) · team (claims/multi-dev/onboarding) · ci (CI gates).
 
 <!-- projeto:início -->
-## Projeto
+## Project
 
-Pacote Python (`roman-explorer`, nome provisório) para buscar no MAST, baixar, abrir, visualizar e converter (ASDF → FITS) imagens WFI do Nancy Grace Roman Space Telescope. Núcleo: `archive`, `ids`, `io`, `viz`, `convert`, `cli`; módulos opcionais `color` e `catalog`. Fora do escopo: redução a partir de L1, espectroscopia, interface web.
+Python package (`roman-explorer`) to search MAST for, download, open, visualize and convert (ASDF → FITS) WFI images from the Nancy Grace Roman Space Telescope. Core: `archive`, `ids`, `io`, `viz`, `convert`, `cli`; optional modules `color` and `catalog`. Out of scope: reduction from L1, spectroscopy, web interface. Public repo (BSD-3-Clause): code, messages and docs in English.
 
 **Stack:** Python 3.11+ · uv · roman_datamodels + asdf + gwcs · astroquery · astropy · numpy · matplotlib · typer · tenacity · pytest/ruff/mypy
 <!-- projeto:fim -->
 
 ---
-GERADO por `specctl entrypoints` — edite apenas o bloco projeto (entre marcadores).
+GENERATED by `specctl entrypoints` — edit only the project block (between markers).

@@ -1,9 +1,9 @@
-# ROADMAP — ordem de execução do backlog avulso
+# ROADMAP — execution order of the standalone backlog
 
-> Priorização humana das SPECs future SEM programa. Editado por PR dedicado (single-writer).
-> SPECs de programa NÃO entram aqui — a ordem delas vem do grafo (docs/programs/).
+> Human prioritization of future SPECs WITHOUT a program. Edited by a dedicated PR (single-writer).
+> Program SPECs do NOT go here — their order comes from the graph (docs/programs/).
 
-<!-- Exemplo — substitua pela ordem real (uma SPEC por linha):
+<!-- Example — replace with the real order (one SPEC per line):
 1. SPEC-20260702-1010-custom-hostnames
 2. SPEC-20260703-0930-audit-log
 -->

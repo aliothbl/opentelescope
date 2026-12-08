@@ -1,37 +1,46 @@
 # Journal — SPEC-20261208-1848
 
-## SNAPSHOT (sobrescrever — DEVE caber nas primeiras 60 linhas do arquivo)
+## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Última atualização:** 2026-12-08 18:48
-**Onde tô:** SPEC aberta, contrato semente (main.md) aprovado no plan mode
-**Próximo passo:** /sdd-create-prd (copiar a spec original para intake/; fechar as 6 perguntas em aberto)
-**Última decisão:** pipeline completo, modo gated
-**Bloqueio atual:** nenhum
-**Se retomar, ler:** main.md desta SPEC + LOG
+**Last updated:** 2026-12-08 20:55
+**Where I am:** task 1.0 implemented and translated to English; review cycle 1 = APPROVED WITH OBSERVATIONS on the PT version (stale); M1/L1–L4 fixed; cycle 2 pending
+**Next step:** task 01 review cycle 2 → tick 1.0 → commit (user decides per-task commits) → gate for task 2.0
+**Last decision:** project language = English everywhere, docs/ included (user, 2026-12-08 20:18); asdf pinned 3.x (rad 0.22 requires asdf<4)
+**Current blocker:** none
+**On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
-### Fases
-| # | Descrição | Status | Atualizado |
+### Phases
+| # | Description | Status | Updated |
 |---|---|---|---|
-| 1 | PRD (/sdd-create-prd) | pendente | 2026-12-08 18:48 |
-| 2 | Techspec (/sdd-create-techspec) | pendente | 2026-12-08 18:48 |
-| 3 | Tasks (/sdd-create-tasks) | pendente | 2026-12-08 18:48 |
-| 4 | Execução (/sdd-run-task, gated) | pendente | 2026-12-08 18:48 |
-| 5 | QA + review da feature | pendente | 2026-12-08 18:48 |
+| 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
+| 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
+| 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0 in review) | 2026-12-08 20:23 |
+| 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
-### Fatos confirmados / Inferências prováveis / Dúvidas em aberto
-- fato: repo sem código; só o kit spec-system 4.2.0 (commit 1ff1e31)
-- inferência: commands do manifesto serão uv run pytest / uv run mypy src / uv run ruff check . quando existir pyproject.toml
-- dúvida: objetivo principal, alvo de teste, nome do pacote, PyPI, ambiente (local × Roman Research Nexus), repo público/privado e licença
+### Confirmed facts / Likely inferences / Open questions
+- fact: uv 0.13.13 in ~/.local/bin (not on the shell PATH); cpython 3.11.18 and 3.12.16 managed by uv
+- fact: lock = roman-datamodels 0.22.0, rad 0.22.0, asdf 3.5.0, gwcs 0.24.0, astroquery 0.4.12, astropy 8.0.3, numpy 2.4.6
+- fact: rdm 0.22 arrays are plain/lazy (NDArrayType) → copy with np.array; unit via meta.cal_step.flux (INCOMPLETE by default in maker_utils)
+- fact: old LOG entries stay in PT (append-only); intake/ stays verbatim PT (formats §10); SPEC id/slug unchanged (R.1)
+- inference: roman_wfi column names (program/filter/level) unknown → validate in the remote test (task 9.2)
+- question: real program 1004 ID for the manual test; whether the `lint` label should include `ruff format --check` (review L5, user decision)
 
-### Respostas-chave do usuário
+### Key user answers
+- 2026-12-08 19:22: bad dq = DO_NOT_USE only; cache ~/.cache/roman-explorer; install uv + Python 3.11
+- 2026-12-08 20:18: "docs/ em inglês também"
 
-### Tentativas que falharam
+### Failed attempts
+- uv lock with asdf>=5.4,<6 (techspec) → unsatisfiable with rad 0.22
 
-### Arquivos tocados
+### Files touched
+- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/*, tests/*
 
-### Onde parei
+### Where I stopped
+- after translating code + docs; before review cycle 2 of task 1.0
 
-### Sessões (máx 5 linhas + 1 agregada)
+### Sessions (max 5 lines + 1 aggregate)
+- 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
 
 ## LOG (append-only — NUNCA editar entradas antigas)
 <!-- tipos: ativação descoberta decisão tentativa blocker unblock refactor nota conclusão | entrada nova: specctl log -->
@@ -45,3 +54,75 @@
 ## 2026-12-08 18:48 — [nota] Fonte: spec do projeto 'Spec projeto Python para imagens do Roman' (2026-12-08, @Alioth); copiar o texto original para intake/ no /sdd-create-prd. 6 perguntas em aberto ficam para o PRD.
 
 ⎿ commit 1ff1e31+dirty · 1 file changed, 4 insertions(+), 5 deletions(-)
+
+## 2026-12-08 19:18 — [decisão] PRD aprovado (RF-1..RF-19); critérios refinados com (cobre RF-n)
+
+Respostas do usuário (2026-12-08 19:14): objetivo principal = catálogos de estrelas (catalog antes de color);
+dado de teste = Galactic Plane Survey (programa 1004); nome roman-explorer, só uso próprio (sem PyPI);
+roda local; repo público BSD-3-Clause.
+Mudança de contrato aprovada pelo usuário: critério viz ampliado (preview + PNG); novos critérios
+para suíte offline (RF-17) e README/LICENSE (RF-18); CI (RF-19) no critério de lint/tipos.
+Spec original copiada para intake/spec-projeto-python-imagens-roman.md.
+⎿ commit 1151d89+dirty · 1 file changed, 11 insertions(+), 8 deletions(-)
+
+## 2026-12-08 19:54 — [decisão] Techspec aprovada (techspec.md)
+
+Aprovada pelo usuário em 2026-12-08 19:22 ("Aprovar e seguir").
+- MAST via astroquery MastMissions(mission="roman_wfi") em vez de Observations(obs_collection="ROMAN"): é a interface documentada para o Roman. Contrapartida: os nomes de colunas não estão documentados e ficam num mapa único validado pelo teste remote.
+- Unidade: roman_datamodels 0.22 usa ndarray puro. L2 = MJy/sr se meta.cal_step.flux == COMPLETE, senão DN/s; L3 = MJy/sr.
+- Pixels ruins = só DO_NOT_USE por padrão, com bad_bits configurável (escolha do usuário).
+- Cache padrão em ~/.cache/roman-explorer (XDG, ROMAN_EXPLORER_CACHE) (escolha do usuário). Buscas em ECSV com hash dos parâmetros e TTL de 24 h; downloads atômicos .part + os.replace, com checagem de tamanho.
+- FITS com SCI/ERR/DQ, gwcs.to_fits_sip(max_pix_error=0.1) e WCSERRMX = erro máximo numa grade 64x64 (arcsec).
+- Versões: roman_datamodels 0.22.*, gwcs 0.24.*, asdf 5.x, astroquery >=0.4.12, travadas em uv.lock.
+- Ambiente: o usuário autorizou instalar o uv no próprio usuário + Python 3.11 (o sistema só tem 3.10).
+- Rejeitados: romancal (pesado), cache do astroquery (sem TTL), ASDF-in-FITS (o DS9 não lê).
+⎿ commit 1151d89+dirty · 4 files changed, 29 insertions(+), 16 deletions(-)
+
+## 2026-12-08 19:59 — [decisão] Tasks aprovadas: 9 tasks (tasks.md, 01..09_task.md)
+
+Lista de alto nível aprovada pelo usuário em 2026-12-08 ("Aprovar as 9 tasks").
+1.0 esqueleto+uv+CI (RF-17/19, LICENSE) · 2.0 ids (RF-6) · 3.0 io+fixtures (RF-7..10) · 4.0 convert (RF-11/12) · 5.0 viz (RF-13/14) · 6.0 archive.search (RF-1/3/4/5) · 7.0 archive.download (RF-2) · 8.0 cli (RF-15/16) · 9.0 README + remote + roteiro manual (RF-18, gate).
+Dependências: 1→2→3→{4,5}; 1→2→6→7; {3..7}→8→9. Fase 4 (Execução) = tasks 1.0–9.0.
+O teste remote (9.2) acessa a rede: pedir autorização ao usuário antes de rodar.
+⎿ commit 1151d89+dirty · 4 files changed, 44 insertions(+), 17 deletions(-)
+
+## 2026-12-08 20:17 — [decisão] task 01: asdf fixado em 3.x (rad 0.22 exige asdf<4)
+
+O uv lock com asdf>=5.4,<6 (techspec) falhou: rad==0.22.0, dependência do roman_datamodels 0.22, exige asdf>=2.14.2,<4.0.
+Aplicado o fallback previsto na techspec ("o lock indica o par compatível"): asdf>=3.3,<4. Resolvido: asdf 3.5.0.
+Lock (83 pacotes): roman-datamodels 0.22.0, rad 0.22.0, asdf 3.5.0, asdf-astropy 0.12.0, gwcs 0.24.0, astroquery 0.4.12, astropy 8.0.3, numpy 2.4.6, matplotlib 3.11.2, typer 0.29.3, tenacity 9.2.1; dev: pytest 9.2.0, ruff 0.17.6, mypy 2.4.1.
+Ambiente: uv 0.13.13 em ~/.local/bin (fora do PATH do shell: os comandos usam PATH="$HOME/.local/bin:$PATH" ou o usuário roda `uv python update-shell`); cpython 3.11.18 e 3.12.16 gerenciados pelo uv.
+Smoke: mk_level2_image(64x64) → rdm.open → ImageModel, data NDArrayType (lazy: copiar com np.array na task 3.0), cal_step.flux=INCOMPLETE por padrão, meta.wcs avaliável.
+⎿ commit 1151d89+dirty · 6 files changed, 85 insertions(+), 27 deletions(-)
+
+## 2026-12-08 20:17 — [nota] task 01 review cycle 1: iniciado
+
+⎿ commit 1151d89+dirty · 6 files changed, 94 insertions(+), 27 deletions(-)
+
+## 2026-12-08 20:23 — [decisão] Project language switched to English (code, product, and docs/)
+
+User decision (2026-12-08 20:18): "docs/ em inglês também" — after agreeing the public repo should be entirely in English.
+Scope: src/, tests/, CLI and error messages, README, pyproject, CI, and docs/ (manifest lang pt → en, TAXONOMY, CONSTITUTION, claim, main/prd/techspec/tasks/NN_task, journal SNAPSHOT).
+Unchanged by process rules: old journal LOG entries (append-only, stay in PT); intake/ verbatim source copy (rules/formats §10); SPEC id/slug (R.1); branch name.
+Contract impact: PRD UX message examples become English; acceptance criteria are translated with the same meaning (no scope change).
+Task 01 review cycle 1 is stale (ran on the PT version); a new cycle runs after the translation.
+⎿ commit 1151d89+dirty · 6 files changed, 99 insertions(+), 28 deletions(-)
+
+## 2026-12-08 20:23 — [nota] task 01 review cycle 1: APPROVED WITH OBSERVATIONS (stale: PT version; M1 .gitignore data/ also ignores tests/data/; L1-L7 low)
+
+⎿ commit 1151d89+dirty · 6 files changed, 108 insertions(+), 28 deletions(-)
+
+## 2026-12-08 20:28 — [note] task 01 review cycle 2: started (English version; M1 and L1-L4 addressed)
+
+⎿ commit 1151d89+dirty · 14 files changed, 276 insertions(+), 184 deletions(-)
+
+## 2026-12-08 20:47 — [decision] Per-task commits; lint label includes ruff format --check
+
+User decisions (2026-12-08 20:47), answering "1 - sim / 2 - sim":
+1. Commit after each task once its review approves, with the trailer `Spec: SPEC-20261208-1848-roman-explorer-nucleo` (R.17).
+2. Manifest `commands.lint` = `uv run ruff check . && uv run ruff format --check .`, mirroring CI (closes task 01 review finding L5).
+⎿ commit 1151d89+dirty · 14 files changed, 280 insertions(+), 184 deletions(-)
+
+## 2026-12-08 20:55 — [note] task 01 review cycle 2: APPROVED WITH OBSERVATIONS (no Critical/High/Medium; L1 docstring + L2 test fixed after review; L3 lint label done by user decision; L4 CI double-trigger/tag pins and L5 move CLI test to test_cli.py in task 8.0 left open)
+
+⎿ commit 1151d89+dirty · 14 files changed, 287 insertions(+), 184 deletions(-)

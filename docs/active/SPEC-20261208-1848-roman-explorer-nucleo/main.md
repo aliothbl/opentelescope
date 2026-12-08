@@ -1,81 +1,87 @@
-# SPEC-20261208-1848: Núcleo do roman-explorer
+# SPEC-20261208-1848: roman-explorer core
 
 **Status:** active
-**Porte:** G
+**Size:** L
 **Owner:** @aliothbl
-**Criada:** 2026-12-08 18:48
-**Ativada:** 2026-12-08 18:48
-**Concluída:** —
-**Pausada em:** —
-**Commit final:** —
+**Created:** 2026-12-08 18:48
+**Activated:** 2026-12-08 18:48
+**Completed:** —
+**Paused at:** —
+**Final commit:** —
 **Keywords:** roman, mast, asdf, fits, wfi, astroquery, roman_datamodels, preview
 **Features:** archive, io, viz, cli
 **Branch:** feat/roman-explorer-nucleo
-**Programa:** —
+**Program:** —
 **Workspace:** —
-**Origem:** usuário em 2026-12-08 18:48
-**Resumo:** Núcleo do pacote Python roman-explorer: buscar e baixar imagens WFI do Roman no MAST, abrir ASDF, gerar PNG e converter para FITS, por API e CLI.
+**Origin:** user on 2026-12-08 18:48
+**Summary:** Core of the roman-explorer Python package: search and download Roman WFI images from MAST, open ASDF, render PNG and convert to FITS, via API and CLI.
+**PRD:** prd.md (2026-12-08 19:18)
+**TechSpec:** techspec.md (2026-12-08 19:54)
+**Tasks:** tasks.md
+**Language:** English for code, product and docs (user decision 2026-12-08 20:18; translated 2026-12-08 20:23)
 
-## Objetivo
+## Goal
 
-Os dados do Roman saem no MAST em ASDF, um formato pouco suportado pelas ferramentas de astronomia do dia a dia. O núcleo do roman-explorer resolve de ponta a ponta o caminho "ID do MAST → arquivo local → resumo → PNG → FITS que abre no DS9", por uma API Python simples e pela CLI `roman`. É a base sobre a qual entram depois os módulos de cores e de catálogos.
+Roman data is published on MAST in ASDF, a format poorly supported by everyday astronomy tools. The roman-explorer core solves the path "MAST ID → local file → summary → PNG → FITS that opens in DS9" end to end, through a simple Python API and the `roman` CLI. It is the base on which the color and catalog modules are built later.
 
-## Escopo
+## Scope
 
-**DENTRO:**
-- Pacote `src/roman_explorer/` com `pyproject.toml` (Python ≥ 3.11, uv), extras `color`/`catalog` declarados mas vazios.
-- `ids.py`: parser do ID de dataset (`r0000101001001001001_0002_wfi01_f158`) para dataclass.
-- `archive.py`: `search` (alvo, coordenadas, programa, filtro, nível) e `download` com cache, retry com backoff, timeout configurável, cache de buscas de 24 h e `MAST_API_TOKEN` opcional.
-- `io.py`: `open_image` para L2 (`ImageModel`) e L3 (`MosaicModel`) expondo data/err/dq/wcs/meta; `summary`; L1 só metadados.
-- `viz.py`: `preview` (asinh, percentis, eixos RA/Dec) e `save_png` (dq ruim = transparente).
-- `convert.py`: `to_fits` com SCI/ERR/DQ, WCS SIP aproximado e metadados principais no cabeçalho.
+**IN:**
+- Package `src/roman_explorer/` with `pyproject.toml` (Python ≥ 3.11, uv), `color`/`catalog` extras declared but empty.
+- `ids.py`: dataset ID parser (`r0000101001001001001_0002_wfi01_f158`) into a dataclass.
+- `archive.py`: `search` (target, coordinates, program, filter, level) and `download` with cache, retry with backoff, configurable timeout, 24 h search cache and optional `MAST_API_TOKEN`.
+- `io.py`: `open_image` for L2 (`ImageModel`) and L3 (`MosaicModel`) exposing data/err/dq/wcs/meta; `summary`; L1 metadata only.
+- `viz.py`: `preview` (asinh, percentiles, RA/Dec axes) and `save_png` (bad dq = transparent).
+- `convert.py`: `to_fits` with SCI/ERR/DQ, approximate SIP WCS and main metadata in the header.
 - `cli.py` (typer): `search`, `download`, `info`, `preview`, `to-fits`.
-- Testes offline com ASDF sintético (`maker_utils`), MAST simulado, `@pytest.mark.remote` para rede real; CI do projeto (ruff, mypy, pytest em 3.11 e 3.12); README e LICENSE.
+- Offline tests with synthetic ASDF (`maker_utils`), simulated MAST, `@pytest.mark.remote` for the real network; project CI (ruff, mypy, pytest on 3.11 and 3.12); README and LICENSE.
 
-**FORA:**
-- `color.py` e `catalog.py` (SPECs próprias, depois do portão "ID real até FITS").
-- Redução a partir de L1 (papel do `romancal`), espectroscopia (grism/prisma), interface web.
-- Notebook de introdução (entra com a primeira imagem real usada como exemplo, se o PRD decidir).
+**OUT:**
+- `color.py` and `catalog.py` (their own SPECs, after the "real ID to FITS" gate).
+- Reduction from L1 (the job of `romancal`), spectroscopy (grism/prism), web interface.
+- Introductory notebook (comes with the first real image used as an example, if the PRD decides so).
 
-## Invariantes
+## Invariants
 
-- NUNCA versionar dados: `data/`, `*.asdf` e `*.fits` ficam no `.gitignore`.
-- NUNCA a suíte padrão de testes acessa a rede; só testes `remote`, rodados à mão.
-- NUNCA gravar o token do MAST em disco, log ou repositório; só ler de `MAST_API_TOKEN`.
-- SEMPRE funções públicas recebem e devolvem tipos simples (Path, ndarray, Table).
+- NEVER commit data: `data/`, `*.asdf` and `*.fits` stay in `.gitignore`.
+- NEVER let the default test suite access the network; only `remote` tests, run by hand.
+- NEVER write the MAST token to disk, logs or the repository; only read it from `MAST_API_TOKEN`.
+- ALWAYS have public functions take and return simple types (Path, ndarray, Table).
 
-## Implementação
+## Implementation
 
-Layout `src/`, um módulo por responsabilidade. `archive` encapsula `astroquery.mast.Observations` com `obs_collection="ROMAN"` e `tenacity`; `io` encapsula `roman_datamodels.open`; `viz` usa `astropy.visualization` + matplotlib; `convert` usa `astropy.io.fits` + aproximação SIP do `gwcs`; `cli` é uma camada fina sobre as funções públicas. Detalhe e versões fixadas no techspec.md.
+`src/` layout, one module per responsibility. `archive` wraps `astroquery.mast.MastMissions(mission="roman_wfi")` and `tenacity` (updated 2026-12-08 19:54, techspec); `io` wraps `roman_datamodels.open`; `viz` uses `astropy.visualization` + matplotlib; `convert` uses `astropy.io.fits` + the `gwcs` SIP approximation; `cli` is a thin layer over the public functions. Details and pinned versions in techspec.md.
 
-### Modelo de dados
+### Data model
 
-| Entidade | Campos / mudança |
+| Entity | Fields / change |
 |---|---|
-| DatasetId | programa, plano, pass, segmento, observação, visita, exposição, detector (wfi01–wfi18), filtro |
-| RomanImage | data, err, dq, wcs, meta, nível (L1/L2/L3), unidade |
-| Cache | diretório configurável; buscas com validade de 24 h; arquivos pulados se mesmo tamanho |
+| DatasetId | program, plan, pass, segment, observation, visit, exposure, detector (wfi01–wfi18), filter |
+| RomanImage | data, err, dq, wcs, meta, level (L1/L2/L3), unit |
+| Cache | configurable directory; searches valid for 24 h; files skipped if same size |
 
-<!-- Alternativas: usar romancal para abrir arquivos — rejeitado: dependência pesada e o núcleo não reduz dados; FITS como formato interno — rejeitado: perde gwcs e metadados do ASDF. -->
+<!-- Alternatives: use romancal to open files — rejected: heavy dependency and the core does not reduce data; FITS as the internal format — rejected: loses the gwcs and ASDF metadata. -->
 
-## Riscos
+## Risks
 
-- Busca do Roman no MAST dá timeout sob carga — mitigação: retry com backoff, timeout configurável e cache de buscas e arquivos.
-- `roman_datamodels` e `asdf` mudam com frequência e quebram compatibilidade — mitigação: versões fixadas no primeiro commit de código e CI que acusa a quebra.
-- A aproximação SIP do gwcs pode errar nas bordas do detector — mitigação: medir o erro no teste e registrar o limite no README.
-- Pouco dado público no começo da missão (início científico em 2027-01-01) — mitigação: testes com ASDF sintético; um ID real escolhido no PRD para o teste manual.
+- Roman search on MAST times out under load — mitigation: retry with backoff, configurable timeout and cache of searches and files.
+- `roman_datamodels` and `asdf` change often and break compatibility — mitigation: versions pinned in the first code commit and CI that flags the breakage.
+- The gwcs SIP approximation may be off at the detector edges — mitigation: measure the error in the test and record the bound in the README.
+- Little public data early in the mission (science operations start 2027-01-01) — mitigation: tests with synthetic ASDF; a real ID chosen in the PRD for the manual test.
 
-## Sinais de sucesso
+## Success signals
 
-- Partindo de um ID real do MAST, você chega a um PNG e a um FITS que abre no DS9 com coordenadas corretas, sem escrever código.
+- Starting from a real MAST ID, you get to a PNG and to a FITS that opens in DS9 with correct coordinates, without writing code.
 
-## Critério de aceite
+## Acceptance criteria
 
-- [ ] `ids.parse_id` decompõe IDs válidos e rejeita inválidos com erro claro | verify: `uv run pytest tests/test_ids.py`
-- [ ] `archive.search`/`download` aplicam filtros, cache e retry (MAST simulado) | verify: `uv run pytest tests/test_archive.py`
-- [ ] `io.open_image` abre L2 e L3 sintéticos e expõe data/err/dq/wcs/meta | verify: `uv run pytest tests/test_io.py`
-- [ ] `viz.save_png` gera PNG com dq ruim transparente | verify: `uv run pytest tests/test_viz.py`
-- [ ] `convert.to_fits` grava SCI/ERR/DQ com WCS e metadados | verify: `uv run pytest tests/test_convert.py`
-- [ ] CLI `search`, `download`, `info`, `preview`, `to-fits` funcionam sobre fixtures | verify: `uv run pytest tests/test_cli.py`
-- [ ] Lint e tipos limpos | verify: `uv run ruff check . && uv run mypy src`
-- [ ] A partir de um ID real, `download → info → preview → to-fits` rodam em sequência e o FITS abre no DS9 com coordenadas corretas | evidence: manual @aliothbl
+- [ ] `ids.parse_id` decomposes valid IDs and rejects invalid ones pointing at the wrong component (covers FR-6) | verify: `uv run pytest tests/test_ids.py`
+- [ ] `archive.search`/`download` apply filters, file and search cache (24 h), retry with time limit and credential from the environment only (simulated MAST) (covers FR-1, FR-2, FR-3, FR-4, FR-5) | verify: `uv run pytest tests/test_archive.py`
+- [ ] `io.open_image` opens synthetic L2 and L3 with data/err/dq/wcs/meta and unit, L1 metadata only, dq mask on demand and `summary` (covers FR-7, FR-8, FR-9, FR-10) | verify: `uv run pytest tests/test_io.py`
+- [ ] `viz.preview` produces a figure with RA/Dec axes when there is a WCS and `viz.save_png` produces a reduced PNG with bad dq transparent (covers FR-13, FR-14) | verify: `uv run pytest tests/test_viz.py`
+- [ ] `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadata and the maximum astrometry error in the header (covers FR-11, FR-12) | verify: `uv run pytest tests/test_convert.py`
+- [ ] CLI `search`, `download`, `info`, `preview`, `to-fits` work on fixtures, with help and exit code ≠ 0 on error (covers FR-15, FR-16) | verify: `uv run pytest tests/test_cli.py`
+- [ ] Clean lint and types and the project CI workflow present (covers FR-19) | verify: `uv run ruff check . && uv run mypy src && test -f .github/workflows/ci.yml`
+- [ ] Default suite runs without network; tests against the real MAST marked `remote` (covers FR-17) | verify: `uv run pytest -m "not remote"`
+- [ ] README and BSD-3-Clause LICENSE present (covers FR-18) | verify: `test -f README.md && grep -q "BSD 3-Clause" LICENSE`
+- [ ] From a real program 1004 ID, `download → info → preview → to-fits` run in sequence and the FITS opens in DS9 with correct coordinates (covers FR-2, FR-11) | evidence: manual @aliothbl

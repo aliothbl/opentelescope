@@ -7,11 +7,11 @@
   "team": "solo",
   "product": null,
   "commands": {
-    "test": "",
-    "typecheck": "",
-    "lint": "",
+    "test": "uv run pytest",
+    "typecheck": "uv run mypy src",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
     "dev": "",
     "e2e": ""
   },
-  "lang": "pt"
+  "lang": "en"
 }

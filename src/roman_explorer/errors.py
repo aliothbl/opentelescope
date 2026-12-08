@@ -1,0 +1,45 @@
+"""roman-explorer exceptions.
+
+Every expected failure (invalid input, MAST unavailable, missing credential, ...) is a
+subclass of :class:`RomanExplorerError`. The CLI turns these exceptions into a readable
+message and a non-zero exit code, without a stack trace (see ``cli.py``).
+"""
+
+from __future__ import annotations
+
+
+class RomanExplorerError(Exception):
+    """Base class for all expected errors of the package."""
+
+
+class InvalidDatasetId(RomanExplorerError, ValueError):
+    """Malformed Roman dataset ID.
+
+    ``component`` names the invalid part (e.g. ``"program"``), ``expected`` describes the
+    expected format and ``got`` holds the received fragment.
+    """
+
+    def __init__(self, dataset_id: str, component: str, expected: str, got: str) -> None:
+        self.dataset_id = dataset_id
+        self.component = component
+        self.expected = expected
+        self.got = got
+        super().__init__(
+            f"invalid dataset ID {dataset_id!r}: {component}: expected {expected}, got {got!r}"
+        )
+
+
+class MastUnavailable(RomanExplorerError):
+    """MAST did not respond after all retries were exhausted."""
+
+
+class AuthRequired(RomanExplorerError):
+    """MAST refused access: exclusive-access data without a valid credential."""
+
+
+class UnsupportedLevel(RomanExplorerError):
+    """Operation not supported for the product level (e.g. image data of an L1 file)."""
+
+
+class NoWcs(RomanExplorerError):
+    """The file has no usable WCS for the requested operation."""

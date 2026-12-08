@@ -1,0 +1,34 @@
+# Implementation Task Summary — roman-explorer core
+
+**SPEC:** SPEC-20261208-1848-roman-explorer-nucleo · **PRD:** prd.md · **TechSpec:** techspec.md · **Created:** 2026-12-08 19:54 · **Mode:** gated
+
+## Tasks
+
+- [ ] 1.0 Project skeleton, environment (uv + Python 3.11) and CI (FR-17, FR-19, LICENSE from FR-18)
+- [ ] 2.0 `ids.py` — dataset ID parser (FR-6)
+- [ ] 3.0 `io.py` + synthetic ASDF fixtures (FR-7, FR-8, FR-9, FR-10)
+- [ ] 4.0 `convert.py` — ASDF to FITS with SIP and WCSERRMX (FR-11, FR-12)
+- [ ] 5.0 `viz.py` — preview and PNG (FR-13, FR-14)
+- [ ] 6.0 `archive.search` — MastMissions, retry, 24 h cache, token (FR-1, FR-3, FR-4, FR-5)
+- [ ] 7.0 `archive.download` — file cache and atomic download (FR-2, FR-3)
+- [ ] 8.0 `cli.py` — `roman` commands (FR-15, FR-16)
+- [ ] 9.0 README, `remote` test and manual test script 1004 → DS9 (FR-18, FR-17, manual criterion)
+
+## Dependencies
+
+1.0 → 2.0 → 3.0 → {4.0, 5.0} · 1.0 → 2.0 → 6.0 → 7.0 · {3.0..7.0} → 8.0 → 9.0
+
+## Mapping to the acceptance criteria (main.md)
+
+| Criterion | Task |
+|---|---|
+| ids | 2.0 |
+| archive | 6.0 + 7.0 |
+| io | 3.0 |
+| viz | 5.0 |
+| convert | 4.0 |
+| CLI | 8.0 |
+| lint/types/CI | 1.0 (maintained in all) |
+| offline suite | 1.0 (blocking) + 9.0 (`remote`) |
+| README/LICENSE | 1.0 (LICENSE) + 9.0 (README) |
+| real ID → DS9 (manual) | 9.0 |
