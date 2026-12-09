@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 19:22
+**Last updated:** 2026-12-09 19:45
 **Where I am:** tasks 1.0–9.0 DONE. Task 9.0 commit 39f5366 (review cycle 2 APPROVED WITH OBSERVATIONS): README, remote tests (3 passed on program 1006, WCSERRMX 0.0057″), manual script, one science file per dataset, download --level, stack upgraded to rdm 1.2. Criteria 9/10 (verify ticked offline-suite + README); only the manual DS9 criterion remains (user). Mode AUTONOMOUS since 14:41
 **Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). (09 review cycle 2 Lows fixed in bd99135, journal 17:33)
 **Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
@@ -534,3 +534,11 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 - Suite also passes on Python 3.12 (uv run --isolated --python 3.12): 339 passed. CI not yet run on GitHub (branch not pushed).
 - Criterion FR-13/FR-14 left as is (its wording still holds); reopening is the user's call.
 ⎿ commit 860d4b3+dirty · 1 file changed, 3 insertions(+)
+
+## 2026-12-09 19:45 — [discovery] BUG-02 root cause: save_png block reduction blanked any block with one bad pixel (gotcha for viz)
+
+- viz.save_png reduced the bad mask with block_reduce(..., np.any) and averaged bad pixels in as 0. Real L2 files have ~0.8% DO_NOT_USE pixels scattered over the detector, so 7% (1024 px) / 23% (512 px) of the PNG went transparent. Synthetic fixtures have 3 isolated bad pixels, so tests never showed it.
+- Fix (771fe5e): viz._reduce = sum of valid pixels / their count per block; transparent only when count == 0. Regression tests with 1% random bad pixels; mutation check done.
+- Gotcha for viz feature: any reduction over a quality mask must be "valid-only mean"; test with real-like bad-pixel density, not only isolated pixels.
+- BUG-01 root cause: cli.search wrote -o without mkdir of the parent (preview/to-fits did). Fixed in 771fe5e with regression test.
+⎿ commit 771fe5e+dirty · 1 file changed, 6 insertions(+), 6 deletions(-)
