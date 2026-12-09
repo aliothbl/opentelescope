@@ -172,6 +172,20 @@ class TestFiles:
         _ok(runner.invoke(app, ["preview", str(l2_path), "-o", str(out), "--axes"]))
         assert out.stat().st_size > 0
 
+    def test_preview_axes_creates_missing_folders(
+        self, runner: CliRunner, l2_path: Path, tmp_path: Path
+    ) -> None:
+        # Feature review L-1: only the bare PNG path created the folder.
+        out = tmp_path / "new" / "axes.png"
+        _ok(runner.invoke(app, ["preview", str(l2_path), "-o", str(out), "--axes"]))
+        assert out.stat().st_size > 0
+
+    def test_search_at_the_limit_warns(self, runner: CliRunner) -> None:
+        # The fake MAST answers 2 rows.
+        result = runner.invoke(app, ["search", "--program", "1", "--limit", "2"])
+        _ok(result)
+        assert "warning: the search returned 2 rows, the limit" in result.stderr
+
     def test_preview_needs_output(self, runner: CliRunner, l2_path: Path) -> None:
         assert runner.invoke(app, ["preview", str(l2_path)]).exit_code == 2
 

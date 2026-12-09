@@ -82,6 +82,12 @@ roman to-fits <file>.asdf -o image.fits
   <https://auth.mast.stsci.edu/token> (valid for 60 days) and export it as
   `MAST_API_TOKEN`. The token is read from the environment only; it is never written to
   disk, to logs or to the cache.
+- The search cache does not depend on the token: after setting or changing
+  `MAST_API_TOKEN`, repeat a search with `--refresh` (`refresh=True` in Python), or a
+  result cached without the token (without the exclusive-access rows) is reused for up
+  to 24 h.
+- A search returns at most `--limit` rows (default 5000). When it returns exactly that
+  many, a warning says MAST may have more: raise the limit or narrow the search.
 
 ## Astrometry accuracy
 

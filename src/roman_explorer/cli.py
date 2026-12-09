@@ -341,6 +341,7 @@ def preview(
     image = open_image(file)
     if axes:
         figure = viz.preview(image, stretch=stretch, percentiles=(pmin, pmax), cmap=cmap)
+        output.parent.mkdir(parents=True, exist_ok=True)  # as save_png, to-fits and search -o
         figure.savefig(output, dpi=150, bbox_inches="tight")
         path = output
     else:

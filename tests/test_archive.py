@@ -24,6 +24,7 @@ from roman_explorer.errors import (
     MastQueryError,
     MastUnavailable,
     RomanExplorerError,
+    TruncatedSearchWarning,
     UnexpectedMastResponse,
 )
 
@@ -103,6 +104,19 @@ class TestFilters:
     def test_limit(self, settings: Settings) -> None:
         archive.search(program=1, limit=7, settings=settings)
         assert _query()["limit"] == 7
+
+    def test_result_at_the_limit_warns_even_from_cache(self, settings: Settings) -> None:
+        # The fake MAST answers 2 rows: with limit=2 there may be more.
+        for _ in range(2):  # MAST, then the search cache
+            with pytest.warns(TruncatedSearchWarning, match="returned 2 rows, the limit"):
+                archive.search(program=1, limit=2, settings=settings)
+        assert len(FakeMast.queries) == 1
+
+    def test_result_under_the_limit_does_not_warn(
+        self, settings: Settings, recwarn: pytest.WarningsRecorder
+    ) -> None:
+        archive.search(program=1, limit=3, settings=settings)
+        assert not [w for w in recwarn if issubclass(w.category, TruncatedSearchWarning)]
 
     def test_result_metadata(self, settings: Settings, clock: Clock) -> None:
         table = archive.search(program=1004, settings=settings)

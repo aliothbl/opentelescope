@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 19:57
+**Last updated:** 2026-12-09 20:02
 **Where I am:** tasks 1.0–9.0 DONE. QA round 1 REJECTED (BUG-02 High reduced PNG holes, BUG-01 Low) → fixed in 771fe5e → QA round 2 APPROVED (19/19 FR on real program 1006 data). Criteria 9/10; only the manual DS9 criterion remains (user, after QA per user 17:34). Real files for DS9 in tmp/qa/files/ (3 L2 _cal + 1 L3 _coadd). Mode AUTONOMOUS since 14:41
-**Next step:** feature review (sdd-review-feature) of the branch; user runs the manual DS9 test (evidence/manual-test-script.md); closing is the user's call (/spec close)
+**Next step:** user runs the manual DS9 test (evidence/manual-test-script.md) and ticks the last criterion; closing is the user's call (/spec close). Feature review cycle 1 APPROVED WITH OBSERVATIONS (19:57); its 3 Lows + README notes fixed (20:02)
 **Last decision:** save_png reduces with a valid-only block mean, transparent only when a block has no valid pixel (BUG-02, journal 19:45)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
@@ -555,3 +555,13 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 ## 2026-12-09 19:57 — [note] feature review cycle 1: APPROVED WITH OBSERVATIONS (342 passed, mypy/ruff clean; 3 Lows: preview --axes -o missing folder, unused NoWcs error class, silent truncation at search limit)
 
 ⎿ commit d4f6164
+
+## 2026-12-09 20:02 — [decision] feature review cycle 1 Lows fixed + README notes (user: "sim, corrige os Lows e o README")
+
+- L-1: cli preview --axes creates the output folder before savefig (as save_png, to-fits, search -o). Test test_preview_axes_creates_missing_folders.
+- L-2: errors.NoWcs removed (never raised; NoWcsWarning replaced it in tasks 4.0/5.0). techspec errors line updated.
+- L-3: new TruncatedSearchWarning (RomanExplorerWarning): archive.search warns when the table has `limit` rows, for MAST and cached results; the CLI shows it as "warning: ...". Tests: test_result_at_the_limit_warns_even_from_cache, test_result_under_the_limit_does_not_warn, cli test_search_at_the_limit_warns.
+- README: search cache ignores the token -> --refresh after setting/changing MAST_API_TOKEN; note on --limit and the truncation warning.
+- Mutation checks: removing the mkdir / the warning makes the 3 new tests fail. Offline 346 passed; mypy, ruff clean.
+- Not changed (reviewer recommendations, not findings): ValueError -> usage error mapping; CLI options for timeout/retries.
+⎿ commit 4ef5ef6+dirty · 7 files changed, 56 insertions(+), 4 deletions(-)

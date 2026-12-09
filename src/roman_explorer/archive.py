@@ -69,6 +69,7 @@ from .errors import (
     InvalidDatasetId,
     MastQueryError,
     MastUnavailable,
+    TruncatedSearchWarning,
     UnexpectedMastResponse,
 )
 from .ids import WFI_FILTERS, parse_id
@@ -156,6 +157,9 @@ def search(
         MastQueryError: MAST rejected the query (HTTP 4xx, invalid criteria, unknown
             target name).
         UnexpectedMastResponse: the answer could not be read or lacks a required column.
+
+    Warns:
+        TruncatedSearchWarning: the table has ``limit`` rows, so MAST may have more.
     """
     settings = settings or Settings()
     params = _normalize(
@@ -174,13 +178,26 @@ def search(
     if not refresh:
         cached = _read_cache(cache_file, settings)
         if cached is not None:
+            _warn_if_truncated(cached, params["limit"])
             return cached
 
     table = _with_retry(lambda: _query(params, settings), settings)
     _check_columns(table)
     table.meta["roman_explorer"] = {"query": params, "created_at": _now().isoformat()}
     _write_cache(cache_file, table)
+    _warn_if_truncated(table, params["limit"])
     return table
+
+
+def _warn_if_truncated(table: Table, limit: int) -> None:
+    """MAST returns at most ``limit`` rows and does not say whether there were more."""
+    if len(table) >= limit:
+        warnings.warn(
+            f"the search returned {len(table)} rows, the limit: MAST may have more matching "
+            "observations; raise the limit or narrow the search",
+            TruncatedSearchWarning,
+            stacklevel=3,
+        )
 
 
 def download(

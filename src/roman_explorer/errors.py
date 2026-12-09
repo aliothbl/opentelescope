@@ -74,5 +74,5 @@ class AstrometryWarning(RomanExplorerWarning):
     """The approximate (SIP) astrometry exceeds the accuracy threshold."""
 
 
-class NoWcs(RomanExplorerError):
-    """The file has no usable WCS for the requested operation."""
+class TruncatedSearchWarning(RomanExplorerWarning):
+    """A search returned ``limit`` rows: MAST may have more matching observations."""
