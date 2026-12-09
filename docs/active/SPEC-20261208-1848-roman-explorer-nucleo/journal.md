@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 08:42
-**Where I am:** task 2.0 DONE (commit 2ce0b71, review cycle 2 APPROVED); criteria 2/10 (lint/CI, ids)
-**Next step:** gate for task 3.0 (io.py + synthetic ASDF fixtures); 6.0 (archive.search) also unblocked
-**Last decision:** FR-17/FR-18 reopened with stronger verify (user, 2026-12-09 06:18); ids.py uses fixed-width slicing, wrong-length block = component visit_id
+**Last updated:** 2026-12-09 08:45
+**Where I am:** task 3.0 DONE (commit 664058c, review cycle 2 APPROVED); criteria 3/10 (lint/CI, ids, io)
+**Next step:** gate for task 4.0 (convert.py; L3 DQ is derived — header must say so) or 5.0/6.0; user also asked for phase-2 SPECs on a separate branch from main (see LOG 2026-12-09)
+**Last decision:** io: L3 dq derived from weight; UnreadableFile; only ScienceRawModel is L1 (journal 2026-12-09)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,35 +15,37 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0, 2.0 done) | 2026-12-09 07:12 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0, 2.0, 3.0 done) | 2026-12-09 08:15 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
 - fact: uv 0.13.13 in ~/.local/bin (not on the shell PATH); cpython 3.11.18 and 3.12.16 managed by uv
 - fact: lock = roman-datamodels 0.22.0, rad 0.22.0, asdf 3.5.0, gwcs 0.24.0, astroquery 0.4.12, astropy 8.0.3, numpy 2.4.6
 - fact: rdm 0.22 arrays are plain/lazy (NDArrayType) → copy with np.array; unit via meta.cal_step.flux (INCOMPLETE by default in maker_utils)
+- fact: rdm 0.22 MosaicModel has no dq; rdm.open(path) leaks the handle on non-Roman ASDF (open via asdf.open first); fixtures in tests/conftest.py (roman_files: l2, l2_dn, l2_nowcs, l3, l1, flat, catalog, plain, associations)
 - fact: old LOG entries stay in PT (append-only); intake/ stays verbatim PT (formats §10); SPEC id/slug unchanged (R.1)
 - inference: roman_wfi column names (program/filter/level) unknown → validate in the remote test (task 9.2)
 - question: real program 1004 ID for the manual test
-- open (optional): task 02 review L5 (bool/non-str in DatasetId constructor), L6 (sign wording), L7 (visit_id 'got' wording); task 01 L4 (CI pins), L5 (CLI test → test_cli.py in 8.0)
+- open (optional): task 03 N3 (RampModel romancal hint); task 02 review L5 (bool/non-str in DatasetId constructor), L6 (sign wording), L7 (visit_id 'got' wording); task 01 L4 (CI pins), L5 (CLI test → test_cli.py in 8.0)
 
 ### Key user answers
 - 2026-12-08 19:22: bad dq = DO_NOT_USE only; cache ~/.cache/roman-explorer; install uv + Python 3.11
 - 2026-12-08 20:18: "docs/ em inglês também"
+- 2026-12-09 07:30: phase-2 doc → separate SPEC for release (PyPI + search by date); single CLI renamed roman-get; new TAXONOMY area `docs` only (everything phase-2 in docs); AWS as blocked draft; drafts on own branch from main
 - 2026-12-09 06:18: FR-17/FR-18 "Reabrir + fortalecer"; "Sim, task 2.0"
 
 ### Failed attempts
 - uv lock with asdf>=5.4,<6 (techspec) → unsatisfiable with rad 0.22
 
 ### Files touched
-- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py), tests/* (incl. test_ids.py)
+- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py), tests/* (incl. test_ids.py, test_io.py, conftest fixtures)
 
 ### Where I stopped
-- after task 2.0 commit (2ce0b71) + verify (ids criterion ticked)
+- after task 3.0 commit (664058c) + verify (io criterion ticked); next: phase-2 drafts on a new branch from main
 
 ### Sessions (max 5 lines + 1 aggregate)
 - 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
-- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles
+- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles
 
 ## LOG (append-only — NUNCA editar entradas antigas)
 <!-- tipos: ativação descoberta decisão tentativa blocker unblock refactor nota conclusão | entrada nova: specctl log -->
@@ -213,3 +215,18 @@ Discovered against the installed rdm 0.22 (probe scripts in tmp/, not committed)
 ## 2026-12-09 08:42 — [note] task 03 review cycle 2: APPROVED (Low N1 article wording, N2 no-meta branch untested — fixed before commit; N3 RampModel romancal hint left open)
 
 ⎿ commit f0f7621+dirty · 5 files changed, 202 insertions(+), 3 deletions(-)
+
+## 2026-12-09 08:43 — [note] verify: 1/7 criteria passed (commit `664058c`)
+
+- FAIL: `archive.search`/`download` apply filters, file and search …
+- PASS: `io.open_image` opens synthetic L2 and L3 with data/err/dq/…
+- FAIL: `viz.preview` produces a figure with RA/Dec axes when there…
+- FAIL: `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadat…
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 08:45 — [decision] Phase-2 doc (user, 2026-12-09 07:30): SPECs go on a separate branch from main
+
+User asked (07:22) to analyze "Spec fase 2 Roman para a comunidade" and create SPECs after task 3.0. Answers: separate release SPEC (PyPI + stable API + search by date) as phase-2 prerequisite, core SPEC unchanged; single CLI renamed roman-get in this package (stage A); new TAXONOMY area `docs` only, all phase-2 SPECs mapped to it; AWS stage E as blocked future draft; drafts + program manifest on own branch from main (dedicated docs PR).
+⎿ commit 664058c+dirty · 4 files changed, 31 insertions(+), 19 deletions(-)
