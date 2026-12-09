@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 11:28
+**Last updated:** 2026-12-09 12:34
 **Where I am:** task 5.0 DONE (commit f493cc3, review cycle 1 APPROVED WITH OBSERVATIONS, fixes applied); criteria 5/10 (lint/CI, ids, io, convert, viz)
 **Next step:** gate for task 6.0 (archive.search: MastMissions, retry, 24 h cache, token); then 7.0, 8.0 (CLI), 9.0
 **Last decision:** viz: preview shows bad pixels in cyan + legend (PNG stays transparent); ImageNormalize clip=False (journal + techspec 2026-12-09)
@@ -306,3 +306,44 @@ Probed against gwcs 0.24 / astropy 8 (tmp/explore_sip*.py, not committed):
 - FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
 - FAIL: Default suite runs without network; tests against the real …
 - FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 11:43 — [decision] task 6.0 archive.search: implementation decisions
+
+- requests>=2.31 added as a direct dependency (HTTPError status mapping; already transitive via astroquery).
+- New errors: MastQueryError (HTTP 4xx other than 401/403 → bad query, not retried) and UnexpectedMastResponse (expected columns missing; lists the available ones).
+- Timeout: astroquery conf.timeout only accepts int → mast_conf.set_temp("timeout", math.ceil(settings.timeout)) per query.
+- Single MastMissions.query_criteria call (coordinates/object_names + radius + limit + column criteria); `limit` exposed as a search parameter (default 5000).
+- _COLUMNS (fileSetName/program/opt_elem/product_level) are PROVISIONAL → validate in the remote test (task 9.0).
+- Retry: tenacity, transient = connection/timeout/HTTP 5xx; RetryError → MastUnavailable; 401/403 → AuthRequired.
+- Cache: key = sha256 of normalized params JSON (no token); ECSV written atomically via .part; any cache write/cleanup failure only logs a warning (search still succeeds).
+⎿ commit 6e11740+dirty · 3 files changed, 11 insertions(+)
+
+## 2026-12-09 11:56 — [note] task 06 review cycle 1: CHANGES REQUESTED
+
+C-1: client built outside mast_conf.set_temp → timeout ineffective; astroquery.exceptions.TimeoutError not treated as transient.
+H-1: astroquery LoginError / InvalidQueryError / ResolverError not mapped to package errors (fake only raised requests errors).
+M-1: _client ignores settings; M-2: tests patch MastMissions instead of _client (log decision). Lows: naive cache timestamp, unfiltered search, error message detail.
+⎿ commit 6e11740+dirty · 4 files changed, 23 insertions(+), 1 deletion(-)
+
+## 2026-12-09 12:11 — [decision] task 6.0 cycle-1 fixes: astroquery timeout/errors
+
+- C-1: _client(settings) builds MastMissions inside mast_conf.set_temp("timeout", ceil(timeout)) (astroquery reads conf.timeout only in the constructor); its session also gets _TimeoutAdapter (real socket timeout = settings.timeout) and astroquery.exceptions.TimeoutError is transient.
+- FR-3 kept as written (no scope change): astroquery folds HTTP 500 into InvalidQueryError, so a session response hook (_raise_server_error) raises requests.HTTPError for every 5xx before astroquery sees it → 500 is retried like 502/503.
+- H-1: LoginError (rejected/expired token, at client construction) → AuthRequired with token-renewal guidance; InvalidQueryError → MastQueryError (astroquery message passed through); ResolverError → MastQueryError ("could not resolve the target name").
+- M-2: tests patch archive.MastMissions (FakeMast) instead of archive._client so that _client's own logic (token, timeout, session setup) runs in every test; TestRealClient checks _client against the real astroquery class (no request at construction).
+- Lows fixed: naive cache timestamp → cache ignored; error descriptions include the exception message. Low "unfiltered search queries the whole mission (limit 5000)" left as is: limit caps it, and the CLI (task 8.0) can require a filter.
+⎿ commit 6e11740+dirty · 4 files changed, 30 insertions(+), 1 deletion(-)
+
+## 2026-12-09 12:31 — [note] task 06 review cycle 2: APPROVED WITH OBSERVATIONS
+
+No Critical/High. M-3: column-list/resolver requests (astroquery requests.get) and token login have no timeout; M-4: malformed MAST responses escape as raw TypeError/JSONDecodeError/KeyError; M-5: no end-to-end test of the 5xx hook through the real session. Lows: L-4 astroquery DEBUG logs token cookie (task 8.0 --verbose must not enable it); L-5 docstring; L-6 info only.
+⎿ commit 6e11740+dirty · 4 files changed, 39 insertions(+), 1 deletion(-)
+
+## 2026-12-09 12:34 — [decision] task 6.0 cycle-2 observations fixed (M-3, M-4, M-5, L-5)
+
+- M-3 (FR-3 kept in full, no scope change): the whole MAST exchange (client build incl. token login, column list, name resolution, query) runs under _socket_timeout(settings.timeout) = temporary socket.setdefaulttimeout, which covers astroquery's bare requests.get calls; restored afterwards. Known trade-off: process-wide while a search runs (documented in the docstring).
+- M-4: around client.query_criteria only, json.JSONDecodeError / KeyError / TypeError (astroquery's broken JSONDecodeError re-raise) / RuntimeError → UnexpectedMastResponse ("could not be read").
+- M-5: TestRealClientTransport drives the real MastMissions with HTTPAdapter.send stubbed: HTTP 500 retried → MastUnavailable with per-request timeout and socket default checked; HTTP 400 → MastQueryError. Mutation checks: removing the 5xx hook or the socket timeout makes tests fail.
+- L-4 carried to task 8.0: --verbose must not set astroquery's logger to DEBUG (it logs request headers incl. the token cookie).
+- L-5 fixed (docstrings). L-6 informational (4xx on column list → MastUnavailable via astroquery's ConnectionError wrap).
+⎿ commit 6e11740+dirty · 4 files changed, 45 insertions(+), 1 deletion(-)

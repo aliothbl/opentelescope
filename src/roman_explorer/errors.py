@@ -33,6 +33,15 @@ class MastUnavailable(RomanExplorerError):
     """MAST did not respond after all retries were exhausted."""
 
 
+class MastQueryError(RomanExplorerError):
+    """MAST rejected the query: HTTP 4xx other than 401/403, invalid criteria or an
+    unknown target name."""
+
+
+class UnexpectedMastResponse(RomanExplorerError):
+    """The MAST answer does not have the expected shape (e.g. a missing column)."""
+
+
 class AuthRequired(RomanExplorerError):
     """MAST refused access: exclusive-access data without a valid credential."""
 
