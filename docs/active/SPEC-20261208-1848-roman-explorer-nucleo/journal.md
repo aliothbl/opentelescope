@@ -4,7 +4,7 @@
 
 **Last updated:** 2026-12-09 17:33
 **Where I am:** tasks 1.0–9.0 DONE. Task 9.0 commit 39f5366 (review cycle 2 APPROVED WITH OBSERVATIONS): README, remote tests (3 passed on program 1006, WCSERRMX 0.0057″), manual script, one science file per dataset, download --level, stack upgraded to rdm 1.2. Criteria 9/10 (verify ticked offline-suite + README); only the manual DS9 criterion remains (user). Mode AUTONOMOUS since 14:41
-**Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). Open Lows from 09 review cycle 2: L-1 asdf upper bound, L-2 DATE-OBS .isot, L-3 skycell unknown-filter message, L-5 remote client outside socket timeout
+**Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). (09 review cycle 2 Lows fixed in bd99135, journal 17:33)
 **Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
