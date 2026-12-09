@@ -41,5 +41,9 @@ class UnsupportedLevel(RomanExplorerError):
     """Operation not supported for the product level (e.g. image data of an L1 file)."""
 
 
+class UnreadableFile(RomanExplorerError):
+    """The path is missing, is not an ASDF file or is not a Roman data product."""
+
+
 class NoWcs(RomanExplorerError):
     """The file has no usable WCS for the requested operation."""

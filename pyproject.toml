@@ -82,4 +82,9 @@ addopts = "-ra -m 'not remote'"
 markers = [
     "remote: hits the real MAST (network); excluded from the default suite, run with `uv run pytest -m remote`",
 ]
-filterwarnings = ["error::ResourceWarning"]
+# A file left open is reported at garbage collection as an "unraisable" ResourceWarning,
+# which pytest wraps in PytestUnraisableExceptionWarning: both must fail the suite.
+filterwarnings = [
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]

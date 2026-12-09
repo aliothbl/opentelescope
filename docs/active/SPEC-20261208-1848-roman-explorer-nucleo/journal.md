@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 07:12
+**Last updated:** 2026-12-09 08:42
 **Where I am:** task 2.0 DONE (commit 2ce0b71, review cycle 2 APPROVED); criteria 2/10 (lint/CI, ids)
 **Next step:** gate for task 3.0 (io.py + synthetic ASDF fixtures); 6.0 (archive.search) also unblocked
 **Last decision:** FR-17/FR-18 reopened with stronger verify (user, 2026-12-09 06:18); ids.py uses fixed-width slicing, wrong-length block = component visit_id
@@ -186,3 +186,30 @@ User decision (2026-12-09 06:18), answering "Reabrir + fortalecer (Recomendado)"
 - FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
 - FAIL: Default suite runs without network; tests against the real …
 - FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 07:25 — [decision] task 03 io.py: L3 dq derived, UnreadableFile, summary covers L1
+
+Discovered against the installed rdm 0.22 (probe scripts in tmp/, not committed):
+- MosaicModel (L3) has NO dq array (arrays: data, err, context, weight, var_*). Decision: RomanImage.dq for L3 is derived = DO_NOT_USE where weight <= 0 (no coverage) or data not finite, 0 elsewhere. Documented in the io.py module docstring. Techspec assumed dq existed for L3.
+- rdm.open errors: missing → FileNotFoundError, text file → TypeError, non-Roman ASDF → KeyError('roman') AND it leaks the file handle. Decision: new errors.UnreadableFile(RomanExplorerError); _open() opens with asdf.open first inside an ExitStack and passes the AsdfFile to rdm.open, so nothing leaks.
+- Schema placeholders (-999999 / 999999 / "?" / "N/A") are treated as "unknown" in summary (exposure time, wcsinfo center fallback).
+- summary() also accepts L1 (level, detector, filter, exposure time, 3-D shape, unit DN, center from wcsinfo when set) so `roman info` works on any level; open_image(L1) still raises UnsupportedLevel.
+- read_meta/RomanImage.meta = nested plain JSON-serializable dict (Time → ISO string, QTable → list of row dicts, gwcs left out), instead of to_flat_dict.
+- astropy 8 + numpy 2.4: SkyCoord.to_string('hmsdms') emits a spurious RuntimeWarning; wrapped in np.errstate(invalid='ignore').
+⎿ commit f0f7621+dirty · 2 files changed, 138 insertions(+), 1 deletion(-)
+
+## 2026-12-09 07:27 — [note] task 03 review cycle 1: started (io.py + fixtures; suite 103 passed, mypy/ruff clean)
+
+⎿ commit f0f7621+dirty · 3 files changed, 150 insertions(+), 2 deletions(-)
+
+## 2026-12-09 07:42 — [note] task 03 review cycle 1: CHANGES REQUESTED (H1 leak test cannot fail: pytest turns gc ResourceWarning into PytestUnraisableExceptionWarning; H2 non-WFI Roman models misclassified as L1 / raw AttributeError; M1 UnreadableFile wording; L1-L6 low)
+
+⎿ commit f0f7621+dirty · 3 files changed, 154 insertions(+), 2 deletions(-)
+
+## 2026-12-09 08:07 — [note] task 03 review cycle 2: started (H1, H2, M1, L1-L6 fixed; H1 mutation-checked; suite 108 passed)
+
+⎿ commit f0f7621+dirty · 5 files changed, 198 insertions(+), 3 deletions(-)
+
+## 2026-12-09 08:42 — [note] task 03 review cycle 2: APPROVED (Low N1 article wording, N2 no-meta branch untested — fixed before commit; N3 RampModel romancal hint left open)
+
+⎿ commit f0f7621+dirty · 5 files changed, 202 insertions(+), 3 deletions(-)

@@ -8,9 +8,11 @@ in pyproject).
 from __future__ import annotations
 
 import socket
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 
@@ -47,3 +49,172 @@ def _isolated_env(
     monkeypatch.delenv("MAST_API_TOKEN", raising=False)
     monkeypatch.delenv("ROMAN_EXPLORER_CACHE", raising=False)
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("xdg-cache")))
+
+
+# --- Synthetic Roman files ---------------------------------------------------------------
+#
+# Small (64x64) files written with roman_datamodels.maker_utils: a Gaussian source over
+# noise, with quality flags at known (y, x) positions. Session-scoped: generated once and
+# reused by the io, viz, convert and cli tests.
+
+SHAPE = (64, 64)
+#: (y, x) pixels flagged DO_NOT_USE in the L2 files.
+DO_NOT_USE_PIXELS = ((5, 5), (20, 10))
+#: (y, x) pixel flagged SATURATED only (not bad by default).
+SATURATED_PIXEL = (30, 40)
+#: (y, x) pixel flagged DO_NOT_USE | SATURATED.
+BOTH_FLAGS_PIXEL = (40, 40)
+L2_EXPOSURE_TIME = 139.8
+L3_EXPOSURE_TIME = 500.0
+#: (y, x) pixels with no coverage (weight 0) in the L3 file, and one non-finite pixel.
+L3_NO_COVERAGE_PIXELS = ((3, 3), (60, 60))
+L3_NAN_PIXEL = (50, 50)
+#: wcsinfo reference used by the file without a WCS (fallback center).
+NOWCS_RA_DEC = (270.0, -30.0)
+
+
+def _image(seed: int) -> np.ndarray[Any, np.dtype[np.float32]]:
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0 : SHAPE[0], 0 : SHAPE[1]]
+    source = 100.0 * np.exp(-((x - 32) ** 2 + (y - 32) ** 2) / (2 * 3.0**2))
+    return (rng.normal(10.0, 1.0, SHAPE) + source).astype(np.float32)
+
+
+def _write_l2(path: Path, *, flux: str, with_wcs: bool = True) -> Path:
+    from roman_datamodels import datamodels, maker_utils
+    from roman_datamodels.dqflags import pixel
+
+    model = datamodels.ImageModel(maker_utils.mk_level2_image(shape=SHAPE, n_groups=2))
+    model.data = _image(seed=2)
+    model.err = np.ones(SHAPE, dtype=np.float32)
+    dq = np.zeros(SHAPE, dtype=np.uint32)
+    for yx in DO_NOT_USE_PIXELS:
+        dq[yx] = pixel.DO_NOT_USE
+    dq[SATURATED_PIXEL] = pixel.SATURATED
+    dq[BOTH_FLAGS_PIXEL] = pixel.DO_NOT_USE | pixel.SATURATED
+    model.dq = dq
+    model.meta.cal_step.flux = flux
+    model.meta.exposure.exposure_time = L2_EXPOSURE_TIME
+    if not with_wcs:
+        model.meta.wcs = None
+        model.meta.wcsinfo.ra_ref, model.meta.wcsinfo.dec_ref = NOWCS_RA_DEC
+    model.save(path)
+    model.close()
+    return path
+
+
+def _write_l3(path: Path) -> Path:
+    from roman_datamodels import datamodels, maker_utils
+
+    model = datamodels.MosaicModel(maker_utils.mk_level3_mosaic(shape=SHAPE, n_images=1))
+    data = _image(seed=3)
+    data[L3_NAN_PIXEL] = np.nan
+    model.data = data
+    model.err = np.ones(SHAPE, dtype=np.float32)
+    weight = np.ones(SHAPE, dtype=np.float32)
+    for yx in L3_NO_COVERAGE_PIXELS:
+        weight[yx] = 0.0
+    model.weight = weight
+    model.meta.resample.product_exposure_time = L3_EXPOSURE_TIME
+    model.save(path)
+    model.close()
+    return path
+
+
+def _write_l1(path: Path) -> Path:
+    from roman_datamodels import datamodels, maker_utils
+
+    model = datamodels.ScienceRawModel(maker_utils.mk_level1_science_raw(shape=(2, 72, 72)))
+    model.meta.exposure.exposure_time = L2_EXPOSURE_TIME
+    model.save(path)
+    model.close()
+    return path
+
+
+def _write_flat(path: Path) -> Path:
+    from roman_datamodels import datamodels, maker_utils
+
+    model = datamodels.FlatRefModel(maker_utils.mk_flat(shape=SHAPE))
+    model.save(path)
+    model.close()
+    return path
+
+
+def _write_catalog(path: Path) -> Path:
+    from roman_datamodels import datamodels, maker_utils
+
+    model = datamodels.SourceCatalogModel(maker_utils.mk_source_catalog())
+    model.save(path)
+    model.close()
+    return path
+
+
+def _write_associations(path: Path) -> Path:
+    from roman_datamodels import datamodels, maker_utils
+
+    model = datamodels.AssociationsModel(maker_utils.mk_associations())
+    model.save(path)
+    model.close()
+    return path
+
+
+def _write_plain_asdf(path: Path) -> Path:
+    import asdf
+
+    asdf.AsdfFile({"foo": 1}).write_to(path)
+    return path
+
+
+@pytest.fixture(scope="session")
+def roman_files(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
+    """Lazily write and cache the synthetic files by name."""
+    root = tmp_path_factory.mktemp("roman")
+    writers: dict[str, Callable[[Path], Path]] = {
+        "l2": lambda p: _write_l2(p, flux="COMPLETE"),
+        "l2_dn": lambda p: _write_l2(p, flux="INCOMPLETE"),
+        "l2_nowcs": lambda p: _write_l2(p, flux="COMPLETE", with_wcs=False),
+        "l3": _write_l3,
+        "l1": _write_l1,
+        "flat": _write_flat,
+        "catalog": _write_catalog,
+        "plain": _write_plain_asdf,
+        "associations": _write_associations,
+    }
+    made: dict[str, Path] = {}
+
+    def get(name: str) -> Path:
+        if name not in made:
+            made[name] = writers[name](root / f"{name}.asdf")
+        return made[name]
+
+    return get
+
+
+@pytest.fixture(scope="session")
+def l2_path(roman_files: Callable[[str], Path]) -> Path:
+    """L2 image, flux-calibrated (MJy/sr), with a WCS."""
+    return roman_files("l2")
+
+
+@pytest.fixture(scope="session")
+def l2_dn_path(roman_files: Callable[[str], Path]) -> Path:
+    """L2 image before flux calibration (DN/s)."""
+    return roman_files("l2_dn")
+
+
+@pytest.fixture(scope="session")
+def l2_nowcs_path(roman_files: Callable[[str], Path]) -> Path:
+    """L2 image without a WCS; wcsinfo.ra_ref/dec_ref set to NOWCS_RA_DEC."""
+    return roman_files("l2_nowcs")
+
+
+@pytest.fixture(scope="session")
+def l3_path(roman_files: Callable[[str], Path]) -> Path:
+    """L3 mosaic with two uncovered pixels and one NaN pixel."""
+    return roman_files("l3")
+
+
+@pytest.fixture(scope="session")
+def l1_path(roman_files: Callable[[str], Path]) -> Path:
+    """L1 raw ramp (2 resultants, 72x72)."""
+    return roman_files("l1")
