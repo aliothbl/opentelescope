@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 19:48
+**Last updated:** 2026-12-09 19:57
 **Where I am:** tasks 1.0–9.0 DONE. QA round 1 REJECTED (BUG-02 High reduced PNG holes, BUG-01 Low) → fixed in 771fe5e → QA round 2 APPROVED (19/19 FR on real program 1006 data). Criteria 9/10; only the manual DS9 criterion remains (user, after QA per user 17:34). Real files for DS9 in tmp/qa/files/ (3 L2 _cal + 1 L3 _coadd). Mode AUTONOMOUS since 14:41
 **Next step:** feature review (sdd-review-feature) of the branch; user runs the manual DS9 test (evidence/manual-test-script.md); closing is the user's call (/spec close)
 **Last decision:** save_png reduces with a valid-only block mean, transparent only when a block has no valid pixel (BUG-02, journal 19:45)
@@ -551,3 +551,7 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 - Regression sweep at ce0878a: info/to-fits/preview --axes on WFI02 (WCSERRMX 0.0089"), cached search, download --from skips.
 - Remaining: manual DS9 criterion (@aliothbl); then feature review (sdd-review-feature). Closing the SPEC is the user's call.
 ⎿ commit ce0878a+dirty · 2 files changed, 4 insertions(+), 4 deletions(-)
+
+## 2026-12-09 19:57 — [note] feature review cycle 1: APPROVED WITH OBSERVATIONS (342 passed, mypy/ruff clean; 3 Lows: preview --axes -o missing folder, unused NoWcs error class, silent truncation at search limit)
+
+⎿ commit d4f6164

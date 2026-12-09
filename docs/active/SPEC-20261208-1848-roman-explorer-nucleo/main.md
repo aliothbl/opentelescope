@@ -21,6 +21,7 @@
 **QA:** qa-report-02.md (round 2, 2026-12-09 19:48: APPROVED); qa-report.md (round 1, 2026-12-09 19:22: REJECTED)
 **Bugs:** bugs.md (BUG-01 Low, BUG-02 High; fixed 2026-12-09 19:45, verified in QA round 2 19:48)
 **Bugfix:** bugfix-report.md (2026-12-09 19:45, commit `771fe5e`)
+**Review:** review-report.md (cycle 1, 2026-12-09 19:57: APPROVED WITH OBSERVATIONS, 3 Lows)
 **Evidence:** evidence/qa/ (qa-run.md + PNGs), evidence/manual-test-script.md
 **Language:** English for code, product and docs (user decision 2026-12-08 20:18; translated 2026-12-08 20:23)
 
