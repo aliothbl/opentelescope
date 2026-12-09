@@ -23,8 +23,11 @@ export MAST_API_TOKEN=...        # only if the data is exclusive-access; never p
 uv run roman --version
 ```
 
-- Date/time of the run: ____
-- roman-explorer commit: ____ (`git log --oneline -1`)
+- Date/time of the run: 2026-12-09 20:05–20:15 (@aliothbl)
+- roman-explorer commit: `6bc31af`
+- Shortcut used: the file had been downloaded in QA round 1 into `$TMP/qa/files/`, so the
+  search step was skipped and `download` was run with `--dest $TMP/qa/files` (it skipped the
+  complete file, as step 2 expects).
 
 ## 1. Search
 
@@ -32,8 +35,8 @@ uv run roman --version
 uv run roman search --program 1006 --level L2 --limit 5 -o "$EV/found-1006.ecsv"
 ```
 
-- Rows found: ____
-- Dataset ID chosen: `r________________________` (copy from the `fileSetName` column)
+- Rows found: 3 (same search in QA round 1, `evidence/qa/qa-run.md`)
+- Dataset ID chosen: `r0100601001001001001_0001_wfi01_f213`
 
 If the search finds nothing, stop here and record it in the journal for the user's
 decision (on 2026-12-09 program 1006 had public L2 exposures in F213 and F062).
@@ -46,9 +49,9 @@ uv run roman download <ID>
 
 Downloads one file, `<ID>_cal.asdf` (about 200 MB), into the cache.
 
-- File path printed: ____
+- File path printed: `$TMP/qa/files/r0100601001001001001_0001_wfi01_f213_cal.asdf`
 - Run the same command again: it must print `info: ... already downloaded ..., skipped`
-  and finish immediately. OK? ____
+  and finish immediately. OK? yes — `info: r0100601001001001001_0001_wfi01_f213_cal.asdf already downloaded (207.3 MB), skipped`
 
 ## 3. Info
 
@@ -56,9 +59,9 @@ Downloads one file, `<ID>_cal.asdf` (about 200 MB), into the cache.
 uv run roman info <file>
 ```
 
-- Level / filter / detector: ____ / ____ / ____
-- Exposure time (s): ____
-- Center (RA, Dec): ____
+- Level / filter / detector: L2 / F213 / WFI01
+- Exposure time (s): 66.4119
+- Center (RA, Dec): 05h21m31.05s −69d22m39.81s (80.379387 −69.377726 deg, from wcs); shape 4088 × 4088; unit DN / s
 
 ## 4. Preview
 
@@ -67,8 +70,8 @@ uv run roman preview <file> -o "$EV/field.png"
 uv run roman preview <file> -o "$EV/field-axes.png" --axes
 ```
 
-- Both PNGs open and show the field (stars, not noise or a blank image)? ____
-- `field-axes.png` has RA/Dec axes and a colorbar in the file's unit? ____
+- Both PNGs open and show the field (stars, not noise or a blank image)? yes (`field.png`, `field-axes.png` in this folder)
+- `field-axes.png` has RA/Dec axes and a colorbar in the file's unit? yes (DN / s)
 
 ## 5. Convert to FITS
 
@@ -77,10 +80,10 @@ uv run roman -v to-fits <file> -o "$TMP/field.fits"
 ```
 
 - `WCSERRMX` (arcsec), from the INFO line or
-  `uv run fitsheader -e SCI "$TMP/field.fits" | grep WCSERRMX`: ____
+  `uv run fitsheader -e SCI "$TMP/field.fits" | grep WCSERRMX`: 0.005685 (`info: ... SIP astrometry max error 0.005685 arcsec`)
   (the remote test measured 0.0057″ on `r0100601001001001001_0001_wfi01_f213_cal.asdf`;
   if the value differs a lot, note it here)
-- Any `warning:` printed? ____
+- Any `warning:` printed? no
 
 Never commit the FITS or the ASDF (data is never committed); keep only the screenshots and
 this file.
@@ -98,15 +101,25 @@ ds9 "$TMP/field.fits[SCI]" -zscale -cmap grey &
 
 | Star | DS9 RA, Dec (deg) | Gaia RA, Dec (deg) | Difference (″) |
 |---|---|---|---|
-| 1 (center) | | | |
-| 2 (corner) | | | |
-| 3 | | | |
+| 1 (center) — DS9 image (2188.1, 2366.7) | matches Gaia (read by @aliothbl) | 80.404927, −69.372007 | image centroid: 0.010 |
+| 2 (toward corner 0,0) — DS9 image (940.1, 826.6) | matches Gaia (read by @aliothbl) | 80.289588, −69.416282 | image centroid: 0.013 |
+| 3 (toward corner max,max) — DS9 image (3022.9, 3310.5) | matches Gaia (read by @aliothbl) | 80.474956, −69.342637 | image centroid: 0.017 |
+
+Gaia DR3 positions propagated to the observation date (2026-11-09T11:58) with proper motion,
+G 15.8–16.3, isolated (no source with G < G+3 within 6″); list made by `evidence/gaia_stars.py` (`uv run python $EV/gaia_stars.py $TMP/field.fits`)
+(source_ids 4658083008322320896, 4658176363716529280, 4658084584494621568). The
+"Difference" column is the distance between each star's light centroid in the FITS (via
+its WCS) and Gaia, computed by the same script; the DS9 readings were checked by
+@aliothbl against the Gaia column, who reported (2026-12-09 20:15): "abriu, os valores batem
+com o Gaia". The DS9 values themselves were not transcribed.
 
 - Expected: differences of the order of Roman's pointing accuracy plus `WCSERRMX`
   (well under 1″). Larger offsets, or a mirrored/rotated field, mean the WCS is wrong.
-- Screenshot of DS9 with the coordinate readout: `$EV/ds9.png`
+- Screenshot of DS9 with the coordinate readout: `$EV/ds9.png` — not saved
 
 ## Result
 
-- [ ] Passed — criterion can be ticked by @aliothbl with this file as evidence
-- Notes: ____
+- [x] Passed — criterion can be ticked by @aliothbl with this file as evidence (2026-12-09 20:15)
+- Notes: DS9 (saods9 from apt) was installed for this run. The FITS opened in DS9 with
+  RA/Dec matching Gaia DR3 at the three stars (user report); independent centroid check:
+  0.010–0.017″, consistent with `WCSERRMX` = 0.0057″.
