@@ -11,7 +11,7 @@
 - [x] 5.0 `viz.py` — preview and PNG (FR-13, FR-14) (2026-12-09 11:27, commit `f493cc3`)
 - [x] 6.0 `archive.search` — MastMissions, retry, 24 h cache, token (FR-1, FR-3, FR-4, FR-5) (2026-12-09 12:35, commit `a2ecdbd`)
 - [x] 7.0 `archive.download` — file cache and atomic download (FR-2, FR-3) (2026-12-09 16:25, commit `2ce9a06`)
-- [ ] 8.0 `cli.py` — `roman` commands (FR-15, FR-16)
+- [x] 8.0 `cli.py` — `roman` commands (FR-15, FR-16) (2026-12-09 16:37, commit `19443bb`)
 - [ ] 9.0 README, `remote` test and manual test script 1004 → DS9 (FR-18, FR-17, manual criterion)
 
 ## Dependencies

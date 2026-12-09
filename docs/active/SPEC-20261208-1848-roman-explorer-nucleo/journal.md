@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 16:36
-**Where I am:** task 7.0 DONE (commit 2ce9a06, review cycle 2 APPROVED WITH OBSERVATIONS); criteria 6/10 (+archive). Mode AUTONOMOUS since 14:41 (user). Task 8.0 (cli.py, test_cli.py) implemented, uncommitted, review not started; task 9.0 files prepared, uncommitted
-**Next step:** review loop task 8.0 → commit → verify; then 9.0: review, ask user to authorize `pytest -m remote` (network) and run the manual DS9 test (public 1004 data may not exist before 2027-01-01)
-**Last decision:** download: private .download-* dir next to target + size check + os.replace; ChunkedEncodingError retried; verbose always True (journal 16:07/16:18); run verify only right after each task commit (16:26)
+**Last updated:** 2026-12-09 16:38
+**Where I am:** task 8.0 DONE (commit 19443bb, review cycle 1 APPROVED WITH OBSERVATIONS, H-1/M-1/M-2/Lows fixed); criteria 7/10 (+CLI). Mode AUTONOMOUS since 14:41 (user). Task 9.0 files prepared, uncommitted (README, ARCHITECTURE, tests/remote/, evidence/manual-test-script.md)
+**Next step:** task 9.0 review loop → commit → verify (offline-suite + README criteria); then ask the user to authorize `pytest -m remote` (network) and to run the manual DS9 test (public 1004 data may not exist before 2027-01-01); then QA + feature review
+**Last decision:** CLI filters third-party warnings (catch_warnings) unless --debug; catch-all error without traceback; verify run with WIP of later tasks stashed (journal 16:36)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,7 +15,7 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, autonomous since 14:41) = tasks 1.0–9.0 | in progress (1.0–7.0 done) | 2026-12-09 16:27 |
+| 4 | Execution (/sdd-run-task, autonomous since 14:41) = tasks 1.0–9.0 | in progress (1.0–8.0 done) | 2026-12-09 16:38 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -467,3 +467,9 @@ Lows: --level as choices; restore via setLevel; search -o overwrites silently; f
 - M-2: catch-all in _handle_errors → "error: unexpected error (Type: msg); run with --debug for details", exit 1; typer.Exit/Abort/TyperException (incl. usage errors) re-raised first (typer 0.29 bundles its own click: no `click` import). Typer(pretty_exceptions_show_locals=False).
 - Lows: --level is a StrEnum choice (case-insensitive); logger restored with setLevel; `search -o` refuses an existing file unless --overwrite (checked before querying MAST); formatter appends exc_info tracebacks; tests typed (typer.testing.Result, Callable); assertion tightened; new search -o → download --from test.
 ⎿ commit 3c1981c+dirty · 5 files changed, 468 insertions(+), 33 deletions(-)
+
+## 2026-12-09 16:38 — [note] verify: 1/3 criteria passed (commit `19443bb`)
+
+- PASS: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…

@@ -20,12 +20,12 @@ A thin `typer` layer over the public functions, with the commands `search`, `dow
 
 ## Subtasks
 
-- [ ] 8.1 Global callback: `--version`, `-v` (INFO), `--debug` (DEBUG + traceback), logging configuration to stderr.
-- [ ] 8.2 Error translator: `RomanExplorerError` → `error: <message>` on stderr + `typer.Exit(1)`.
-- [ ] 8.3 `search` (prints the table; `-o` writes ECSV) and `download` (IDs or `--from table.ecsv`; prints the paths).
-- [ ] 8.4 `info` (`summary` for L2/L3; `read_meta` summary for L1).
-- [ ] 8.5 `preview` (`-o` required; `--axes` uses `preview` + `savefig`, `--no-axes`/default uses `save_png`) and `to-fits`.
-- [ ] 8.6 Tests `tests/test_cli.py` with `CliRunner` over the fixtures and the fake MAST: one happy path per command, `--help` for all, invalid ID, missing file, MAST exhausted (code 1, no `Traceback`), `--debug` with traceback.
+- [x] 8.1 Global callback: `--version`, `-v` (INFO), `--debug` (DEBUG + traceback), logging configuration to stderr. (2026-12-09 16:37, commit `19443bb`)
+- [x] 8.2 Error translator: `RomanExplorerError` → `error: <message>` on stderr + `typer.Exit(1)`. (2026-12-09 16:37, commit `19443bb`)
+- [x] 8.3 `search` (prints the table; `-o` writes ECSV) and `download` (IDs or `--from table.ecsv`; prints the paths). (2026-12-09 16:37, commit `19443bb`)
+- [x] 8.4 `info` (`summary` for L2/L3; `read_meta` summary for L1). (2026-12-09 16:37, commit `19443bb`)
+- [x] 8.5 `preview` (`-o` required; `--axes` uses `preview` + `savefig`, `--no-axes`/default uses `save_png`) and `to-fits`. (2026-12-09 16:37, commit `19443bb`)
+- [x] 8.6 Tests `tests/test_cli.py` with `CliRunner` over the fixtures and the fake MAST: one happy path per command, `--help` for all, invalid ID, missing file, MAST exhausted (code 1, no `Traceback`), `--debug` with traceback. (2026-12-09 16:37, commit `19443bb`)
 
 ## Implementation Details
 
@@ -38,8 +38,8 @@ See techspec.md: "API Endpoints" (command table) and "Monitoring and Observabili
 
 ## Task Tests
 
-- [ ] Unit tests (`test_cli.py`)
-- [ ] Integration tests: `download → info → preview → to-fits` flow in sequence via `CliRunner` with the fake MAST
+- [x] Unit tests (`test_cli.py`) (2026-12-09 16:37, commit `19443bb`)
+- [x] Integration tests: `download → info → preview → to-fits` flow in sequence via `CliRunner` with the fake MAST (2026-12-09 16:37, commit `19443bb`)
 - [ ] E2E: the real flow is the manual test (task 9.0)
 
 <critical>ALWAYS CREATE AND RUN THE TASK TESTS BEFORE CONSIDERING IT DONE</critical>
