@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 20:16
+**Last updated:** 2026-12-09 20:19
 **Where I am:** tasks 1.0–9.0 DONE. QA round 1 REJECTED (BUG-02 High reduced PNG holes, BUG-01 Low) → fixed in 771fe5e → QA round 2 APPROVED (19/19 FR on real program 1006 data). Criteria 9/10; only the manual DS9 criterion remains (user, after QA per user 17:34). Real files for DS9 in tmp/qa/files/ (3 L2 _cal + 1 L3 _coadd). Mode AUTONOMOUS since 14:41
 **Next step:** closing is the user's call (/spec close; `specctl close <id> --dry` first); push + PR. Criteria 10/10 (manual DS9 passed 20:15). Feature review cycle 1 APPROVED WITH OBSERVATIONS (19:57); its 3 Lows + README notes fixed (20:02)
 **Last decision:** save_png reduces with a valid-only block mean, transparent only when a block has no valid pixel (BUG-02, journal 19:45)
@@ -573,3 +573,13 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 - Independent check (evidence/gaia_stars.py): image centroid vs Gaia 0.010 / 0.013 / 0.017".
 - specctl check 10 --evidence evidence/manual-test-script.md.
 ⎿ commit 6bc31af+dirty · 2 files changed, 33 insertions(+), 20 deletions(-)
+
+## 2026-12-09 20:19 — [completion] roman-explorer core delivered: search/download/open/preview/convert Roman WFI data, API + roman CLI
+
+- Package roman_explorer (Python 3.11/3.12, uv): ids (dataset ID parser), archive (MAST roman_wfi search with retry + 24 h cache; one science file per dataset, atomic file cache; token from MAST_API_TOKEN only), io (L2/L3 RomanImage, L1/any metadata, summary), convert (FITS SCI/ERR/DQ with SIP WCS + WCSERRMX), viz (preview with RA/Dec axes, reduced PNG with transparent bad pixels), cli (`roman search|download|info|preview|to-fits`).
+- Stack: roman_datamodels 1.2 / asdf 6 / gwcs 1.0 / astroquery 0.4.12 (upgraded inside the SPEC: public files need rdm 1.2).
+- Verification: 346 offline tests (3.11 and 3.12), 3 remote tests against MAST; QA round 2 APPROVED (19/19 FR on real program 1006 L2 + L3 data); feature review APPROVED WITH OBSERVATIONS (Lows fixed); manual DS9 check vs Gaia DR3 passed (@aliothbl). Criteria 10/10.
+- Measured: WCSERRMX 0.0046-0.0089" on real files; image centroids vs Gaia 0.010-0.017".
+- Feature docs: docs/features/{archive,io,viz,cli}.md (R.7).
+- Out of scope / later: release on PyPI + search by date, color composites, catalogs (phase-2 drafts on branch docs/phase2-specs).
+⎿ commit b7d875d
