@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 20:02
+**Last updated:** 2026-12-09 20:16
 **Where I am:** tasks 1.0–9.0 DONE. QA round 1 REJECTED (BUG-02 High reduced PNG holes, BUG-01 Low) → fixed in 771fe5e → QA round 2 APPROVED (19/19 FR on real program 1006 data). Criteria 9/10; only the manual DS9 criterion remains (user, after QA per user 17:34). Real files for DS9 in tmp/qa/files/ (3 L2 _cal + 1 L3 _coadd). Mode AUTONOMOUS since 14:41
-**Next step:** user runs the manual DS9 test (evidence/manual-test-script.md) and ticks the last criterion; closing is the user's call (/spec close). Feature review cycle 1 APPROVED WITH OBSERVATIONS (19:57); its 3 Lows + README notes fixed (20:02)
+**Next step:** closing is the user's call (/spec close; `specctl close <id> --dry` first); push + PR. Criteria 10/10 (manual DS9 passed 20:15). Feature review cycle 1 APPROVED WITH OBSERVATIONS (19:57); its 3 Lows + README notes fixed (20:02)
 **Last decision:** save_png reduces with a valid-only block mean, transparent only when a block has no valid pixel (BUG-02, journal 19:45)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
@@ -565,3 +565,11 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 - Mutation checks: removing the mkdir / the warning makes the 3 new tests fail. Offline 346 passed; mypy, ruff clean.
 - Not changed (reviewer recommendations, not findings): ValueError -> usage error mapping; CLI options for timeout/retries.
 ⎿ commit 4ef5ef6+dirty · 7 files changed, 56 insertions(+), 4 deletions(-)
+
+## 2026-12-09 20:16 — [note] manual DS9 criterion PASSED (@aliothbl: "abriu, os valores batem com o Gaia"); criteria 10/10
+
+- @aliothbl ran download (skip, file from QA) -> info -> preview (bare + --axes) -> to-fits on r0100601001001001001_0001_wfi01_f213 (program 1006) at 6bc31af; outputs identical to QA (WCSERRMX 0.005685").
+- DS9 (saods9 via apt, installed for this run) opened tmp/field.fits[SCI]; RA/Dec at 3 Gaia DR3 stars (center + toward two opposite corners, positions propagated to 2026-11-09) match Gaia per the user. DS9 values not transcribed; ds9.png screenshot not saved.
+- Independent check (evidence/gaia_stars.py): image centroid vs Gaia 0.010 / 0.013 / 0.017".
+- specctl check 10 --evidence evidence/manual-test-script.md.
+⎿ commit 6bc31af+dirty · 2 files changed, 33 insertions(+), 20 deletions(-)
