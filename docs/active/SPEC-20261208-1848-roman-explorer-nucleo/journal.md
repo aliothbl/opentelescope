@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 16:23
-**Where I am:** task 6.0 DONE (commit a2ecdbd, review cycle 2 APPROVED WITH OBSERVATIONS, M-3/M-4/M-5 fixed); criteria 5/10 (archive criterion reopened + verify strengthened, closes at 7.0)
-**Next step:** task 7.0 IN PROGRESS (approved; code + tests written, uncommitted, tests not yet run) → run tests, review loop, commit; user deciding gated → autonomous mode; then 8.0 (CLI), 9.0
-**Last decision:** archive: timeout via client built in conf.set_temp + session adapter + temporary socket default timeout; 5xx hook so HTTP 500 is retried; astroquery errors mapped (journal 2026-12-09 12:11/12:34)
+**Last updated:** 2026-12-09 16:26
+**Where I am:** task 7.0 DONE (commit 2ce9a06, review cycle 2 APPROVED WITH OBSERVATIONS); criteria 6/10 (+archive). Mode AUTONOMOUS since 14:41 (user). Task 8.0 (cli.py, test_cli.py) implemented, uncommitted, review not started; task 9.0 files prepared, uncommitted
+**Next step:** review loop task 8.0 → commit → verify; then 9.0: review, ask user to authorize `pytest -m remote` (network) and run the manual DS9 test (public 1004 data may not exist before 2027-01-01)
+**Last decision:** download: private .download-* dir next to target + size check + os.replace; ChunkedEncodingError retried; verbose always True (journal 16:07/16:18); run verify only right after each task commit (16:26)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,7 +15,7 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0–6.0 done) | 2026-12-09 12:39 |
+| 4 | Execution (/sdd-run-task, autonomous since 14:41) = tasks 1.0–9.0 | in progress (1.0–7.0 done) | 2026-12-09 16:27 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -435,3 +435,15 @@ M: progress=False reads the whole file into memory in astroquery; duplicate file
 
 All cycle-1 findings fixed (C-1 verified with a real MastMissions client against a local server cutting the stream). Lows: L-1 techspec still mentions .part at 3 places; L-2 test sets astroquery log level attribute directly; L-3 _astroquery_progress docstring should say it is process-wide. Fixed before commit.
 ⎿ commit 93d70a8+dirty · 9 files changed, 1070 insertions(+), 44 deletions(-)
+
+## 2026-12-09 16:26 — [note] verify: 4/4 criteria passed (commit `2ce9a06`)
+
+- PASS: `archive.search`/`download` apply filters, file and search …
+- PASS: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- PASS: Default suite runs without network; tests against the real …
+- PASS: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 16:26 — [note] verify after task 7.0 ticked 3 criteria from uncommitted 8.0/9.0 work: reverted
+
+`specctl verify` runs on the working tree, which held the uncommitted task 8.0/9.0 files, so it ticked the CLI, offline-suite and README criteria with the evidence commit 2ce9a06 (task 7.0), which does not contain that work. Those three ticks were reverted to [ ] (criteria text and verify commands unchanged); they are re-verified after the task 8.0 and 9.0 commits. The archive criterion tick (2ce9a06) is legitimate. Lesson: run verify with only the committed task's changes in the tree (or right after each task commit).
+⎿ commit 2ce9a06+dirty · 8 files changed, 414 insertions(+), 42 deletions(-)
