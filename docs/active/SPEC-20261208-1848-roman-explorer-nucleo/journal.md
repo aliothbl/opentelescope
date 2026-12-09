@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 16:26
+**Last updated:** 2026-12-09 16:36
 **Where I am:** task 7.0 DONE (commit 2ce9a06, review cycle 2 APPROVED WITH OBSERVATIONS); criteria 6/10 (+archive). Mode AUTONOMOUS since 14:41 (user). Task 8.0 (cli.py, test_cli.py) implemented, uncommitted, review not started; task 9.0 files prepared, uncommitted
 **Next step:** review loop task 8.0 → commit → verify; then 9.0: review, ask user to authorize `pytest -m remote` (network) and run the manual DS9 test (public 1004 data may not exist before 2027-01-01)
 **Last decision:** download: private .download-* dir next to target + size check + os.replace; ChunkedEncodingError retried; verbose always True (journal 16:07/16:18); run verify only right after each task commit (16:26)
@@ -447,3 +447,23 @@ All cycle-1 findings fixed (C-1 verified with a real MastMissions client against
 
 `specctl verify` runs on the working tree, which held the uncommitted task 8.0/9.0 files, so it ticked the CLI, offline-suite and README criteria with the evidence commit 2ce9a06 (task 7.0), which does not contain that work. Those three ticks were reverted to [ ] (criteria text and verify commands unchanged); they are re-verified after the task 8.0 and 9.0 commits. The archive criterion tick (2ce9a06) is legitimate. Lesson: run verify with only the committed task's changes in the tree (or right after each task commit).
 ⎿ commit 2ce9a06+dirty · 8 files changed, 414 insertions(+), 42 deletions(-)
+
+## 2026-12-09 16:26 — [note] state at 16:28: task 8.0 review cycle 1 running
+
+Uncommitted in the tree: task 8.0 (cli.py, test_cli.py, test_config.py) under review cycle 1; task 9.0 (README.md, docs/ARCHITECTURE.md, tests/remote/, evidence/manual-test-script.md) prepared, review not started. SNAPSHOT updated at 16:27 (commit after task 7.0) and still current.
+⎿ commit 3c1981c+dirty · 4 files changed, 397 insertions(+), 32 deletions(-)
+
+## 2026-12-09 16:32 — [note] task 08 review cycle 1: APPROVED WITH OBSERVATIONS
+
+H-1: astropy (and astroquery) wrap warnings.showwarning when imported lazily inside a command, so third-party warnings (AstropyDeprecationWarning from gwcs, x4 per L2 file) reach the user without --debug; CliRunner can't see it (astropy already loaded) → needs a subprocess test.
+M-1: bad --from file (malformed ECSV / no dataset column) → usage error exit 2 instead of error exit 1; message points to Python search(). M-2: other exceptions still print a traceback without --debug (FR-16); catch-all must re-raise typer/click exceptions; set pretty_exceptions_show_locals=False.
+Lows: --level as choices; restore via setLevel; search -o overwrites silently; formatter drops exc_info; test typing; weak assertion; no search -o → download --from test. All fixed before commit.
+⎿ commit 3c1981c+dirty · 5 files changed, 402 insertions(+), 32 deletions(-)
+
+## 2026-12-09 16:36 — [decision] task 8.0 cycle-1 fixes (H-1, M-1, M-2, Lows)
+
+- H-1: third-party warnings are FILTERED (warnings.catch_warnings via ctx.with_resource; simplefilter("ignore") + "default" for RomanExplorerWarning unless --debug) instead of only hidden by our showwarning: astropy/astroquery wrap showwarning when imported lazily inside a command and print AstropyWarnings themselves. Subprocess tests run the installed `roman` script (CliRunner cannot reproduce it); mutation-checked.
+- M-1: `download --from` reads the table itself: unreadable ECSV or no dataset column → "error: ..." exit 1 (message points to 'roman search -o').
+- M-2: catch-all in _handle_errors → "error: unexpected error (Type: msg); run with --debug for details", exit 1; typer.Exit/Abort/TyperException (incl. usage errors) re-raised first (typer 0.29 bundles its own click: no `click` import). Typer(pretty_exceptions_show_locals=False).
+- Lows: --level is a StrEnum choice (case-insensitive); logger restored with setLevel; `search -o` refuses an existing file unless --overwrite (checked before querying MAST); formatter appends exc_info tracebacks; tests typed (typer.testing.Result, Callable); assertion tightened; new search -o → download --from test.
+⎿ commit 3c1981c+dirty · 5 files changed, 468 insertions(+), 33 deletions(-)

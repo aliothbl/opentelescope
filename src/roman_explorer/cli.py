@@ -1,23 +1,165 @@
-"""The ``roman`` command line.
+"""The ``roman`` command line (FR-15, FR-16).
 
-Task 1.0 skeleton: only ``--version``. The ``search``, ``download``, ``info``, ``preview``
-and ``to-fits`` commands come in task 8.0.
+A thin layer over the public functions: ``search``, ``download``, ``info``, ``preview``
+and ``to-fits``. Errors of the package become ``error: <message>`` on stderr with exit
+code 1 (``--debug`` adds the traceback); usage errors exit with code 2. Messages carry a
+textual prefix (``error:``, ``warning:``) and never rely on color.
+
+Logging goes to stderr: WARNING by default, INFO with ``-v``, DEBUG with ``--debug``. Only
+the ``roman_explorer`` loggers are configured; astroquery's logger is left alone (at
+DEBUG it would print request headers, including the MAST token cookie).
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+import functools
+import logging
+import sys
+import traceback
+import warnings
+from collections.abc import Callable
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated, Any, TypeVar
 
 import typer
 
 from roman_explorer import __version__
+from roman_explorer.errors import RomanExplorerError, RomanExplorerWarning
 
 app = typer.Typer(
     name="roman",
     help="Search, download, open, visualize and convert Roman WFI images.",
     no_args_is_help=True,
     add_completion=False,
+    # never print local variables in a traceback (they may hold the MAST token)
+    pretty_exceptions_show_locals=False,
 )
+
+
+class Level(StrEnum):
+    """Product level choices for ``roman search --level``."""
+
+    L1 = "L1"
+    L2 = "L2"
+    L3 = "L3"
+
+
+logger = logging.getLogger("roman_explorer")
+
+#: Columns shown by ``roman search`` (logical names of ``archive._COLUMNS``) when present.
+_SHOWN = ("dataset", "program", "filter", "level")
+
+_F = TypeVar("_F", bound=Callable[..., Any])
+
+
+class _State:
+    debug = False
+
+
+_state = _State()
+
+
+# --- Output ------------------------------------------------------------------------------
+
+
+class _PrefixFormatter(logging.Formatter):
+    """``warning: message`` (lowercase level name as a textual prefix)."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        text = f"{record.levelname.lower()}: {record.getMessage()}"
+        if record.exc_info:
+            text += "\n" + self.formatException(record.exc_info)
+        return text
+
+
+def _configure_output(ctx: typer.Context, level: int, *, debug: bool) -> None:
+    """Route our logs and warnings to stderr for this command; undone when it ends.
+
+    Third-party warnings are *filtered out* (not just hidden by our ``showwarning``):
+    astropy and astroquery wrap ``warnings.showwarning`` when they are imported, which
+    happens lazily inside the commands, and their wrapper prints astropy warnings itself.
+    A filter acts before any ``showwarning``, so they never reach the user without
+    ``--debug``.
+    """
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(_PrefixFormatter())
+    saved = (logger.handlers[:], logger.level, logger.propagate)
+    archive_logger = logging.getLogger("roman_explorer.archive")
+    archive_level = archive_logger.level
+    logger.handlers[:] = [handler]
+    logger.setLevel(level)
+    logger.propagate = False
+    ctx.with_resource(warnings.catch_warnings())  # filters and showwarning restored at close
+    if not debug:
+        warnings.simplefilter("ignore")
+        warnings.filterwarnings("default", category=RomanExplorerWarning)
+    warnings.showwarning = _show_warning
+
+    def restore() -> None:
+        logger.handlers[:] = saved[0]
+        logger.setLevel(saved[1])
+        logger.propagate = saved[2]
+        archive_logger.setLevel(archive_level)
+
+    ctx.call_on_close(restore)
+
+
+def _show_warning(
+    message: Warning | str,
+    category: type[Warning],
+    filename: str,
+    lineno: int,
+    file: Any = None,
+    line: str | None = None,
+) -> None:
+    """Our warnings as ``warning: ...``; others (``--debug`` only) with their origin."""
+    if issubclass(category, RomanExplorerWarning):
+        typer.echo(f"warning: {message}", err=True)
+    else:
+        typer.echo(f"warning: {category.__name__}: {message} ({filename}:{lineno})", err=True)
+
+
+def _error(message: str) -> typer.Exit:
+    typer.echo(f"error: {message}", err=True)
+    return typer.Exit(1)
+
+
+def _handle_errors(func: _F) -> _F:
+    """Turn every error into an ``error:`` message without a traceback (FR-16).
+
+    Package and file-system errors → exit 1; invalid argument values rejected by the
+    library (``ValueError``) → usage error, exit 2; anything else → exit 1 naming the
+    exception. ``--debug`` prints the traceback first. typer/click's own exceptions
+    (``Exit``, ``Abort``, usage errors) pass through untouched.
+    """
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return func(*args, **kwargs)
+        except (typer.Exit, typer.Abort, typer.TyperException):  # incl. usage errors
+            raise
+        except (RomanExplorerError, OSError) as exc:
+            _traceback()
+            raise _error(str(exc) or type(exc).__name__) from None
+        except ValueError as exc:  # invalid argument values caught by the library
+            _traceback()
+            raise typer.BadParameter(str(exc)) from None
+        except Exception as exc:
+            _traceback()
+            detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+            raise _error(f"unexpected error ({detail}); run with --debug for details") from None
+
+    return wrapper  # type: ignore[return-value]
+
+
+def _traceback() -> None:
+    if _state.debug:
+        traceback.print_exc(file=sys.stderr)
+
+
+# --- Global options ----------------------------------------------------------------------
 
 
 def _version_callback(value: bool) -> None:
@@ -28,6 +170,7 @@ def _version_callback(value: bool) -> None:
 
 @app.callback()
 def main(
+    ctx: typer.Context,
     version: Annotated[
         bool,
         typer.Option(
@@ -37,5 +180,194 @@ def main(
             is_eager=True,
         ),
     ] = False,
+    verbose: Annotated[
+        bool, typer.Option("--verbose", "-v", help="Show progress messages (INFO).")
+    ] = False,
+    debug: Annotated[
+        bool, typer.Option("--debug", help="Show debug messages and error tracebacks.")
+    ] = False,
 ) -> None:
     """Search, download, open, visualize and convert Roman WFI images."""
+    _state.debug = debug
+    level = logging.DEBUG if debug else logging.INFO if verbose else logging.WARNING
+    _configure_output(ctx, level, debug=debug)
+
+
+# --- Commands ----------------------------------------------------------------------------
+
+
+@app.command()
+@_handle_errors
+def search(
+    target: Annotated[
+        str | None, typer.Option(help="Object name resolved by MAST, e.g. M31.")
+    ] = None,
+    ra: Annotated[float | None, typer.Option(help="Right ascension (ICRS, degrees).")] = None,
+    dec: Annotated[float | None, typer.Option(help="Declination (ICRS, degrees).")] = None,
+    radius: Annotated[
+        str, typer.Option(help="Search radius, e.g. '3 arcmin' (at most 30 arcmin).")
+    ] = "3 arcmin",
+    program: Annotated[int | None, typer.Option(help="Roman program number.")] = None,
+    filter: Annotated[str | None, typer.Option("--filter", help="WFI filter, e.g. F158.")] = None,
+    level: Annotated[Level, typer.Option(help="Product level.", case_sensitive=False)] = Level.L2,
+    limit: Annotated[int, typer.Option(help="Maximum number of rows.")] = 5000,
+    refresh: Annotated[
+        bool, typer.Option("--refresh", help="Ignore the 24 h search cache.")
+    ] = False,
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write the full table as ECSV.")
+    ] = None,
+    overwrite: Annotated[
+        bool, typer.Option("--overwrite", help="Replace an existing --output file.")
+    ] = False,
+) -> None:
+    """Search Roman WFI observations at MAST."""
+    from roman_explorer import archive
+
+    if target is None and ra is None and program is None and filter is None:
+        raise typer.BadParameter("give at least one of --target, --ra/--dec, --program or --filter")
+    if output is not None and output.exists() and not overwrite:
+        raise _error(f"{output} already exists; use --overwrite")
+    table = archive.search(
+        target=target,
+        ra=ra,
+        dec=dec,
+        radius=radius,
+        program=program,
+        filter=filter,
+        level=level.value,
+        limit=limit,
+        refresh=refresh,
+    )
+    if output is not None:
+        table.write(output, format="ascii.ecsv", overwrite=True)
+        typer.echo(f"wrote {len(table)} rows to {output}", err=True)
+    if len(table) == 0:
+        typer.echo("no observations found", err=True)
+        return
+    names = [archive._COLUMNS[name] for name in _SHOWN]
+    shown = [name for name in names if name in table.colnames] or table.colnames
+    for line in table[shown].pformat(max_lines=-1, max_width=-1):
+        typer.echo(line)
+    typer.echo(f"{len(table)} observation(s)", err=True)
+
+
+@app.command()
+@_handle_errors
+def download(
+    ids: Annotated[
+        list[str] | None, typer.Argument(help="Dataset IDs to download.", show_default=False)
+    ] = None,
+    from_: Annotated[
+        Path | None,
+        typer.Option("--from", help="ECSV table written by 'roman search -o'."),
+    ] = None,
+    dest: Annotated[
+        Path | None, typer.Option(help="Directory for the files (default: the cache).")
+    ] = None,
+) -> None:
+    """Download the ASDF files of dataset IDs or of a saved search."""
+    from astropy.table import Table
+
+    from roman_explorer import archive
+
+    if bool(ids) == (from_ is not None):
+        raise typer.BadParameter("give dataset IDs or --from TABLE, not both or neither")
+    products: Table | list[str] = list(ids or [])
+    if from_ is not None:
+        products = _read_search_table(from_, archive._COLUMNS["dataset"])
+    # one line per file on stderr, even without -v
+    archive_logger = logging.getLogger("roman_explorer.archive")
+    if archive_logger.getEffectiveLevel() > logging.INFO:
+        archive_logger.setLevel(logging.INFO)
+    # astroquery's progress bar goes to stdout: only on a terminal, so that the printed
+    # paths stay clean when piped.
+    for path in archive.download(products, dest, progress=sys.stdout.isatty()):
+        typer.echo(str(path))
+
+
+@app.command()
+@_handle_errors
+def info(
+    file: Annotated[Path, typer.Argument(help="Roman ASDF file (L1, L2 or L3).")],
+) -> None:
+    """Show the level, filter, detector, exposure time, center and size of a file."""
+    from roman_explorer.io import summary
+
+    typer.echo(str(summary(file)))
+
+
+@app.command()
+@_handle_errors
+def preview(
+    file: Annotated[Path, typer.Argument(help="Roman L2 or L3 ASDF file.")],
+    output: Annotated[Path, typer.Option("--output", "-o", help="PNG file to write.")],
+    stretch: Annotated[str, typer.Option(help="Stretch: asinh, linear, log or sqrt.")] = "asinh",
+    pmin: Annotated[float, typer.Option(help="Lower percentile of the scale.")] = 0.5,
+    pmax: Annotated[float, typer.Option(help="Upper percentile of the scale.")] = 99.5,
+    cmap: Annotated[str, typer.Option(help="Matplotlib colormap.")] = "gray",
+    size: Annotated[
+        int, typer.Option(help="Largest side of the PNG without axes, in pixels.")
+    ] = 2048,
+    axes: Annotated[
+        bool,
+        typer.Option(
+            "--axes/--no-axes",
+            help="Figure with RA/Dec axes and colorbar, or the bare image (default).",
+        ),
+    ] = False,
+) -> None:
+    """Write a PNG preview of an image."""
+    from roman_explorer import viz
+    from roman_explorer.io import open_image
+
+    image = open_image(file)
+    if axes:
+        figure = viz.preview(image, stretch=stretch, percentiles=(pmin, pmax), cmap=cmap)
+        figure.savefig(output, dpi=150, bbox_inches="tight")
+        path = output
+    else:
+        path = viz.save_png(
+            image, output, size=size, stretch=stretch, percentiles=(pmin, pmax), cmap=cmap
+        )
+    typer.echo(str(path))
+
+
+@app.command("to-fits")
+@_handle_errors
+def to_fits(
+    file: Annotated[Path, typer.Argument(help="Roman L2 or L3 ASDF file.")],
+    # str, not Path: a trailing "/" (output directory) must reach to_fits intact
+    output: Annotated[
+        str | None,
+        typer.Option(
+            "--output",
+            "-o",
+            help="FITS file, or directory (existing or ending in /); default: next to FILE.",
+        ),
+    ] = None,
+    overwrite: Annotated[
+        bool, typer.Option("--overwrite", help="Replace an existing output file.")
+    ] = False,
+) -> None:
+    """Convert an image to FITS (SCI, ERR, DQ) with its WCS."""
+    from roman_explorer.convert import to_fits as convert
+
+    typer.echo(str(convert(file, output, overwrite=overwrite)))
+
+
+def _read_search_table(path: Path, dataset_column: str) -> Any:
+    """The table saved by ``roman search -o``; a bad file is an error (exit 1), not usage."""
+    from astropy.table import Table
+
+    try:
+        table = Table.read(path, format="ascii.ecsv")
+    except OSError:
+        raise
+    except Exception as exc:
+        raise _error(f"cannot read {path} as an ECSV table ({type(exc).__name__}: {exc})") from None
+    if dataset_column not in table.colnames:
+        raise _error(
+            f"{path} has no {dataset_column!r} column: use a table written by 'roman search -o'"
+        )
+    return table

@@ -7,10 +7,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from typer.testing import CliRunner
 
-from roman_explorer import __version__, config
-from roman_explorer.cli import app
+from roman_explorer import config
 from roman_explorer.config import Settings
 
 from .conftest import NetworkBlocked
@@ -113,15 +111,3 @@ class TestNetworkBlock:
         )
         result = pytester.runpytest_inprocess("-p", "no:cacheprovider")
         result.assert_outcomes(passed=2)
-
-
-class TestCliSkeleton:
-    def test_version(self) -> None:
-        result = CliRunner().invoke(app, ["--version"])
-        assert result.exit_code == 0
-        assert __version__ in result.output
-
-    def test_help(self) -> None:
-        result = CliRunner().invoke(app, ["--help"])
-        assert result.exit_code == 0
-        assert "Roman WFI" in result.output
