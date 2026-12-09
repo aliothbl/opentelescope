@@ -215,9 +215,34 @@ class TestSavePng:
         png = _read_png(viz.save_png(io.open_image(l2_path), tmp_path / "r.png", size=size))
         assert max(png.shape[:2]) <= size
         assert png.shape[:2] == (SHAPE[0] // factor, SHAPE[1] // factor)
-        expected = {(y // factor, x // factor) for y, x in BAD_PIXELS}
+        # A block is transparent only when none of its pixels is valid: at factor 1 that is
+        # exactly the bad pixels; the fixtures' isolated bad pixels never fill a whole block.
+        expected = BAD_PIXELS if factor == 1 else set()
         transparent = {(int(y), int(x)) for y, x in zip(*np.nonzero(png[..., 3] == 0), strict=True)}
         assert transparent == expected
+
+    def test_reduced_block_is_the_mean_of_its_valid_pixels(self) -> None:
+        # BUG-02: bad pixels were zeroed and averaged in, and any bad pixel blanked its block.
+        data = np.array([[1, 3, 5, 5], [100, 2, 5, 5]], dtype=np.float32)
+        bad = np.array([[False, False, True, True], [True, False, True, True]])
+        mean, block_bad = viz._reduce(data, bad, 2)
+        np.testing.assert_array_equal(mean, [[2.0, 0.0]])  # (1 + 3 + 2) / 3; the 100 is bad
+        np.testing.assert_array_equal(block_bad, [[False, True]])  # only the all-bad block
+
+    def test_real_like_bad_pixel_density_keeps_the_png_opaque(
+        self, l2_path: Path, tmp_path: Path
+    ) -> None:
+        # BUG-02: ~1% scattered DO_NOT_USE pixels (as in real L2 files) made 7-23% of the
+        # reduced PNG transparent. Now a block is transparent only when it has no valid pixel.
+        image = io.open_image(l2_path)
+        rng = np.random.default_rng(0)
+        dq = np.where(rng.random(SHAPE) < 0.01, np.uint32(io.DO_NOT_USE), np.uint32(0))
+        dq[:8, :8] = io.DO_NOT_USE  # one fully bad 8x8 block stays transparent
+        image = dataclasses.replace(image, dq=dq.astype(np.uint32))
+        alpha = _read_png(viz.save_png(image, tmp_path / "d.png", size=8))[..., 3]
+        assert alpha.shape == (8, 8)
+        assert alpha[0, 0] == 0
+        assert int(np.count_nonzero(alpha == 0)) == 1
 
     def test_non_square(self, l2_rect_path: Path, tmp_path: Path) -> None:
         png = _read_png(viz.save_png(io.open_image(l2_rect_path), tmp_path / "r.png", size=40))

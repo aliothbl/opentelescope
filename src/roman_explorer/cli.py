@@ -240,6 +240,8 @@ def search(
         refresh=refresh,
     )
     if output is not None:
+        # Like preview and to-fits, create the output folder (BUG-01).
+        output.parent.mkdir(parents=True, exist_ok=True)
         table.write(output, format="ascii.ecsv", overwrite=True)
         typer.echo(f"wrote {len(table)} rows to {output}", err=True)
     if len(table) == 0:

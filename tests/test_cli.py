@@ -268,6 +268,12 @@ class TestReviewFixes:
         _ok(runner.invoke(app, ["search", "--program", "1", "-o", str(out), "--overwrite"]))
         assert len(Table.read(out, format="ascii.ecsv")) == 2
 
+    def test_search_output_creates_missing_folders(self, runner: CliRunner, tmp_path: Path) -> None:
+        # BUG-01: failed with "[Errno 2] No such file or directory" (preview/to-fits create it).
+        out = tmp_path / "new" / "deeper" / "found.ecsv"
+        _ok(runner.invoke(app, ["search", "--program", "1", "-o", str(out)]))
+        assert len(Table.read(out, format="ascii.ecsv")) == 2
+
     def test_malformed_from_table_is_an_error_not_usage(
         self, runner: CliRunner, tmp_path: Path
     ) -> None:

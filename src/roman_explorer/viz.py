@@ -155,8 +155,9 @@ def save_png(
 
     The image is reduced by block mean with the factor ``ceil(max(shape) / size)``, so the
     PNG's longer side is at most ``size`` (rows/columns that do not fill a whole block at
-    the far edges are dropped). A block containing at least one bad pixel is transparent
-    (alpha 0); every other pixel is opaque.
+    the far edges are dropped). Each reduced pixel is the mean of the valid pixels of its
+    block; it is transparent (alpha 0) only when its block has no valid pixel, and opaque
+    otherwise. At full size (factor 1) that means exactly the bad pixels are transparent.
 
     Raises:
         ValueError: ``size < 1``, unknown ``stretch`` or ``cmap``, invalid ``percentiles``.
@@ -177,8 +178,7 @@ def save_png(
             "shorter side would be reduced to 0 pixels"
         )
     if factor > 1:
-        data = block_reduce(data, factor, func=np.mean)
-        bad = block_reduce(bad, factor, func=np.any)
+        data, bad = _reduce(data, bad, factor)
 
     norm = _normalize(data[~bad], stretch, percentiles)
     if norm is None:
@@ -208,6 +208,23 @@ def _root_figure(ax: Axes) -> Figure:
     if node is None:
         raise ValueError("ax is not attached to a matplotlib Figure")
     return node
+
+
+def _reduce(
+    data: NDArray[np.float32], bad: NDArray[np.bool_], factor: int
+) -> tuple[NDArray[np.float32], NDArray[np.bool_]]:
+    """Block-reduce ``data`` by ``factor``, averaging only the valid pixels of each block.
+
+    Returns the reduced image and its bad mask: a block is bad only when none of its pixels
+    is valid (real L2 files have ~1% bad pixels spread over the detector, so marking a block
+    bad as soon as one pixel is bad blanks a large part of the image).
+    """
+    valid = ~bad
+    total = block_reduce(np.where(valid, data, np.float32(0)), factor, func=np.sum)
+    count = block_reduce(valid.astype(np.float32), factor, func=np.sum)
+    empty = count == 0
+    mean = np.divide(total, count, out=np.zeros_like(total), where=~empty)
+    return mean.astype(np.float32), np.asarray(empty)
 
 
 def _bad_mask(image: RomanImage, bad_bits: int) -> NDArray[np.bool_]:
