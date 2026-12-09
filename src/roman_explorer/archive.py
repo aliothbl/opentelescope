@@ -1,4 +1,4 @@
-"""Search the Roman WFI archive at MAST (FR-1, FR-3, FR-4, FR-5).
+"""Search and download the Roman WFI archive at MAST (FR-1 to FR-5).
 
 :func:`search` wraps ``astroquery.mast.MastMissions(mission="roman_wfi")``:
 
@@ -10,18 +10,28 @@
   on-disk cache (``<cache>/searches/<sha256>.ecsv``), unless ``refresh=True``;
 * authenticates with ``MAST_API_TOKEN`` read from the environment when the client is
   created. The token is never stored, logged, hashed into the cache key or written out.
+
+:func:`download` fetches the ASDF products of a search or of dataset IDs into
+``<cache>/files/<dataset_id>/`` (or ``dest``): a complete file (same size as MAST
+reports) is skipped, a partial one is downloaded again, and a file only appears at its
+destination once it is complete.
 """
 
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import json
 import logging
 import math
 import os
+import re
+import shutil
 import socket
-from collections.abc import Callable, Iterator
+import tempfile
+import warnings
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, TypeVar
@@ -30,7 +40,13 @@ import astropy.units as u
 import requests
 from astropy.coordinates import Angle, SkyCoord
 from astropy.table import Table
-from astroquery.exceptions import InvalidQueryError, LoginError, ResolverError
+from astroquery import log as astroquery_log
+from astroquery.exceptions import (
+    AuthenticationWarning,
+    InvalidQueryError,
+    LoginError,
+    ResolverError,
+)
 from astroquery.exceptions import TimeoutError as AstroqueryTimeout
 from astroquery.mast import MastMissions
 from astroquery.mast import conf as mast_conf
@@ -49,9 +65,9 @@ from tenacity.wait import wait_base
 from . import config
 from .config import Settings
 from .errors import AuthRequired, MastQueryError, MastUnavailable, UnexpectedMastResponse
-from .ids import WFI_FILTERS
+from .ids import WFI_FILTERS, parse_id
 
-__all__ = ["LEVELS", "search"]
+__all__ = ["LEVELS", "download", "search"]
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +86,15 @@ _COLUMNS: dict[str, str] = {
 }
 #: Columns every search result must have.
 _REQUIRED = ("dataset",)
+#: Columns of a ``get_product_list`` table used by :func:`download` (provisional, like
+#: ``_COLUMNS``: validate in the remote test, task 9.0).
+_PRODUCT_COLUMNS: dict[str, str] = {
+    "filename": "filename",
+    "size": "size",  # bytes; validate in the remote test (task 9.0)
+    "uri": "uri",  # optional: astroquery falls back to the file name
+}
+#: Extension of the science products downloaded.
+_SCIENCE_EXTENSION = "asdf"
 
 #: Wait strategy between attempts; tests replace it with ``tenacity.wait_none()``.
 _wait: wait_base = wait_exponential(multiplier=2, min=2, max=60)
@@ -142,6 +167,46 @@ def search(
     table.meta["roman_explorer"] = {"query": params, "created_at": _now().isoformat()}
     _write_cache(cache_file, table)
     return table
+
+
+def download(
+    products: Table | str | Sequence[str],
+    dest: Path | str | None = None,
+    *,
+    settings: Settings | None = None,
+    progress: bool = True,
+) -> list[Path]:
+    """Download the ASDF products of a search result or of dataset IDs.
+
+    Args:
+        products: a table returned by :func:`search`, a dataset ID or a list of IDs.
+        dest: directory for all files; default ``<cache>/files/<dataset_id>/``.
+        settings: cache directory, timeout, retries; default :class:`Settings`.
+        progress: show astroquery's per-file progress bar.
+
+    Returns:
+        The local paths, in input order (datasets, then MAST's product order).
+
+    Raises:
+        InvalidDatasetId: an ID is malformed (checked before contacting MAST).
+        ValueError: no dataset given, or the table has no dataset column.
+        MastUnavailable: MAST did not answer after all attempts.
+        AuthRequired: MAST refused access to a file or the token.
+        MastQueryError: MAST has no ASDF product for a dataset, or rejected a request.
+        UnexpectedMastResponse: a product list could not be read, or a downloaded file
+            does not have the size MAST reported.
+    """
+    settings = settings or Settings()
+    datasets = _dataset_ids(products)
+    paths: list[Path] = []
+    with _socket_timeout(settings.timeout):
+        client = _with_retry(lambda: _client(settings), settings)
+        for dataset in datasets:
+            rows = _with_retry(functools.partial(_science_products, client, dataset), settings)
+            target_dir = Path(dest) if dest is not None else settings.files_dir / dataset
+            for row in rows:
+                paths.append(_fetch(client, row, target_dir, settings, progress=progress))
+    return paths
 
 
 # --- MAST access -------------------------------------------------------------------------
@@ -292,6 +357,9 @@ def _is_transient(exc: BaseException) -> bool:
         exc,
         requests.Timeout
         | requests.ConnectionError
+        # a stream cut mid-transfer (requests raises these, not ConnectionError)
+        | requests.exceptions.ChunkedEncodingError
+        | requests.exceptions.ContentDecodingError
         | AstroqueryTimeout
         | TimeoutError
         | ConnectionError,
@@ -334,6 +402,165 @@ def _check_columns(table: Table) -> None:
             f"the MAST result has no column {', '.join(missing)}; "
             f"available columns: {', '.join(table.colnames)}"
         )
+
+
+# --- Download ----------------------------------------------------------------------------
+
+
+def _dataset_ids(products: Table | str | Sequence[str]) -> list[str]:
+    """Canonical dataset IDs, in input order, without repeats."""
+    if isinstance(products, Table):
+        column = _COLUMNS["dataset"]
+        if column not in products.colnames:
+            raise ValueError(
+                f"the table has no {column!r} column: pass a table returned by search()"
+            )
+        raw = [str(value) for value in products[column]]
+    elif isinstance(products, str):
+        raw = [products]
+    else:
+        raw = [str(value) for value in products]
+    if not raw:
+        raise ValueError("no dataset to download")
+    ids = [str(parse_id(value)) for value in raw]
+    return list(dict.fromkeys(ids))
+
+
+def _science_products(client: Any, dataset: str) -> list[dict[str, Any]]:
+    """The ASDF products of one dataset, as plain rows."""
+    try:
+        products = client.get_product_list(dataset)
+    except (json.JSONDecodeError, KeyError, TypeError, RuntimeError) as exc:
+        raise UnexpectedMastResponse(
+            f"the MAST product list for {dataset} could not be read ({_describe(exc)})"
+        ) from exc
+    # No product: astroquery returns a table without columns, which filter_products
+    # cannot handle (KeyError 'filename').
+    if len(products) == 0:
+        raise MastQueryError(f"MAST has no ASDF product for dataset {dataset}")
+    if _PRODUCT_COLUMNS["filename"] not in products.colnames:
+        raise UnexpectedMastResponse(
+            f"the MAST product list has no column {_PRODUCT_COLUMNS['filename']}; "
+            f"available columns: {', '.join(products.colnames)}"
+        )
+    science = client.filter_products(products, extension=_SCIENCE_EXTENSION)
+    if len(science) == 0:
+        raise MastQueryError(f"MAST has no ASDF product for dataset {dataset}")
+    rows: dict[str, dict[str, Any]] = {}
+    for row in science:  # one row per file name (MAST may list a file twice)
+        name = Path(str(row[_PRODUCT_COLUMNS["filename"]])).name
+        rows.setdefault(name, {column: row[column] for column in science.colnames})
+    return list(rows.values())
+
+
+def _fetch(
+    client: Any, row: dict[str, Any], target_dir: Path, settings: Settings, *, progress: bool
+) -> Path:
+    """Download one product to ``target_dir`` unless a complete copy is already there."""
+    filename = Path(str(row[_PRODUCT_COLUMNS["filename"]])).name
+    uri = str(row.get(_PRODUCT_COLUMNS["uri"]) or filename)
+    size = _expected_size(row)
+    target = target_dir / filename
+    if size is not None and target.is_file() and target.stat().st_size == size:
+        logger.info("%s already downloaded (%s), skipped", filename, _human(size))
+        return target
+    if size is None and target.is_file():
+        logger.warning("MAST gives no size for %s: downloading it again", filename)
+    logger.info("downloading %s%s", filename, f" ({_human(size)})" if size else "")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    _remove_stale_workdirs(target_dir)
+    _with_retry(lambda: _download_once(client, uri, target, size, progress=progress), settings)
+    return target
+
+
+#: A ``.download-*`` directory older than this was left by a killed process.
+_STALE_WORKDIR_SECONDS = 24 * 3600
+
+
+def _remove_stale_workdirs(directory: Path) -> None:
+    """Remove private download directories left behind by a killed process.
+
+    Only old ones: a recent directory may belong to a download running in parallel.
+    """
+    now = _now().timestamp()
+    for workdir in directory.glob(".download-*"):
+        with contextlib.suppress(OSError):
+            if now - workdir.stat().st_mtime > _STALE_WORKDIR_SECONDS:
+                shutil.rmtree(workdir, ignore_errors=True)
+
+
+@contextlib.contextmanager
+def _astroquery_progress(show: bool) -> Iterator[None]:
+    """Hide astroquery's progress bar by raising its log level (never lowering it).
+
+    ``download_file(verbose=False)`` would read the whole file into memory, so files are
+    always streamed with ``verbose=True`` and the bar is hidden this way instead. The
+    astroquery logger is process-wide: while a download runs with ``progress=False``,
+    other astroquery INFO messages in the process are hidden too.
+    """
+    if show or astroquery_log.getEffectiveLevel() > logging.INFO:
+        yield
+        return
+    previous = astroquery_log.level
+    astroquery_log.setLevel(logging.WARNING)
+    try:
+        yield
+    finally:
+        astroquery_log.setLevel(previous)
+
+
+def _download_once(
+    client: Any, uri: str, target: Path, size: int | None, *, progress: bool
+) -> None:
+    """One attempt: download into a private directory next to ``target``, then move."""
+    workdir = Path(tempfile.mkdtemp(prefix=".download-", dir=target.parent))
+    try:
+        partial = workdir / target.name
+        with warnings.catch_warnings(), _astroquery_progress(progress):
+            # astroquery warns on HTTP 401 before returning an error status; the
+            # status is turned into AuthRequired below, with our own guidance.
+            warnings.simplefilter("ignore", AuthenticationWarning)
+            status, message, _ = client.download_file(
+                uri, local_path=partial, cache=False, verbose=True
+            )
+        if status == "ERROR":
+            raise _download_error(str(message))
+        got = partial.stat().st_size if partial.is_file() else None
+        if got is None:
+            raise ConnectionError(f"{target.name} was not downloaded")
+        if size is not None and got != size:
+            raise UnexpectedMastResponse(
+                f"{target.name}: downloaded {got} bytes, MAST reports {size}; the file was not kept"
+            )
+        os.replace(partial, target)
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+_HTTP_STATUS = re.compile(r"\b([1-5]\d\d) (?:Client|Server) Error\b")
+
+
+def _download_error(message: str) -> Exception:
+    """Rebuild the error astroquery's ``download_file`` turned into a status message."""
+    match = _HTTP_STATUS.search(message)
+    if match is None:
+        return ConnectionError(message or "download failed")
+    response = requests.Response()
+    response.status_code = int(match.group(1))
+    return requests.HTTPError(message, response=response)
+
+
+def _expected_size(row: dict[str, Any]) -> int | None:
+    value = row.get(_PRODUCT_COLUMNS["size"])
+    try:
+        size = int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    return size if size > 0 else None
+
+
+def _human(size: int) -> str:
+    return f"{size / 1e6:.1f} MB" if size >= 1e5 else f"{size} B"
 
 
 # --- Arguments ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -20,13 +20,14 @@ from roman_explorer import archive
 from roman_explorer.config import Settings
 from roman_explorer.errors import (
     AuthRequired,
+    InvalidDatasetId,
     MastQueryError,
     MastUnavailable,
     RomanExplorerError,
     UnexpectedMastResponse,
 )
 
-from .fakes import FakeMast, default_table, http_error
+from .fakes import DATASET, DATASET_2, FakeMast, default_table, http_error, product_table
 
 FAKE_TOKEN = "tok-MUST-NOT-LEAK-6789"
 COLS = archive._COLUMNS
@@ -509,3 +510,305 @@ class TestRealClientTransport:
         with pytest.raises(MastQueryError, match="unable to process the request"):
             archive.search(program=1004, settings=Settings(cache_dir=tmp_path))
         assert len(self._posts(transport)) == 1
+
+
+# --- download ------------------------------------------------------------------------------
+
+ASDF = f"{DATASET}_cal.asdf"
+
+
+def _cached(settings: Settings, dataset: str = DATASET, name: str | None = None) -> Path:
+    return settings.files_dir / dataset / (name or f"{dataset}_cal.asdf")
+
+
+def _debris(directory: Path) -> list[Path]:
+    """Anything left in ``directory`` other than complete files."""
+    if not directory.exists():
+        return []
+    return [p for p in directory.rglob("*") if p.name.startswith(".download-") or ".part" in p.name]
+
+
+class TestDownloadInput:
+    def test_single_id(self, settings: Settings) -> None:
+        (path,) = archive.download(DATASET, settings=settings)
+        assert path == _cached(settings)
+        assert path.read_bytes() == FakeMast.served(DATASET)[ASDF]
+        assert FakeMast.product_queries == [DATASET]
+
+    def test_only_asdf_products(self, settings: Settings) -> None:
+        archive.download(DATASET, settings=settings)
+        assert [d["uri"] for d in FakeMast.downloads] == [f"roman/{DATASET}/{ASDF}"]
+
+    def test_list_keeps_input_order(self, settings: Settings) -> None:
+        paths = archive.download([DATASET_2, DATASET], settings=settings)
+        assert [p.parent.name for p in paths] == [DATASET_2, DATASET]
+
+    def test_search_table(self, settings: Settings) -> None:
+        table = Table({COLS["dataset"]: [DATASET, DATASET_2, DATASET]})
+        paths = archive.download(table, settings=settings)
+        assert [p.parent.name for p in paths] == [DATASET, DATASET_2]  # repeats dropped
+
+    def test_ids_are_canonicalized(self, settings: Settings) -> None:
+        (path,) = archive.download(f"  {DATASET.upper()} ", settings=settings)
+        assert path.parent.name == DATASET
+        assert FakeMast.product_queries == [DATASET]
+
+    def test_several_products_in_mast_order(self, settings: Settings) -> None:
+        FakeMast.files = {DATASET: {"b_cal.asdf": b"bb", "a_cal.asdf": b"a"}}
+        paths = archive.download(DATASET, settings=settings)
+        assert [p.name for p in paths] == ["b_cal.asdf", "a_cal.asdf"]
+
+    def test_dest(self, settings: Settings, tmp_path: Path) -> None:
+        paths = archive.download([DATASET, DATASET_2], tmp_path / "out", settings=settings)
+        assert {p.parent for p in paths} == {tmp_path / "out"}
+        assert all(p.is_file() for p in paths)
+
+    @pytest.mark.parametrize("progress", [True, False])
+    def test_always_streams_progress_via_log_level(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch, progress: bool
+    ) -> None:
+        from astroquery import log as astroquery_log
+
+        levels: list[int] = []
+        original = FakeMast.download_file
+
+        def spy(self: FakeMast, uri: str, **kwargs: Any) -> Any:
+            levels.append(astroquery_log.getEffectiveLevel())
+            return original(self, uri, **kwargs)
+
+        monkeypatch.setattr(FakeMast, "download_file", spy)
+        previous = astroquery_log.level
+        astroquery_log.setLevel(logging.INFO)  # setLevel also clears the logging cache
+        try:
+            archive.download(DATASET, settings=settings, progress=progress)
+        finally:
+            restored = astroquery_log.level
+            astroquery_log.setLevel(previous)
+        # verbose=False would make astroquery read the whole file into memory
+        assert [d["verbose"] for d in FakeMast.downloads] == [True]
+        assert levels == [logging.INFO if progress else logging.WARNING]
+        assert restored == logging.INFO  # restored by download
+
+    def test_invalid_id_rejected_before_mast(self, settings: Settings) -> None:
+        with pytest.raises(InvalidDatasetId):
+            archive.download([DATASET, "r123_bad"], settings=settings)
+        assert not FakeMast.instances
+
+    @pytest.mark.parametrize("products", [[], Table({"foo": [1]})])
+    def test_nothing_to_download(self, settings: Settings, products: Any) -> None:
+        with pytest.raises(ValueError):
+            archive.download(products, settings=settings)
+        assert not FakeMast.instances
+
+
+class TestDownloadCache:
+    def test_complete_file_is_skipped(
+        self, settings: Settings, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        archive.download(DATASET, settings=settings)
+        with caplog.at_level(logging.INFO, logger="roman_explorer.archive"):
+            (path,) = archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 1  # 0 downloads on the second call
+        assert path.is_file()
+        assert "already downloaded" in caplog.text
+
+    def test_partial_file_is_downloaded_again(self, settings: Settings) -> None:
+        path = _cached(settings)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"as")  # left by an older, interrupted download
+        archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 1
+        assert path.read_bytes() == FakeMast.served(DATASET)[ASDF]
+
+    def test_no_size_from_mast_downloads_again(self, settings: Settings) -> None:
+        table = product_table(DATASET, FakeMast.served(DATASET))
+        table["size"] = [0] * len(table)
+        FakeMast.product_lists = {DATASET: table}
+        archive.download(DATASET, settings=settings)
+        archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 2
+
+    def test_size_mismatch_keeps_nothing(self, settings: Settings) -> None:
+        FakeMast.download_outcomes = ["short"]
+        with pytest.raises(UnexpectedMastResponse, match="MAST reports 1024"):
+            archive.download(DATASET, settings=settings)
+        assert not _cached(settings).exists()
+        assert _debris(settings.files_dir) == []
+        assert len(FakeMast.downloads) == 1  # not retried
+
+    def test_size_mismatch_keeps_the_old_complete_file_untouched(self, settings: Settings) -> None:
+        # a stale file of the wrong size is only replaced by a complete one
+        path = _cached(settings)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"old")
+        FakeMast.download_outcomes = ["short"]
+        with pytest.raises(UnexpectedMastResponse):
+            archive.download(DATASET, settings=settings)
+        assert path.read_bytes() == b"old"
+
+    def test_stale_workdirs_are_removed(self, settings: Settings, clock: Clock) -> None:
+        import os
+
+        directory = _cached(settings).parent
+        old, recent = directory / ".download-old", directory / ".download-recent"
+        for workdir in (old, recent):
+            workdir.mkdir(parents=True)
+            (workdir / "x.asdf").write_bytes(b"partial")
+        now = clock.now.timestamp()
+        os.utime(old, (now - 2 * 86400, now - 2 * 86400))
+        os.utime(recent, (now - 60, now - 60))
+        archive.download(DATASET, settings=settings)
+        assert not old.exists()
+        assert recent.exists()  # may belong to a download running in parallel
+
+    def test_download_goes_through_a_private_directory(self, settings: Settings) -> None:
+        archive.download(DATASET, settings=settings)
+        local = FakeMast.downloads[0]["local_path"]
+        assert local.parent.parent == _cached(settings).parent
+        assert local.parent.name.startswith(".download-")
+        assert FakeMast.downloads[0]["cache"] is False
+        assert _debris(settings.files_dir) == []
+
+
+class TestDownloadRetry:
+    def test_interrupted_then_success(self, settings: Settings) -> None:
+        FakeMast.download_outcomes = [requests.ConnectionError("reset"), requests.Timeout("slow")]
+        (path,) = archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 3
+        assert path.read_bytes() == FakeMast.served(DATASET)[ASDF]
+        assert _debris(settings.files_dir) == []
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            requests.exceptions.ChunkedEncodingError("Connection broken: IncompleteRead"),
+            requests.exceptions.ContentDecodingError("bad gzip"),
+        ],
+    )
+    def test_stream_cut_mid_transfer_is_retried(
+        self, settings: Settings, error: BaseException
+    ) -> None:
+        # what requests raises when the connection drops while streaming the body
+        FakeMast.download_outcomes = [error]
+        (path,) = archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 2
+        assert path.read_bytes() == FakeMast.served(DATASET)[ASDF]
+        assert _debris(settings.files_dir) == []
+
+    def test_http_503_status_is_retried(self, settings: Settings) -> None:
+        FakeMast.download_outcomes = [
+            ("ERROR", "HTTPError: 503 Server Error: Service Unavailable for url: x")
+        ]
+        archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 2
+
+    def test_exhausted(self, settings: Settings) -> None:
+        FakeMast.download_outcomes = [requests.Timeout("slow")] * 5
+        with pytest.raises(MastUnavailable, match="after 5 attempts"):
+            archive.download(DATASET, settings=settings)
+        assert not _cached(settings).exists()
+        assert _debris(settings.files_dir) == []
+
+    @pytest.mark.parametrize("status", [401, 403])
+    def test_auth_status(self, settings: Settings, status: int) -> None:
+        FakeMast.download_outcomes = [
+            ("ERROR", f"HTTPError: {status} Client Error: Unauthorized for url: x")
+        ]
+        with pytest.raises(AuthRequired):
+            archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 1
+
+    def test_404_status(self, settings: Settings) -> None:
+        FakeMast.download_outcomes = [
+            ("ERROR", "HTTPError: 404 Client Error: Not Found for url: x")
+        ]
+        with pytest.raises(MastQueryError, match="HTTP 404"):
+            archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 1
+
+    def test_error_without_http_status_is_retried(self, settings: Settings) -> None:
+        FakeMast.download_outcomes = [("ERROR", "File was not downloaded")]
+        archive.download(DATASET, settings=settings)
+        assert len(FakeMast.downloads) == 2
+
+    def test_product_list_is_retried(self, settings: Settings) -> None:
+        FakeMast.product_lists = {DATASET: http_error(502)}
+        with pytest.raises(MastUnavailable):
+            archive.download(DATASET, settings=settings)
+        assert FakeMast.product_queries == [DATASET] * 5
+
+    def test_token_reaches_the_client(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("MAST_API_TOKEN", FAKE_TOKEN)
+        archive.download(DATASET, settings=settings)
+        assert FakeMast.instances[0].mast_token == FAKE_TOKEN
+
+    def test_socket_timeout_during_download(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import socket
+
+        seen: list[float | None] = []
+        original = FakeMast.download_file
+
+        def spy(self: FakeMast, uri: str, **kwargs: Any) -> Any:
+            seen.append(socket.getdefaulttimeout())
+            return original(self, uri, **kwargs)
+
+        monkeypatch.setattr(FakeMast, "download_file", spy)
+        archive.download(DATASET, settings=Settings(cache_dir=settings.cache_dir, timeout=33))
+        assert seen == [33]
+
+
+class TestDownloadProducts:
+    def test_no_product_at_all(self, settings: Settings) -> None:
+        # what astroquery returns when MAST lists nothing: a table without columns
+        FakeMast.product_lists = {DATASET: Table()}
+        with pytest.raises(MastQueryError, match=f"no ASDF product for dataset {DATASET}"):
+            archive.download(DATASET, settings=settings)
+
+    def test_duplicate_file_names_downloaded_once(self, settings: Settings) -> None:
+        table = product_table(DATASET, FakeMast.served(DATASET))
+        FakeMast.product_lists = {DATASET: Table(table[[0, 0, 1]])}
+        paths = archive.download(DATASET, settings=settings)
+        assert len(paths) == 1
+        assert len(FakeMast.downloads) == 1
+
+    def test_no_asdf_product(self, settings: Settings) -> None:
+        FakeMast.files = {DATASET: {}}
+        with pytest.raises(MastQueryError, match=f"no ASDF product for dataset {DATASET}"):
+            archive.download(DATASET, settings=settings)
+
+    def test_unreadable_product_list(self, settings: Settings) -> None:
+        FakeMast.product_lists = {DATASET: KeyError("filename")}
+        with pytest.raises(UnexpectedMastResponse, match=f"product list for {DATASET}"):
+            archive.download(DATASET, settings=settings)
+
+    def test_missing_filename_column(self, settings: Settings) -> None:
+        table = product_table(DATASET, FakeMast.served(DATASET))
+        table.rename_column("filename", "name")
+        FakeMast.product_lists = {DATASET: table}
+        with pytest.raises(UnexpectedMastResponse):
+            archive.download(DATASET, settings=settings)
+
+
+def test_download_error_parsing() -> None:
+    err = archive._download_error("HTTPError: 429 Client Error: Too Many Requests for url: x")
+    assert isinstance(err, requests.HTTPError) and archive._is_transient(err)
+    assert isinstance(archive._download_error(""), ConnectionError)
+
+
+def test_search_then_download_then_open(
+    settings: Settings, roman_files: Callable[[str], Path]
+) -> None:
+    from roman_explorer.io import open_image
+
+    l2 = roman_files("l2").read_bytes()
+    FakeMast.reset([Table({COLS["dataset"]: [DATASET]})])
+    FakeMast.files = {DATASET: {ASDF: l2}}
+    table = archive.search(program=1, settings=settings)
+    (path,) = archive.download(table, settings=settings)
+    image = open_image(path)
+    assert image.level == "L2"
+    assert image.data.shape == (64, 64)

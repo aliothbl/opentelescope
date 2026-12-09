@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 12:39
+**Last updated:** 2026-12-09 16:23
 **Where I am:** task 6.0 DONE (commit a2ecdbd, review cycle 2 APPROVED WITH OBSERVATIONS, M-3/M-4/M-5 fixed); criteria 5/10 (archive criterion reopened + verify strengthened, closes at 7.0)
-**Next step:** gate for task 7.0 (archive.download: file cache, atomic download); then 8.0 (CLI), 9.0
+**Next step:** task 7.0 IN PROGRESS (approved; code + tests written, uncommitted, tests not yet run) → run tests, review loop, commit; user deciding gated → autonomous mode; then 8.0 (CLI), 9.0
 **Last decision:** archive: timeout via client built in conf.set_temp + session adapter + temporary socket default timeout; 5xx hook so HTTP 500 is retried; astroquery errors mapped (journal 2026-12-09 12:11/12:34)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
@@ -371,3 +371,67 @@ specctl verify ticked the archive criterion (FR-1..FR-5, search + download) afte
 ## 2026-12-09 12:39 — [note] correction: user answer time in the previous entry is 12:37, not 12:40
 
 ⎿ commit a2ecdbd+dirty · 4 files changed, 30 insertions(+), 11 deletions(-)
+
+## 2026-12-09 14:41 — [note] task 7.0 in progress (uncommitted): archive.download + fake + tests written, not yet run
+
+User approved task 7.0 (gate, 2026-12-09 12:4x). Written: archive.download (dataset ids via parse_id, product list + ASDF filter with retry, per-file download into a private .download-* dir next to the target, size check, os.replace; astroquery download_file ERROR status rebuilt into HTTPError/ConnectionError for retry; size mismatch → UnexpectedMastResponse, not retried), FakeMast download support, download tests in tests/test_archive.py. The test run was interrupted by the user; tests not yet run, no review yet.
+Open: user asked (14:40) about running without per-task gates; awaiting answer on switching the execution mode gated → autonomous.
+⎿ commit 93d70a8+dirty · 3 files changed, 494 insertions(+), 7 deletions(-)
+
+## 2026-12-09 14:41 — [decision] Execution mode: gated → autonomous (tasks 7.0–9.0)
+
+User (2026-12-09 14:41): "sim, muda pra autônomo e segue até a 9.0".
+Autonomous: no per-task gate; each task still implemented → review loop (max 3) → commit → tick → verify → SNAPSHOT. Still stop and ask for: changes to acceptance criteria/scope (R.6.2), review findings persisting after 3 cycles, and the 9.0 inputs only the user has (real program-1004 ID, MAST token for the remote test, manual DS9 check).
+⎿ commit 93d70a8+dirty · 4 files changed, 502 insertions(+), 9 deletions(-)
+
+## 2026-12-09 16:07 — [decision] task 7.0 archive.download: implementation decisions
+
+- Input: Table (column _COLUMNS["dataset"]), one ID or a list; every ID validated with ids.parse_id and canonicalized (str(DatasetId)) BEFORE contacting MAST; repeats dropped, input order kept.
+- Products: client.get_product_list(id) + filter_products(extension="asdf"), with retry; empty → MastQueryError naming the dataset; unreadable list → UnexpectedMastResponse. _PRODUCT_COLUMNS (filename, size, uri) provisional → remote test (task 9.0).
+- Per-file download (public astroquery API download_file(uri, local_path, cache=False)) into a private `.download-*` dir created NEXT TO the target (techspec said "inside the cache": changed so os.replace works when `dest` is on another filesystem); the dir is always removed.
+- astroquery download_file swallows HTTPError into status "ERROR" + message: _download_error rebuilds a requests.HTTPError from the "NNN Client/Server Error" text so the same retry/mapping applies (5xx/429 retried, 401/403 → AuthRequired, other 4xx → MastQueryError); no status → ConnectionError (retried). AuthenticationWarning silenced (we raise AuthRequired).
+- Size mismatch after a complete transfer → UnexpectedMastResponse, NOT retried (a truncated stream already surfaces as a connection error and is retried); a stale file at the target is only replaced by a complete one. MAST row without size → file downloaded again each time (cannot verify), with a WARNING.
+- Whole download under _socket_timeout(settings.timeout); client built once with retry.
+- Mutation checks: disabling the size check or the skip check makes tests fail.
+⎿ commit 93d70a8+dirty · 4 files changed, 508 insertions(+), 9 deletions(-)
+
+## 2026-12-09 16:11 — [decision] task 8.0 cli: implementation decisions
+
+- Errors: RomanExplorerError and OSError → "error: <message>" on stderr, exit 1 (--debug prints the traceback first); plain ValueError from the library (argument values: radius, stretch...) → typer.BadParameter, exit 2 (usage); typer/click usage errors exit 2.
+- Logging: only the "roman_explorer" logger gets a stderr handler with a "<level>: message" prefix (WARNING default, -v INFO, --debug DEBUG); astroquery's logger is never touched (task 06 L-4: at DEBUG it prints request headers incl. the token cookie). Our warnings (RomanExplorerWarning) shown as "warning: message"; third-party warnings only with --debug. Logger state and warnings.showwarning are restored on ctx close (no leak between CliRunner invocations/tests).
+- search: requires at least one of --target/--ra-dec/--program/--filter (task 06 Low: an unfiltered search would scan the whole mission); prints dataset/program/filter/level columns (all columns if none present), count on stderr; -o writes the full table as ECSV.
+- download: IDs or --from table.ecsv (exactly one); paths on stdout, one per line; per-file "info: downloading ..." on stderr even without -v (PRD feedback); astroquery's progress bar (stdout) only when stdout is a TTY so piped paths stay clean.
+- info: io.summary for L1/L2/L3 (summary already supports L1; no separate read_meta path needed).
+- preview: -o required; default bare PNG via save_png (--size), --axes → viz.preview + savefig(dpi=150).
+- to-fits: -o taken as str so a trailing "/" (directory) reaches convert.to_fits intact.
+- The task-1.0 CLI skeleton tests moved from test_config.py to test_cli.py (task 01 review L5).
+⎿ commit 93d70a8+dirty · 6 files changed, 798 insertions(+), 28 deletions(-)
+
+## 2026-12-09 16:15 — [note] task 07 review cycle 1: CHANGES REQUESTED
+
+C-1: a stream cut mid-transfer raises requests ChunkedEncodingError (not ConnectionError) → not retried, escapes raw. Correction to the 16:07 decision: "a truncated stream already surfaces as a connection error and is retried" was WRONG for astroquery 0.4.12.
+H-1: no products → real client returns a column-less table and filter_products raises KeyError('filename') → wrong message.
+M: progress=False reads the whole file into memory in astroquery; duplicate filenames not deduplicated. L: stale .download-* dirs; techspec still says download_products/.part; type: ignore → functools.partial.
+⎿ commit 93d70a8+dirty · 6 files changed, 810 insertions(+), 28 deletions(-)
+
+## 2026-12-09 16:18 — [decision] task 7.0 cycle-1 fixes (C-1, H-1, M, L)
+
+- C-1: requests ChunkedEncodingError / ContentDecodingError (stream cut mid-transfer) are transient → retried (corrects the 16:07 decision, see the 16:15 note). Test raises them.
+- H-1: an empty product list (astroquery: a table without columns) → MastQueryError "no ASDF product for dataset X", checked before filter_products; the filename column is checked before filtering too.
+- M: download_file always called with verbose=True (verbose=False buffers the whole file in memory); progress=False hides the bar by raising astroquery's log level to WARNING for the call (never lowered: task 06 L-4). Duplicate file names in a product list → downloaded once.
+- L: `.download-*` dirs older than 24 h are removed before a download (recent ones may belong to a parallel run); techspec updated (deviation block for tasks 6.0–7.0, On-disk cache, Download, test injection); functools.partial replaces the type: ignore.
+⎿ commit 93d70a8+dirty · 7 files changed, 935 insertions(+), 31 deletions(-)
+
+## 2026-12-09 16:20 — [note] task 9.0 prepared (uncommitted): remote test, README, manual script, ARCHITECTURE
+
+- tests/remote/test_mast_live.py (@remote): get_column_list → tests/data/roman_wfi_columns.json + check of archive._COLUMNS; search program 1004 L2 limit 5 (skips with an explicit reason if MAST has no public data); download 1 → open_image → to_fits (prints WCSERRMX). Collected: 3 tests.
+- README: install (uv/pip from git), Python example, command table, cache + MAST_API_TOKEN, astrometry accuracy (measured WCSERRMX value pending the manual test), development/tests, license.
+- evidence/manual-test-script.md: commands for the PRD main flow + DS9 vs Gaia check table.
+- docs/ARCHITECTURE.md: region → feature map (archive, io, viz, cli) + flows.
+- Pending the user: authorization to run `uv run pytest -m remote` (network, task 9.2); the manual DS9 test. Risk: science operations start 2027-01-01, so public 1004 L2 data may not exist yet (prd Known Risks).
+⎿ commit 93d70a8+dirty · 9 files changed, 1061 insertions(+), 44 deletions(-)
+
+## 2026-12-09 16:23 — [note] task 07 review cycle 2: APPROVED WITH OBSERVATIONS
+
+All cycle-1 findings fixed (C-1 verified with a real MastMissions client against a local server cutting the stream). Lows: L-1 techspec still mentions .part at 3 places; L-2 test sets astroquery log level attribute directly; L-3 _astroquery_progress docstring should say it is process-wide. Fixed before commit.
+⎿ commit 93d70a8+dirty · 9 files changed, 1070 insertions(+), 44 deletions(-)

@@ -7,6 +7,7 @@ is empty it returns ``default_table()``.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, ClassVar
 
 import requests
@@ -31,6 +32,25 @@ def default_table(n: int = 2) -> Table:
     )
 
 
+DATASET = "r0000101001001001001_0001_wfi01_f158"
+DATASET_2 = "r0000101001001001001_0001_wfi02_f158"
+
+
+def product_table(dataset: str, files: dict[str, bytes]) -> Table:
+    """A ``get_product_list`` answer: the given files plus a non-ASDF preview."""
+    names = [*files, f"{dataset}_cal.jpg"]
+    sizes = [len(content) for content in files.values()] + [10]
+    return Table(
+        {
+            "product_key": [f"{dataset}_{name}" for name in names],
+            "dataset": [dataset] * len(names),
+            "filename": names,
+            "uri": [f"roman/{dataset}/{name}" for name in names],
+            "size": sizes,
+        }
+    )
+
+
 def http_error(status: int) -> requests.HTTPError:
     response = requests.Response()
     response.status_code = status
@@ -46,6 +66,16 @@ class FakeMast:
     queries: ClassVar[list[dict[str, Any]]] = []
     #: Raised by the constructor, as astroquery raises ``LoginError`` for a bad token.
     init_error: ClassVar[BaseException | None] = None
+    #: File contents served per dataset; a dataset not listed has one ``_cal.asdf``.
+    files: ClassVar[dict[str, dict[str, bytes]]] = {}
+    #: Product tables overriding ``files`` (or an exception to raise).
+    product_lists: ClassVar[dict[str, Table | BaseException]] = {}
+    #: Programmable ``download_file`` outcomes, consumed in order: an exception to raise,
+    #: a ``(status, message)`` pair to return without writing, ``"short"`` to write a
+    #: truncated file, or ``"ok"``.
+    download_outcomes: ClassVar[list[Any]] = []
+    product_queries: ClassVar[list[str]] = []
+    downloads: ClassVar[list[dict[str, Any]]] = []
 
     def __init__(self, *, mission: str = "hst", mast_token: str | None = None) -> None:
         if FakeMast.init_error is not None:
@@ -61,6 +91,11 @@ class FakeMast:
         cls.instances = []
         cls.queries = []
         cls.init_error = None
+        cls.files = {}
+        cls.product_lists = {}
+        cls.download_outcomes = []
+        cls.product_queries = []
+        cls.downloads = []
         cls.outcomes = list(outcomes or [])
 
     def query_criteria(self, **kwargs: Any) -> Table:
@@ -71,3 +106,42 @@ class FakeMast:
                 raise outcome
             return outcome
         return default_table()
+
+    @staticmethod
+    def served(dataset: str) -> dict[str, bytes]:
+        return FakeMast.files.get(dataset, {f"{dataset}_cal.asdf": b"asdf" * 256})
+
+    def get_product_list(self, dataset: str) -> Table:
+        FakeMast.product_queries.append(dataset)
+        listed = FakeMast.product_lists.get(dataset)
+        if isinstance(listed, BaseException):
+            raise listed
+        if listed is not None:
+            return listed
+        return product_table(dataset, FakeMast.served(dataset))
+
+    def filter_products(self, products: Table, *, extension: str | None = None) -> Table:
+        if extension is None:
+            return products
+        keep = [str(name).endswith(f".{extension}") for name in products["filename"]]
+        return products[keep]
+
+    def download_file(
+        self, uri: str, *, local_path: Path, cache: bool = True, verbose: bool = True
+    ) -> tuple[str, str | None, str | None]:
+        FakeMast.downloads.append(
+            {"uri": uri, "local_path": Path(local_path), "cache": cache, "verbose": verbose}
+        )
+        dataset, name = uri.split("/")[1:3]
+        content = FakeMast.served(dataset)[name]
+        outcome = FakeMast.download_outcomes.pop(0) if FakeMast.download_outcomes else "ok"
+        if isinstance(outcome, BaseException):
+            Path(local_path).write_bytes(content[: len(content) // 2])  # interrupted
+            raise outcome
+        if isinstance(outcome, tuple):
+            status, message = outcome
+            return status, message, f"https://mast.example/{uri}"
+        if outcome == "short":
+            content = content[: len(content) // 2]
+        Path(local_path).write_bytes(content)
+        return "COMPLETE", None, None
