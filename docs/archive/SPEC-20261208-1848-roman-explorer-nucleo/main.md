@@ -1,13 +1,13 @@
 # SPEC-20261208-1848: roman-explorer core
 
-**Status:** active
+**Status:** done
 **Size:** L
 **Owner:** @aliothbl
 **Created:** 2026-12-08 18:48
 **Activated:** 2026-12-08 18:48
-**Completed:** —
+**Completed:** 2026-12-09 20:21
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `0cc1ac4`
 **Keywords:** roman, mast, asdf, fits, wfi, astroquery, roman_datamodels, preview
 **Features:** archive, io, viz, cli
 **Branch:** feat/roman-explorer-nucleo
