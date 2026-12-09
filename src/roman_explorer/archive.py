@@ -64,7 +64,13 @@ from tenacity.wait import wait_base
 
 from . import config
 from .config import Settings
-from .errors import AuthRequired, MastQueryError, MastUnavailable, UnexpectedMastResponse
+from .errors import (
+    AuthRequired,
+    InvalidDatasetId,
+    MastQueryError,
+    MastUnavailable,
+    UnexpectedMastResponse,
+)
 from .ids import WFI_FILTERS, parse_id
 
 __all__ = ["LEVELS", "download", "search"]
@@ -463,7 +469,12 @@ def _canonical_id(text: str) -> tuple[str, str]:
     """Validate a dataset ID: ``(canonical ID, "skycell" | "exposure")``."""
     candidate = text.strip().lower()
     match = _SKYCELL_ID.match(candidate)
-    if match is not None and match.group("filter") in WFI_FILTERS:
+    if match is not None:
+        filter_ = match.group("filter")
+        if filter_ not in WFI_FILTERS:
+            raise InvalidDatasetId(
+                text, "skycell filter", f"one of {', '.join(sorted(WFI_FILTERS))}", filter_
+            )
         return candidate, "skycell"
     return str(parse_id(text)), "exposure"  # raises InvalidDatasetId with the reason
 

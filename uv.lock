@@ -2161,8 +2161,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "asdf", specifier = ">=4.1" },
-    { name = "asdf-astropy", specifier = ">=0.8" },
+    { name = "asdf", specifier = ">=4.1,<7" },
+    { name = "asdf-astropy", specifier = ">=0.8,<0.13" },
     { name = "astropy", specifier = ">=7" },
     { name = "astroquery", specifier = ">=0.4.12" },
     { name = "gwcs", specifier = ">=1.0,<1.1" },

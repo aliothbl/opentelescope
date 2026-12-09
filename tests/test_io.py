@@ -314,6 +314,14 @@ def test_read_meta_without_metadata(
         io.read_meta(roman_files("plain"))
 
 
+def test_plain_writes_times_as_isot_whatever_their_format() -> None:
+    # convert's DATE-OBS relies on this (meta.exposure.start_time, meta.coadd_info.time_first).
+    from astropy.time import Time
+
+    time = Time(58849.0, format="mjd", scale="utc")
+    assert io._plain({"t": time}) == {"t": "2020-01-01T00:00:00.000"}
+
+
 def test_plain_maps_non_finite_floats_to_none() -> None:
     meta = io._plain({"a": float("nan"), "b": [np.float32("inf"), 1.5], "c": np.array([np.nan])})
     assert meta == {"a": None, "b": [None, 1.5], "c": [None]}

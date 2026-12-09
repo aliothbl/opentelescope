@@ -52,9 +52,9 @@ def found(settings: Settings) -> Table:
             return table
         print(f"\nprogram {program}: no public L2 data")
     # Tell "no public data" from "a wrong filter value" (e.g. level "L2" instead of "2").
-    client = archive._client(settings)
     for program in PROGRAMS:
         with archive._socket_timeout(settings.timeout):
+            client = archive._client(settings)
             rows: Any = client.query_criteria(**{archive._COLUMNS["program"]: program}, limit=5)
         assert len(rows) == 0, (
             f"program {program} has {len(rows)} rows without the level filter but none at L2: "
@@ -64,9 +64,10 @@ def found(settings: Settings) -> Table:
 
 
 def test_column_names(settings: Settings) -> None:
-    client = archive._client(settings)
-    # get_column_list sends a plain requests.get without a timeout (astroquery 0.4.12).
+    # Building the client and get_column_list (a plain requests.get without a timeout in
+    # astroquery 0.4.12) both run under the socket timeout, as in archive.search.
     with archive._socket_timeout(settings.timeout):
+        client = archive._client(settings)
         columns: Any = client.get_column_list()
     rows = [{"name": str(row["name"]), "data_type": str(row["data_type"])} for row in columns]
     COLUMNS_FIXTURE.parent.mkdir(parents=True, exist_ok=True)

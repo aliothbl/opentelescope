@@ -556,8 +556,10 @@ class TestDownloadInput:
         assert FakeMast.product_queries == [SKYCELL]
 
     def test_skycell_with_unknown_filter_is_rejected(self, settings: Settings) -> None:
-        with pytest.raises(InvalidDatasetId):
+        with pytest.raises(InvalidDatasetId, match="skycell filter") as excinfo:
             archive.download("r00001_p_v01001001001001_082m68x57y29_f999", settings=settings)
+        assert excinfo.value.got == "f999"
+        assert "visit_id" not in str(excinfo.value)
         assert not FakeMast.instances
 
     def test_level_from_the_search_table(self, settings: Settings) -> None:

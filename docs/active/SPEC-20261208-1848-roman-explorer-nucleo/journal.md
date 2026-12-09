@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 17:30
+**Last updated:** 2026-12-09 17:33
 **Where I am:** tasks 1.0–9.0 DONE. Task 9.0 commit 39f5366 (review cycle 2 APPROVED WITH OBSERVATIONS): README, remote tests (3 passed on program 1006, WCSERRMX 0.0057″), manual script, one science file per dataset, download --level, stack upgraded to rdm 1.2. Criteria 9/10 (verify ticked offline-suite + README); only the manual DS9 criterion remains (user). Mode AUTONOMOUS since 14:41
 **Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). Open Lows from 09 review cycle 2: L-1 asdf upper bound, L-2 DATE-OBS .isot, L-3 skycell unknown-filter message, L-5 remote client outside socket timeout
 **Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
@@ -514,3 +514,13 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 
 - PASS: Default suite runs without network; tests against the real …
 - PASS: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 17:33 — [decision] task 09 review cycle 2 Lows fixed before QA (user: "corrige os Lows antes do QA")
+
+- L-1: pyproject asdf>=4.1,<7 and asdf-astropy>=0.8,<0.13 (lock unchanged: asdf 6.0.0, asdf-astropy 0.12.0; only the specifiers in uv.lock).
+- L-2: no code change needed: convert reads image.meta built by io._plain, which writes every Time as .isot whatever its stored format; new test test_plain_writes_times_as_isot_whatever_their_format pins it.
+- L-3: archive._canonical_id raises InvalidDatasetId(component "skycell filter") for an L3 skycell ID with an unknown filter instead of the exposure parser's visit_id message; test strengthened.
+- L-4: fixed before the 39f5366 commit (09_task.md/tasks.md say 1006).
+- L-5: remote tests build the MAST client inside archive._socket_timeout.
+- Offline 339 passed; mypy, ruff clean. Remote tests not re-run (only test-side timeout scoping changed).
+⎿ commit dbe6545+dirty · 6 files changed, 34 insertions(+), 11 deletions(-)
