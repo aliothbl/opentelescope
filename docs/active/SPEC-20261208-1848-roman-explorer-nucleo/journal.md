@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 11:26
-**Where I am:** task 4.0 DONE (commit 0dde5de, review cycle 3 APPROVED); criteria 4/10 (lint/CI, ids, io, convert)
-**Next step:** gate for task 5.0 (viz.py) or 6.0 (archive.search); phase-2 drafts live on branch docs/phase2-specs (stacked on this branch)
-**Last decision:** convert: WCS on SCI/ERR/DQ, warnings not exceptions, WCSERRMX ignores gwcs-NaN points, atomic .part write (journal + techspec 2026-12-09)
+**Last updated:** 2026-12-09 11:28
+**Where I am:** task 5.0 DONE (commit f493cc3, review cycle 1 APPROVED WITH OBSERVATIONS, fixes applied); criteria 5/10 (lint/CI, ids, io, convert, viz)
+**Next step:** gate for task 6.0 (archive.search: MastMissions, retry, 24 h cache, token); then 7.0, 8.0 (CLI), 9.0
+**Last decision:** viz: preview shows bad pixels in cyan + legend (PNG stays transparent); ImageNormalize clip=False (journal + techspec 2026-12-09)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,7 +15,7 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0–4.0 done) | 2026-12-09 11:13 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0–5.0 done) | 2026-12-09 11:28 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -38,14 +38,14 @@
 - uv lock with asdf>=5.4,<6 (techspec) → unsatisfiable with rad 0.22
 
 ### Files touched
-- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py, convert.py, _meta.py), tests/* (incl. test_ids.py, test_io.py, test_convert.py, conftest fixtures)
+- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py, convert.py, _meta.py, viz.py), tests/* (incl. test_ids.py, test_io.py, test_convert.py, test_viz.py, conftest fixtures)
 
 ### Where I stopped
-- after task 4.0 commit (0dde5de) + verify (convert criterion ticked); color draft SPEC-20261209-0926 added on docs/phase2-specs (6ce777b)
+- after task 5.0 commit (f493cc3) + verify (viz criterion ticked); docs/phase2-specs still based on 862b88d (rebase before its PR)
 
 ### Sessions (max 5 lines + 1 aggregate)
 - 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
-- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles; phase-2 drafts + color draft; task 4.0 (convert.py) done in 3 cycles
+- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles; phase-2 drafts + color draft; task 4.0 (convert.py) done in 3 cycles; task 5.0 (viz.py) done in 1 cycle + fixes
 
 ## LOG (append-only — NUNCA editar entradas antigas)
 <!-- tipos: ativação descoberta decisão tentativa blocker unblock refactor nota conclusão | entrada nova: specctl log -->
@@ -298,3 +298,11 @@ Probed against gwcs 0.24 / astropy 8 (tmp/explore_sip*.py, not committed):
 ## 2026-12-09 11:26 — [note] task 05: cycle-1 findings fixed after the approving verdict (M1 SubFigure support + ValueError; M2 techspec block; L1-L4) — small, test-covered; committed without a second cycle
 
 ⎿ commit 0adf338+dirty · 3 files changed, 28 insertions(+), 1 deletion(-)
+
+## 2026-12-09 11:28 — [note] verify: 1/5 criteria passed (commit `f493cc3`)
+
+- FAIL: `archive.search`/`download` apply filters, file and search …
+- PASS: `viz.preview` produces a figure with RA/Dec axes when there…
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…

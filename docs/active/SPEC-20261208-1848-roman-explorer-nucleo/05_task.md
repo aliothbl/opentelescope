@@ -21,10 +21,10 @@ Generate a good-contrast preview with RA/Dec axes when a WCS is present, and a r
 
 ## Subtasks
 
-- [ ] 5.1 `_normalize(data, mask, stretch, percentiles)`: `ImageNormalize` over the valid pixels; stretches `asinh|linear|log|sqrt`; an invalid value raises `ValueError` with the accepted list.
-- [ ] 5.2 `preview`: figure with `projection=image.wcs` when a WCS is present, labels "RA"/"Dec", colorbar with the unit; `Agg` backend; accepts an external `ax`.
-- [ ] 5.3 `save_png`: `block_reduce`, normalization, RGBA with alpha and `imsave`; returns the `Path`.
-- [ ] 5.4 Tests `tests/test_viz.py`: `WCSAxes` axes with WCS; fallback with warning (`pytest.warns`/`caplog`) for no WCS and all bad; PNG read back with `max(shape) <= size`, alpha 0 exactly on the `DO_NOT_USE` pixels (at reduced scale: the block with at least one bad pixel) and 255 elsewhere; invalid stretch.
+- [x] 5.1 `_normalize(data, mask, stretch, percentiles)`: `ImageNormalize` over the valid pixels; stretches `asinh|linear|log|sqrt`; an invalid value raises `ValueError` with the accepted list. (2026-12-09 11:27, commit `f493cc3`)
+- [x] 5.2 `preview`: figure with `projection=image.wcs` when a WCS is present, labels "RA"/"Dec", colorbar with the unit; `Agg` backend; accepts an external `ax`. (2026-12-09 11:27, commit `f493cc3`)
+- [x] 5.3 `save_png`: `block_reduce`, normalization, RGBA with alpha and `imsave`; returns the `Path`. (2026-12-09 11:27, commit `f493cc3`)
+- [x] 5.4 Tests `tests/test_viz.py`: `WCSAxes` axes with WCS; fallback with warning (`pytest.warns`/`caplog`) for no WCS and all bad; PNG read back with `max(shape) <= size`, alpha 0 exactly on the `DO_NOT_USE` pixels (at reduced scale: the block with at least one bad pixel) and 255 elsewhere; invalid stretch. (2026-12-09 11:27, commit `f493cc3`)
 
 ## Implementation Details
 
@@ -37,8 +37,8 @@ See techspec.md: "Integration Points" → Visualization, and "Main Interfaces" (
 
 ## Task Tests
 
-- [ ] Unit tests (`test_viz.py`)
-- [ ] Integration tests: L2 fixture → `open_image` → `save_png` → valid PNG read back with matplotlib
+- [x] Unit tests (`test_viz.py`) (2026-12-09 11:27, commit `f493cc3`)
+- [x] Integration tests: L2 fixture → `open_image` → `save_png` → valid PNG read back with matplotlib (2026-12-09 11:27, commit `f493cc3`)
 - [ ] E2E: visual inspection in the manual test (task 9.0)
 
 <critical>ALWAYS CREATE AND RUN THE TASK TESTS BEFORE CONSIDERING IT DONE</critical>
