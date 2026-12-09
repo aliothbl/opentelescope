@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 20:19
-**Where I am:** tasks 1.0–9.0 DONE. QA round 1 REJECTED (BUG-02 High reduced PNG holes, BUG-01 Low) → fixed in 771fe5e → QA round 2 APPROVED (19/19 FR on real program 1006 data). Criteria 9/10; only the manual DS9 criterion remains (user, after QA per user 17:34). Real files for DS9 in tmp/qa/files/ (3 L2 _cal + 1 L3 _coadd). Mode AUTONOMOUS since 14:41
-**Next step:** closing is the user's call (/spec close; `specctl close <id> --dry` first); push + PR. Criteria 10/10 (manual DS9 passed 20:15). Feature review cycle 1 APPROVED WITH OBSERVATIONS (19:57); its 3 Lows + README notes fixed (20:02)
-**Last decision:** save_png reduces with a valid-only block mean, transparent only when a block has no valid pixel (BUG-02, journal 19:45)
+**Last updated:** 2026-12-09 20:20
+**Where I am:** COMPLETE — tasks 1.0–9.0 done; QA round 2 APPROVED (19/19 FR on real data); feature review APPROVED WITH OBSERVATIONS (Lows fixed); criteria 10/10 (manual DS9 vs Gaia passed 20:15, @aliothbl); feature docs archive/io/viz/cli written; [completion] in LOG (20:19). Closing via /spec close (user, 20:20)
+**Next step:** after close: push the branch, open the PR to main; rebase docs/phase2-specs onto it before its own PR
+**Last decision:** merge (not force-push) to reconcile the amended evidence commit with the pushed one (user, 20:18)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,8 +15,8 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, autonomous since 14:41) = tasks 1.0–9.0 | in progress (1.0–8.0 done) | 2026-12-09 16:38 |
-| 5 | QA + feature review | pending | 2026-12-08 18:48 |
+| 4 | Execution (/sdd-run-task, autonomous since 14:41) = tasks 1.0–9.0 | done | 2026-12-09 17:31 |
+| 5 | QA + feature review | done (QA round 2 APPROVED, review cycle 1 APPROVED WITH OBSERVATIONS) | 2026-12-09 20:02 |
 
 ### Confirmed facts / Likely inferences / Open questions
 - fact: uv 0.13.13 in ~/.local/bin (not on the shell PATH); cpython 3.11.18 and 3.12.16 managed by uv
