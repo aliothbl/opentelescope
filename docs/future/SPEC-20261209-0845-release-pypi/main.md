@@ -1,0 +1,69 @@
+# SPEC-20261209-0845: Release to PyPI with a stable public API and date-filtered search
+
+**Status:** draft
+**Size:** M
+**Owner:** @aliothbl
+**Created:** 2026-12-09 08:45
+**Activated:** —
+**Completed:** —
+**Paused at:** —
+**Final commit:** —
+**Keywords:** pypi, release, trusted-publishing, semver, public-api, search-since, phase-2
+**Features:** archive, cli
+**Branch:** —
+**Program:** roman-community
+**Workspace:** —
+**Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), section "Pré-requisitos da fase 1"; user chose a separate release SPEC so the core SPEC stays unchanged
+**Summary:** Publish roman-explorer on PyPI, freeze the public API that phase 2 consumes, and add the date filter the gallery needs, so phase 2 can start.
+
+## Goal
+
+Phase 2 (CLI for beginners, tutorials, gallery, viewer) only consumes the phase-1 public API and never reimplements core logic. It may start only when the package installs with `pip`/`pipx`, the API for search, download, open, preview and FITS conversion is stable, tests run in GitHub Actions, and MAST search has retry and cache. The core SPEC (SPEC-20261208-1848-roman-explorer-nucleo) delivers the last two; this SPEC delivers the rest.
+
+## Scope
+
+**IN:**
+- Depends on the core SPEC SPEC-20261208-1848-roman-explorer-nucleo being `done` (it lives on its own branch, so it is not a node of the program manifest).
+- PyPI publishing from GitHub Actions on tag, with Trusted Publishing (OIDC, no stored token); TestPyPI dry run first. Package name `roman-explorer` (free on PyPI on 2026-12-09).
+- A declared public API (`__all__` + docs page) for search, download, open, preview and FITS conversion, with a versioning policy (SemVer; breaking changes only in a major version and announced in a changelog).
+- `archive.search(..., since=<date>)`: only observations newer than a date, needed by `roman-get search --since` and the gallery cron.
+- Product sizes exposed in the search result, needed by the size confirmation of `roman-get fetch`.
+- `pipx install roman-explorer` works on a clean machine (Linux, macOS, Windows) with Python 3.11+.
+
+**OUT:**
+- The `roman-get` command itself and its new commands (SPEC-20261209-0845-roman-get-cli).
+- Any change to the core SPEC's contract.
+
+## Invariants
+
+- NEVER store a PyPI token in the repository or in Actions secrets; publishing uses Trusted Publishing only.
+- NEVER remove or change a public API name without a major version bump and a changelog entry.
+
+## Implementation
+
+Release workflow triggered by `v*` tags: build sdist + wheel with `uv build`, publish with `pypa/gh-action-pypi-publish` (OIDC). `since` maps to the MAST observation-date column found by the core's `remote` test (`archive._COLUMNS`). The public API is the set re-exported from `roman_explorer/__init__.py`.
+
+### Data model
+
+| Entity | Fields / change |
+|---|---|
+| search result Table | + observation date column (normalized name), + product size (bytes) |
+
+<!-- Alternatives: publishing with an API token stored in secrets — rejected: Trusted Publishing removes the secret. -->
+
+## Risks
+
+- The MAST column for observation date is undocumented for `roman_wfi` — mitigation: discover it in the `remote` test and keep it in `archive._COLUMNS`.
+- The first public version freezes names too early — mitigation: release as 0.x with the SemVer policy stating that 0.x minors may break, announced in the changelog.
+
+## Success signals
+
+- A stranger installs with `pipx install roman-explorer` and runs a search without cloning the repository.
+
+## Acceptance criteria
+
+- [ ] Tag `v*` publishes sdist and wheel to PyPI through Trusted Publishing, after a successful TestPyPI run | verify: `test -f .github/workflows/release.yml && grep -q "id-token: write" .github/workflows/release.yml`
+- [ ] `pipx install roman-explorer` on a clean environment installs the command and `--help` exits 0 on Linux, macOS and Windows (CI matrix) | verify: `uv run pytest tests/test_install.py`
+- [ ] The public API (search, download, open, preview, to-fits) is listed in `__all__` and documented, with a SemVer policy and a changelog | verify: `uv run pytest tests/test_public_api.py`
+- [ ] `archive.search(since=...)` returns only observations after the date, on the simulated MAST and the 24 h cache keys include `since` | verify: `uv run pytest tests/test_archive.py -k since`
+- [ ] The search result carries the product size in bytes | verify: `uv run pytest tests/test_archive.py -k size`
