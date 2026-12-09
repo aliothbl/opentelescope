@@ -53,7 +53,7 @@ def _isolated_env(
 
 # --- Synthetic Roman files ---------------------------------------------------------------
 #
-# Small (64x64) files written with roman_datamodels.maker_utils: a Gaussian source over
+# Small (64x64) files written with roman_datamodels ``create_fake_data``: a Gaussian source over
 # noise, with quality flags at known (y, x) positions. Session-scoped: generated once and
 # reused by the io, viz, convert and cli tests.
 
@@ -93,12 +93,22 @@ def _write_l2(
     bounding_box: tuple[tuple[float, float], tuple[float, float]] | None = None,
     shape: tuple[int, int] = SHAPE,
 ) -> Path:
-    from roman_datamodels import datamodels, maker_utils
+    import roman_datamodels
+    from roman_datamodels import datamodels
     from roman_datamodels.dqflags import pixel
 
-    model = datamodels.ImageModel(maker_utils.mk_level2_image(shape=shape, n_groups=2))
+    model = datamodels.ImageModel.create_fake_data(shape=shape)
+    model.meta.instrument.optical_element = "F158"
+    model.meta.observation.program = 1
+    # cal_step is optional in the 1.2 L2 schema; when present, every step its schema lists
+    # is required (the fake L2CalStep node misses some), so build it from that list.
+    _, schema = roman_datamodels.get_latest_schema(
+        "asdf://stsci.edu/datamodels/roman/schemas/meta/l2_cal_step"
+    )
+    model.meta.cal_step = {step: "INCOMPLETE" for step in schema["required"]}
     model.data = _image(seed=2, shape=shape)
-    model.err = np.ones(shape, dtype=np.float32)
+    # Keep each array's schema dtype (in rdm 1.2 the L2 err is float16).
+    model.err = np.ones(shape, dtype=model.err.dtype)
     dq = np.zeros(shape, dtype=np.uint32)
     for yx in DO_NOT_USE_PIXELS:
         dq[yx] = pixel.DO_NOT_USE
@@ -124,15 +134,15 @@ DISTORTION = 5e-3
 
 
 def distorted_wcs() -> Any:
-    """``mk_wcs()`` preceded by a polynomial distortion centered on the image."""
+    """The fake-data WCS preceded by a polynomial distortion centered on the image."""
     from astropy import coordinates
     from astropy import units as u
     from astropy.modeling import models
     from gwcs import WCS
     from gwcs import coordinate_frames as cf
-    from roman_datamodels import maker_utils
+    from roman_datamodels import datamodels
 
-    base = maker_utils.mk_wcs()
+    base = datamodels.ImageModel.create_fake_data(shape=SHAPE).meta.wcs
     c = DISTORTION
     px = models.Polynomial2D(3, c1_0=1, c2_0=c, c0_2=c / 2, c3_0=c / 100)
     py = models.Polynomial2D(3, c0_1=1, c0_2=c, c1_1=c / 2, c0_3=c / 100)
@@ -149,27 +159,28 @@ def distorted_wcs() -> Any:
 
 
 def _write_l3(path: Path) -> Path:
-    from roman_datamodels import datamodels, maker_utils
+    from roman_datamodels import datamodels
 
-    model = datamodels.MosaicModel(maker_utils.mk_level3_mosaic(shape=SHAPE, n_images=1))
+    model = datamodels.MosaicModel.create_fake_data(shape=SHAPE)
+    model.meta.instrument.optical_element = "F158"
     data = _image(seed=3)
     data[L3_NAN_PIXEL] = np.nan
     model.data = data
-    model.err = np.ones(SHAPE, dtype=np.float32)
-    weight = np.ones(SHAPE, dtype=np.float32)
+    model.err = np.ones(SHAPE, dtype=model.err.dtype)
+    weight = np.ones(SHAPE, dtype=model.weight.dtype)
     for yx in L3_NO_COVERAGE_PIXELS:
         weight[yx] = 0.0
     model.weight = weight
-    model.meta.resample.product_exposure_time = L3_EXPOSURE_TIME
+    model.meta.coadd_info.exposure_time = L3_EXPOSURE_TIME
     model.save(path)
     model.close()
     return path
 
 
 def _write_l1(path: Path) -> Path:
-    from roman_datamodels import datamodels, maker_utils
+    from roman_datamodels import datamodels
 
-    model = datamodels.ScienceRawModel(maker_utils.mk_level1_science_raw(shape=(2, 72, 72)))
+    model = datamodels.ScienceRawModel.create_fake_data(shape=(2, 72, 72))
     model.meta.exposure.exposure_time = L2_EXPOSURE_TIME
     model.save(path)
     model.close()
@@ -177,27 +188,18 @@ def _write_l1(path: Path) -> Path:
 
 
 def _write_flat(path: Path) -> Path:
-    from roman_datamodels import datamodels, maker_utils
+    from roman_datamodels import datamodels
 
-    model = datamodels.FlatRefModel(maker_utils.mk_flat(shape=SHAPE))
+    model = datamodels.FlatRefModel.create_fake_data(shape=SHAPE)
     model.save(path)
     model.close()
     return path
 
 
 def _write_catalog(path: Path) -> Path:
-    from roman_datamodels import datamodels, maker_utils
+    from roman_datamodels import datamodels
 
-    model = datamodels.SourceCatalogModel(maker_utils.mk_source_catalog())
-    model.save(path)
-    model.close()
-    return path
-
-
-def _write_associations(path: Path) -> Path:
-    from roman_datamodels import datamodels, maker_utils
-
-    model = datamodels.AssociationsModel(maker_utils.mk_associations())
+    model = datamodels.ImageSourceCatalogModel.create_fake_data()
     model.save(path)
     model.close()
     return path
@@ -226,7 +228,6 @@ def roman_files(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Pat
         "flat": _write_flat,
         "catalog": _write_catalog,
         "plain": _write_plain_asdf,
-        "associations": _write_associations,
     }
     made: dict[str, Path] = {}
 

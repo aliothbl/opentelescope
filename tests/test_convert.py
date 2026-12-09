@@ -104,9 +104,10 @@ class TestHeaders:
             assert primary["FILTER"] == "F158"
             assert primary["EXPTIME"] == L3_EXPOSURE_TIME
             assert "DETECTOR" not in primary
-            # The maker leaves the L3 program and dates as placeholders: omitted, not -999999.
+            # The fake data leaves the L3 program as a placeholder: omitted, not -999999.
             assert "PROGRAM" not in primary
-            assert "DATE-OBS" not in primary
+            # DATE-OBS comes from meta.coadd_info.time_first.
+            assert primary["DATE-OBS"].startswith("2020-01-01T")
             assert hdul["DQ"].header["DQSOURCE"] == "derived"
             np.testing.assert_array_equal(hdul["DQ"].data, io.open_image(l3_path).dq)
 

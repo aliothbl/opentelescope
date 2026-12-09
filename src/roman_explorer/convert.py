@@ -27,7 +27,6 @@ import astropy.units as u
 import numpy as np
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
-from astropy.time import Time
 from astropy.wcs import WCS
 
 from . import __version__
@@ -208,22 +207,18 @@ def _fits_unit(unit: u.UnitBase) -> str:
 
 def _primary_header(image: RomanImage) -> fits.Header:
     meta = image.meta
+    instrument = meta.get("instrument", {})
+    filter_ = meta_text(instrument.get("optical_element"))
+    program = meta_number(meta.get("observation", {}).get("program"))
     if image.level == "L3":
-        basic = meta.get("basic", {})
-        filter_ = meta_text(basic.get("optical_element"))
+        # roman_datamodels 1.2 mosaics: exposure time and dates live in meta.coadd_info.
+        coadd_info = meta.get("coadd_info", {})
         detector = None
-        exptime = meta_number(meta.get("resample", {}).get("product_exposure_time"))
-        if exptime is None:
-            exptime = meta_number(basic.get("max_exposure_time"))
-        program = meta_number(basic.get("program"))
-        mjd = meta_number(basic.get("time_first_mjd"))
-        date_obs = None if mjd is None else str(Time(mjd, format="mjd").isot)
+        exptime = meta_number(coadd_info.get("exposure_time"))
+        date_obs = meta_text(coadd_info.get("time_first"))
     else:
-        instrument = meta.get("instrument", {})
-        filter_ = meta_text(instrument.get("optical_element"))
         detector = meta_text(instrument.get("detector"))
         exptime = meta_number(meta.get("exposure", {}).get("exposure_time"))
-        program = meta_number(meta.get("observation", {}).get("program"))
         date_obs = meta_text(meta.get("exposure", {}).get("start_time"))
 
     header = fits.Header()

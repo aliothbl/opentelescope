@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import contextlib
 import gc
 import json
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import astropy.units as u
@@ -122,7 +123,7 @@ class TestOpenL3:
         assert image.dq.dtype == np.uint32
         assert image.wcs is not None
         assert image.unit == u.Unit("MJy/sr")
-        assert image.meta["basic"]["optical_element"] == "F158"
+        assert image.meta["instrument"]["optical_element"] == "F158"
 
     def test_derived_dq(self, l3_path: Path) -> None:
         dq = io.open_image(l3_path).dq
@@ -297,9 +298,20 @@ class TestNotAWfiImage:
         assert meta
 
 
-def test_read_meta_without_metadata(roman_files: Callable[[str], Path]) -> None:
+def test_read_meta_without_metadata(
+    roman_files: Callable[[str], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every roman_datamodels 1.2 product has metadata, so a stub stands in for one without.
+    class NoMeta:
+        pass
+
+    @contextlib.contextmanager
+    def fake_open(path: Path) -> Iterator[NoMeta]:
+        yield NoMeta()
+
+    monkeypatch.setattr(io, "_open", fake_open)
     with pytest.raises(UnsupportedLevel, match="has no metadata"):
-        io.read_meta(roman_files("associations"))
+        io.read_meta(roman_files("plain"))
 
 
 def test_plain_maps_non_finite_floats_to_none() -> None:

@@ -247,8 +247,15 @@ class TestReviewFixes:
 
     def test_level_choices(self, runner: CliRunner) -> None:
         _ok(runner.invoke(app, ["search", "--program", "1", "--level", "l3"]))
-        assert FakeMast.queries[0][archive._COLUMNS["level"]] == "L3"
+        assert FakeMast.queries[0][archive._COLUMNS["level"]] == "3"
         assert runner.invoke(app, ["search", "--program", "1", "--level", "L4"]).exit_code == 2
+
+    def test_download_level(self, runner: CliRunner) -> None:
+        uncal = f"{DATASET}_uncal.asdf"
+        FakeMast.files = {DATASET: {f"{DATASET}_cal.asdf": b"cal", uncal: b"raw"}}
+        result = runner.invoke(app, ["download", DATASET, "--level", "l1"])
+        _ok(result)
+        assert Path(result.stdout.strip()).name == uncal
 
     def test_search_output_not_overwritten(self, runner: CliRunner, tmp_path: Path) -> None:
         out = tmp_path / "found.ecsv"

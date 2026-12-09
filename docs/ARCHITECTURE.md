@@ -8,16 +8,19 @@
 
 | Region (path) | Feature (TAXONOMY) | Note (1 line) |
 |---|---|---|
-
-<!-- Examples — remove when filling in:
-| src/server/auth/ | api/auth | JWT + refresh; middleware in src/server/middleware/ |
-| src/web/checkout/ | web/checkout | SPA; consumes api/orders |
-| scripts/ | (no feature) | build utilities — no owner yet |
--->
+| src/roman_explorer/archive.py | archive | MAST `roman_wfi` search (24 h cache) and download of one science file per dataset (`_cal` L2, `_coadd` L3, `_uncal` L1; file cache); retry, timeouts, error mapping |
+| src/roman_explorer/config.py | archive | `Settings` (cache dir, timeout, retries, TTL); `MAST_API_TOKEN` read from the environment only |
+| src/roman_explorer/ids.py | archive | Roman WFI dataset ID parser (`parse_id`, `DatasetId`) |
+| src/roman_explorer/io.py | io | `open_image` (L2/L3), `read_meta` (any level), `summary`; DO_NOT_USE mask on demand |
+| src/roman_explorer/_meta.py | io | placeholder-aware meta readers shared by io and convert |
+| src/roman_explorer/convert.py | io | ASDF → FITS (SCI/ERR/DQ) with SIP WCS and `WCSERRMX` |
+| src/roman_explorer/viz.py | viz | `preview` (figure, RA/Dec axes) and `save_png` (reduced PNG) |
+| src/roman_explorer/cli.py | cli | `roman` typer app: search, download, info, preview, to-fits |
+| src/roman_explorer/errors.py | (shared) | package errors and warnings used by every module |
+| tests/ | (all) | offline suite (synthetic ASDF in conftest, fake MAST in fakes.py); `tests/remote/` hits the real MAST and saves the `roman_wfi` column list to `tests/data/` |
+| scripts/, .claude/ | (no feature) | spec-system tooling (specctl, hooks, skills) |
 
 ## Cross-cutting flows
 
-<!-- 1-3 lines per flow that crosses regions. Examples — remove when filling in:
-- Purchase: web/checkout → api/orders → api/payments (async webhook)
-- Deploy: infra/ci → build → registry → production
--->
+- Main flow: cli search → archive.search (MAST) → cli download → archive.download (file cache) → io.summary / viz / convert.to_fits → FITS for DS9.
+- Errors: every module raises `errors.*`; cli turns them into `error: ...` (exit 1) and warnings into `warning: ...`.

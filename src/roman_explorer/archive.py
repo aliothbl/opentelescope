@@ -76,25 +76,33 @@ LEVELS: tuple[Level, ...] = ("L1", "L2", "L3")
 MISSION = "roman_wfi"
 DEFAULT_LIMIT = 5000
 
-#: Logical name -> roman_wfi column name. The Roman MAST columns are not documented yet:
-#: these values are provisional and are validated in the remote test (task 9.0).
+#: Logical name -> roman_wfi column name, confirmed against MAST by the remote test on
+#: 2026-12-09 (column list in ``tests/data/roman_wfi_columns.json``).
 _COLUMNS: dict[str, str] = {
-    "dataset": "fileSetName",  # validate in the remote test (task 9.0)
-    "program": "program",  # validate in the remote test (task 9.0)
-    "filter": "opt_elem",  # validate in the remote test (task 9.0)
-    "level": "product_level",  # validate in the remote test (task 9.0)
+    "dataset": "fileSetName",
+    "program": "program",
+    "filter": "optical_element",  # values in upper case, e.g. F213
+    "level": "productLevel",
 }
+#: Value of the level column for each level: MAST stores digits (L3 rows read "3, 4"
+#: and match "3"; "L2" matches nothing).
+_LEVEL_VALUES: dict[str, str] = {"L1": "1", "L2": "2", "L3": "3"}
 #: Columns every search result must have.
 _REQUIRED = ("dataset",)
-#: Columns of a ``get_product_list`` table used by :func:`download` (provisional, like
-#: ``_COLUMNS``: validate in the remote test, task 9.0).
+#: Columns of a ``get_product_list`` table used by :func:`download`.
 _PRODUCT_COLUMNS: dict[str, str] = {
     "filename": "filename",
-    "size": "size",  # bytes; validate in the remote test (task 9.0)
+    "size": "size",  # bytes
     "uri": "uri",  # optional: astroquery falls back to the file name
+    "suffix": "file_suffix",  # optional: otherwise read from the file name
 }
-#: Extension of the science products downloaded.
-_SCIENCE_EXTENSION = "asdf"
+#: The science product of each level. A dataset also lists previews, catalogs,
+#: segmentation maps and the CRDS reference files used to calibrate it (hundreds of MB
+#: each): only this one file is downloaded.
+_LEVEL_SUFFIX: dict[str, str] = {"L1": "_uncal", "L2": "_cal", "L3": "_coadd"}
+#: L3 skycell mosaic IDs, e.g. ``r01006_p_v01001001001001_082m68x57y29_f213``; exposure
+#: IDs (L1/L2) are parsed by :func:`ids.parse_id`.
+_SKYCELL_ID = re.compile(r"^r\d{5}_p_v\d{14}_[0-9a-z]+_(?P<filter>[0-9a-z]+)$")
 
 #: Wait strategy between attempts; tests replace it with ``tenacity.wait_none()``.
 _wait: wait_base = wait_exponential(multiplier=2, min=2, max=60)
@@ -124,7 +132,7 @@ def search(
         ra, dec: ICRS coordinates in degrees; both or neither.
         radius: search radius around ``target`` or ``ra``/``dec`` (an angle string; at
             most 30 arcmin).
-        program: Roman program number (e.g. 1004).
+        program: Roman program number (e.g. 1006).
         filter: WFI imaging filter, e.g. ``"F158"`` (case-insensitive).
         level: product level, ``"L1"``, ``"L2"`` or ``"L3"``.
         limit: maximum number of rows.
@@ -173,36 +181,50 @@ def download(
     products: Table | str | Sequence[str],
     dest: Path | str | None = None,
     *,
+    level: Level | None = None,
     settings: Settings | None = None,
     progress: bool = True,
 ) -> list[Path]:
-    """Download the ASDF products of a search result or of dataset IDs.
+    """Download the science file of each dataset of a search result or of dataset IDs.
+
+    One file per dataset: the calibrated image ``_cal.asdf`` for L2, the mosaic
+    ``_coadd.asdf`` for L3 and the raw ``_uncal.asdf`` for L1. The other products MAST
+    lists for a dataset (previews, catalogs, segmentation maps, the reference files used
+    to calibrate it) are not downloaded.
 
     Args:
         products: a table returned by :func:`search`, a dataset ID or a list of IDs.
         dest: directory for all files; default ``<cache>/files/<dataset_id>/``.
+        level: product level to download. Default: the level column of a search table;
+            for IDs, L3 for skycell mosaic IDs and L2 for exposure IDs.
         settings: cache directory, timeout, retries; default :class:`Settings`.
         progress: show astroquery's per-file progress bar.
 
     Returns:
-        The local paths, in input order (datasets, then MAST's product order).
+        The local paths, in input order.
 
     Raises:
         InvalidDatasetId: an ID is malformed (checked before contacting MAST).
-        ValueError: no dataset given, or the table has no dataset column.
+        ValueError: no dataset given, the table has no dataset column, or an unknown
+            level.
         MastUnavailable: MAST did not answer after all attempts.
         AuthRequired: MAST refused access to a file or the token.
-        MastQueryError: MAST has no ASDF product for a dataset, or rejected a request.
+        MastQueryError: MAST has no product of that level for a dataset, or rejected a
+            request.
         UnexpectedMastResponse: a product list could not be read, or a downloaded file
             does not have the size MAST reported.
     """
     settings = settings or Settings()
-    datasets = _dataset_ids(products)
+    if level is not None and level not in LEVELS:
+        raise ValueError(f"level must be one of {', '.join(LEVELS)}, got {level!r}")
+    datasets = _datasets(products, level)
     paths: list[Path] = []
     with _socket_timeout(settings.timeout):
         client = _with_retry(lambda: _client(settings), settings)
-        for dataset in datasets:
-            rows = _with_retry(functools.partial(_science_products, client, dataset), settings)
+        for dataset, dataset_level in datasets:
+            rows = _with_retry(
+                functools.partial(_science_products, client, dataset, dataset_level), settings
+            )
             target_dir = Path(dest) if dest is not None else settings.files_dir / dataset
             for row in rows:
                 paths.append(_fetch(client, row, target_dir, settings, progress=progress))
@@ -273,7 +295,7 @@ def _query(params: dict[str, Any], settings: Settings) -> Table:
         criteria[_COLUMNS["program"]] = params["program"]
     if params["filter"] is not None:
         criteria[_COLUMNS["filter"]] = params["filter"]
-    criteria[_COLUMNS["level"]] = params["level"]
+    criteria[_COLUMNS["level"]] = _LEVEL_VALUES[params["level"]]
 
     position: dict[str, Any] = {}
     if params["target"] is not None:
@@ -407,8 +429,9 @@ def _check_columns(table: Table) -> None:
 # --- Download ----------------------------------------------------------------------------
 
 
-def _dataset_ids(products: Table | str | Sequence[str]) -> list[str]:
-    """Canonical dataset IDs, in input order, without repeats."""
+def _datasets(products: Table | str | Sequence[str], level: str | None) -> list[tuple[str, str]]:
+    """``(canonical dataset ID, level)`` pairs, in input order, without repeats."""
+    levels: list[str | None]
     if isinstance(products, Table):
         column = _COLUMNS["dataset"]
         if column not in products.colnames:
@@ -416,41 +439,83 @@ def _dataset_ids(products: Table | str | Sequence[str]) -> list[str]:
                 f"the table has no {column!r} column: pass a table returned by search()"
             )
         raw = [str(value) for value in products[column]]
-    elif isinstance(products, str):
-        raw = [products]
+        searched = products.meta.get("roman_explorer", {}).get("query", {}).get("level")
+        level_column = _COLUMNS["level"]
+        if level is None and searched in LEVELS:
+            levels = [searched] * len(raw)  # the level the table was searched with
+        elif level is None and level_column in products.colnames:
+            levels = [_level_from_column(value) for value in products[level_column]]
+        else:
+            levels = [level] * len(raw)
     else:
-        raw = [str(value) for value in products]
+        raw = [products] if isinstance(products, str) else [str(value) for value in products]
+        levels = [level] * len(raw)
     if not raw:
         raise ValueError("no dataset to download")
-    ids = [str(parse_id(value)) for value in raw]
-    return list(dict.fromkeys(ids))
+    pairs: list[tuple[str, str]] = []
+    for text, given in zip(raw, levels, strict=True):
+        dataset, kind = _canonical_id(text)
+        pairs.append((dataset, given or ("L3" if kind == "skycell" else "L2")))
+    return list(dict.fromkeys(pairs))
 
 
-def _science_products(client: Any, dataset: str) -> list[dict[str, Any]]:
-    """The ASDF products of one dataset, as plain rows."""
+def _canonical_id(text: str) -> tuple[str, str]:
+    """Validate a dataset ID: ``(canonical ID, "skycell" | "exposure")``."""
+    candidate = text.strip().lower()
+    match = _SKYCELL_ID.match(candidate)
+    if match is not None and match.group("filter") in WFI_FILTERS:
+        return candidate, "skycell"
+    return str(parse_id(text)), "exposure"  # raises InvalidDatasetId with the reason
+
+
+def _level_from_column(value: Any) -> str | None:
+    """Level of a row from ``productLevel``, only when it names a single level.
+
+    The column lists the levels available for the dataset (exposures read e.g. "1, 2",
+    skycells "3, 4"), so a list says nothing about the level wanted: ``None`` then, and
+    the default for the kind of ID applies.
+    """
+    levels = {f"L{ch}" for ch in str(value) if ch.isdigit()} & set(LEVELS)
+    return levels.pop() if len(levels) == 1 and "," not in str(value) else None
+
+
+def _science_products(client: Any, dataset: str, level: str) -> list[dict[str, Any]]:
+    """The science file of one dataset at ``level`` (one row, as a plain dict)."""
+    suffix = _LEVEL_SUFFIX[level]
     try:
         products = client.get_product_list(dataset)
     except (json.JSONDecodeError, KeyError, TypeError, RuntimeError) as exc:
         raise UnexpectedMastResponse(
             f"the MAST product list for {dataset} could not be read ({_describe(exc)})"
         ) from exc
-    # No product: astroquery returns a table without columns, which filter_products
-    # cannot handle (KeyError 'filename').
+    missing = MastQueryError(f"MAST has no {level} product ({suffix}.asdf) for dataset {dataset}")
+    # No product: astroquery returns a table without columns.
     if len(products) == 0:
-        raise MastQueryError(f"MAST has no ASDF product for dataset {dataset}")
+        raise missing
     if _PRODUCT_COLUMNS["filename"] not in products.colnames:
         raise UnexpectedMastResponse(
             f"the MAST product list has no column {_PRODUCT_COLUMNS['filename']}; "
             f"available columns: {', '.join(products.colnames)}"
         )
-    science = client.filter_products(products, extension=_SCIENCE_EXTENSION)
-    if len(science) == 0:
-        raise MastQueryError(f"MAST has no ASDF product for dataset {dataset}")
     rows: dict[str, dict[str, Any]] = {}
-    for row in science:  # one row per file name (MAST may list a file twice)
+    for row in products:
         name = Path(str(row[_PRODUCT_COLUMNS["filename"]])).name
-        rows.setdefault(name, {column: row[column] for column in science.colnames})
+        if not name.endswith(".asdf") or _suffix(row, name) != suffix:
+            continue
+        # one row per file name (MAST may list a file twice)
+        rows.setdefault(name, {column: row[column] for column in products.colnames})
+    if not rows:
+        raise missing
     return list(rows.values())
+
+
+def _suffix(row: Any, name: str) -> str:
+    """The product suffix (``_cal``...): MAST's ``file_suffix``, else from the name."""
+    column = _PRODUCT_COLUMNS["suffix"]
+    if column in row.colnames and str(row[column]).strip() not in ("", "--"):
+        return str(row[column]).strip()
+    stem = name.rsplit(".", 1)[0]
+    return "_" + stem.rsplit("_", 1)[-1] if "_" in stem else ""
 
 
 def _fetch(

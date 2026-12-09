@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 16:38
-**Where I am:** task 8.0 DONE (commit 19443bb, review cycle 1 APPROVED WITH OBSERVATIONS, H-1/M-1/M-2/Lows fixed); criteria 7/10 (+CLI). Mode AUTONOMOUS since 14:41 (user). Task 9.0 files prepared, uncommitted (README, ARCHITECTURE, tests/remote/, evidence/manual-test-script.md)
-**Next step:** task 9.0 review loop → commit → verify (offline-suite + README criteria); then ask the user to authorize `pytest -m remote` (network) and to run the manual DS9 test (public 1004 data may not exist before 2027-01-01); then QA + feature review
-**Last decision:** CLI filters third-party warnings (catch_warnings) unless --debug; catch-all error without traceback; verify run with WIP of later tasks stashed (journal 16:36)
+**Last updated:** 2026-12-09 17:29
+**Where I am:** task 9.0 uncommitted: README/ARCHITECTURE/tests/remote/manual script + remote-run fixes (archive one science file per dataset, download --level, real MAST columns) + Roman stack upgrade to rdm 1.2 (done; offline 338 passed; remote 3 passed on program 1006, WCSERRMX 0.0057″). Review cycle 1 CHANGES REQUESTED → all findings fixed; cycle 2 running. Criteria 7/10. Mode AUTONOMOUS since 14:41
+**Next step:** task 9.0 review cycle 2 → commit → tick 09_task/tasks → verify (offline-suite + README criteria); ask the user to run the manual DS9 test with program 1006 (evidence/manual-test-script.md); then QA + feature review
+**Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -20,12 +20,10 @@
 
 ### Confirmed facts / Likely inferences / Open questions
 - fact: uv 0.13.13 in ~/.local/bin (not on the shell PATH); cpython 3.11.18 and 3.12.16 managed by uv
-- fact: lock = roman-datamodels 0.22.0, rad 0.22.0, asdf 3.5.0, gwcs 0.24.0, astroquery 0.4.12, astropy 8.0.3, numpy 2.4.6
-- fact: rdm 0.22 arrays are plain/lazy (NDArrayType) → copy with np.array; unit via meta.cal_step.flux (INCOMPLETE by default in maker_utils)
-- fact: rdm 0.22 MosaicModel has no dq; rdm.open(path) leaks the handle on non-Roman ASDF (open via asdf.open first); fixtures in tests/conftest.py (roman_files: l2, l2_dn, l2_nowcs, l2_distorted, l2_bbox, l2_rect (48x80), l3, l1, flat, catalog, plain, associations)
+- fact: lock = roman-datamodels 1.2.0, rad 1.2.1, asdf 6.0.0, asdf-astropy 0.12.0, gwcs 1.0.3, astroquery 0.4.12, astropy 8.0.3, numpy 2.4.6 (upgraded 17:25; real MAST files need rdm 1.2)
+- fact: rdm 1.2: fixtures via Model.create_fake_data; L2 unit via optional meta.cal_step.flux; L2 err float16; L3 MosaicModel has no dq, metadata in instrument/observation/coadd_info; rdm.open(path) leak → open via asdf.open first; fixtures (roman_files: l2, l2_dn, l2_nowcs, l2_distorted, l2_bbox, l2_rect (48x80), l3, l1, flat, catalog, plain)
 - fact: old LOG entries stay in PT (append-only); intake/ stays verbatim PT (formats §10); SPEC id/slug unchanged (R.1)
-- inference: roman_wfi column names (program/filter/level) unknown → validate in the remote test (task 9.2)
-- question: real program 1004 ID for the manual test
+- fact: roman_wfi columns fileSetName/program/optical_element/productLevel (digits); only program 1006 has public data (2026-12-09); manual test uses 1006 (user 17:08)
 - carry to 8.0: task 06 L-4 (--verbose must not set astroquery logger to DEBUG: it logs the token cookie); CLI may require ≥1 search filter (unfiltered search = whole mission, limit 5000)
 - open (optional): task 03 N3 (RampModel romancal hint); task 02 review L5 (bool/non-str in DatasetId constructor), L6 (sign wording), L7 (visit_id 'got' wording); task 01 L4 (CI pins), L5 (CLI test → test_cli.py in 8.0)
 
@@ -473,3 +471,41 @@ Lows: --level as choices; restore via setLevel; search -o overwrites silently; f
 - PASS: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
 - FAIL: Default suite runs without network; tests against the real …
 - FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 16:48 — [discovery] task 9.2 remote run (user-authorized 16:40): real roman_wfi columns and data
+
+`uv run pytest -m remote` + 3 read-only probes (tmp/probe_*.py), 2026-12-09 16:41-16:47:
+- Columns (138, saved to tests/data/roman_wfi_columns.json): dataset = fileSetName (OK), program = program (OK), filter = optical_element (NOT opt_elem; values uppercase, e.g. F213, F062), level = productLevel (NOT product_level; values are digits: L2 rows match productLevel="2", L3 rows show "3, 4" and match "3"; "L2" matches nothing).
+- Public data: program 1004 has NO rows (science ops start 2027-01-01). All public L2 rows (5000+) and L3 skycells are program 1006 (F213, F062).
+- L2 dataset IDs match ids.parse_id (r0100601001001001001_0001_wfi01_f213). L3 skycell IDs do NOT: r01006_p_v01001001001001_082m68x57y29_f213 (dataset_category "skycell").
+- Product list columns: filename, size, uri, file_suffix, category, type... An L2 dataset lists 24 products: _cal.asdf (207 MB), _uncal.asdf (205 MB), _segm.asdf, _wcs.asdf, _cat.parquet, previews, plus ~15 CRDS reference files (roman_wfi_flat/linearity/refpix..., up to 738 MB). An L3 skycell lists _coadd.asdf (148 MB), _segm.asdf, _cat.parquet, _asn.json, previews.
+- Consequence: download's extension="asdf" filter would fetch several GB of reference files per exposure → must select by file_suffix per level (_uncal L1, _cal L2, _coadd L3), as the techspec planned ("filtered by product suffix"); and L3 skycell IDs must be accepted.
+⎿ commit 632a357+dirty · 2 files changed, 118 insertions(+), 13 deletions(-)
+
+## 2026-12-09 17:08 — [decision] User: upgrade the Roman stack inside this SPEC; manual test uses program 1006
+
+Remote run (16:51-16:58): the public _cal.asdf downloads, but rdm 0.22 cannot open it ("Unknown datamodel type: TaggedDict"): real files are written with roman_datamodels 1.2.0 / rad 1.2.1 / asdf 6.0.0 / gwcs 1.0.3 (all requires-python >=3.11, so FR-19's 3.11 CI is unaffected). Our pins: roman_datamodels>=0.22,<0.23, asdf<4, gwcs<0.25 (task 1.0; techspec "Known risks" anticipated a changing maker_utils API).
+User answers (2026-12-09 17:00):
+1. "Upgrade now, inside this SPEC (Recommended)" → repin roman_datamodels 1.2.x / rad 1.2.x / asdf / gwcs 1.0.x, adapt io/convert/viz/conftest, re-run full suite + remote test, techspec deviation.
+2. "Use program 1006 (Recommended)" → the manual criterion in main.md, README and the manual script use program 1006 (program 1004 has no public data; 1006 has public L2 F213/F062 and L3 skycells).
+Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, level=productLevel with digit values; download selects ONE science file per dataset by file_suffix (_cal L2, _coadd L3, _uncal L1; level from the table's search metadata, else ID kind) instead of every ASDF (an L2 dataset lists ~15 CRDS reference files up to 738 MB); L3 skycell IDs accepted; CLI download --level.
+⎿ commit 632a357+dirty · 8 files changed, 341 insertions(+), 71 deletions(-)
+
+## 2026-12-09 17:13 — [note] task 09 review cycle 1: CHANGES REQUESTED (C-1 fixtures broken by rdm 1.2 upgrade in progress; H-1 README program 1004; H-2 manual script program 1004; M-1 manual commands need uv run + abs evidence paths; M-2 get_column_list no timeout; M-3 skip hides wrong filter values)
+
+⎿ commit 632a357+dirty · 11 files changed, 484 insertions(+), 95 deletions(-)
+
+## 2026-12-09 17:25 — [decision] task 09: Roman stack upgrade done (rdm 1.2) + remote run passes on real 1006 data
+
+- Upgrade (user 17:08 "Upgrade now, inside this SPEC (Recommended)"): pins roman_datamodels>=1.2,<1.3, asdf>=4.1, asdf-astropy>=0.8, gwcs>=1.0,<1.1; lock rdm 1.2.0 / rad 1.2.1 / asdf 6.0.0 / asdf-astropy 0.12.0 / gwcs 1.0.3.
+- io/convert: L3 filter from meta.instrument.optical_element, program from meta.observation.program, exposure time from meta.coadd_info.exposure_time, DATE-OBS from meta.coadd_info.time_first (meta.basic / resample.product_exposure_time gone in 1.2).
+- conftest: maker_utils removed -> Model.create_fake_data; L2 cal_step built from the schema's required list (the fake L2CalStep node misses dark_decay / wfi18_transient); arrays keep schema dtypes (L2 err float16); AssociationsModel gone and every 1.2 model has meta -> read_meta "no metadata" tested with a stub.
+- Offline: 338 passed; mypy, ruff clean.
+- Remote (uv run pytest -m remote): 3 passed in 4:31. Program 1006 L2; downloaded r0100601001001001001_0001_wfi01_f213_cal.asdf, open_image + to_fits OK, WCSERRMX = 0.0056854 arcsec (written to README).
+- Review cycle 1 findings fixed: C-1 (suite), H-1 (README 1006/F213, one science file per dataset, download --level), H-2 + M-1 + L-3 + L-4 (manual script: 1006, uv run, $EV/$TMP paths, quoted ds9 arg, FITS into tmp/), M-2 (socket timeout around get_column_list), M-3 (probe without level before skipping), L-1, L-2, L-5, L-6.
+- techspec: deviation block for task 9.0 added.
+⎿ commit 632a357+dirty · 17 files changed, 559 insertions(+), 151 deletions(-)
+
+## 2026-12-09 17:29 — [note] task 09 review cycle 2: APPROVED WITH OBSERVATIONS (all 12 cycle-1 findings fixed; Lows L-1 asdf upper bound, L-2 DATE-OBS via str, L-3 skycell unknown-filter message, L-4 09_task/tasks still say 1004, L-5 remote client built outside socket timeout)
+
+⎿ commit 632a357+dirty · 17 files changed, 576 insertions(+), 159 deletions(-)

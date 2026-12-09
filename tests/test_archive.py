@@ -27,7 +27,15 @@ from roman_explorer.errors import (
     UnexpectedMastResponse,
 )
 
-from .fakes import DATASET, DATASET_2, FakeMast, default_table, http_error, product_table
+from .fakes import (
+    DATASET,
+    DATASET_2,
+    SKYCELL,
+    FakeMast,
+    default_table,
+    http_error,
+    product_table,
+)
 
 FAKE_TOKEN = "tok-MUST-NOT-LEAK-6789"
 COLS = archive._COLUMNS
@@ -73,7 +81,7 @@ class TestFilters:
         query = _query()
         assert query[COLS["program"]] == 1004
         assert query[COLS["filter"]] == "F158"
-        assert query[COLS["level"]] == "L2"
+        assert query[COLS["level"]] == "2"  # MAST stores the level as a digit
         assert "coordinates" not in query and "object_names" not in query
         assert FakeMast.instances[0].mission == "roman_wfi"
 
@@ -90,7 +98,7 @@ class TestFilters:
         assert isinstance(coord, SkyCoord)
         assert (coord.ra.deg, coord.dec.deg) == pytest.approx((10.5, -20.25))
         assert query["radius"].to_value(u.arcsec) == pytest.approx(30)
-        assert query[COLS["level"]] == "L3"
+        assert query[COLS["level"]] == "3"
 
     def test_limit(self, settings: Settings) -> None:
         archive.search(program=1, limit=7, settings=settings)
@@ -535,9 +543,60 @@ class TestDownloadInput:
         assert path.read_bytes() == FakeMast.served(DATASET)[ASDF]
         assert FakeMast.product_queries == [DATASET]
 
-    def test_only_asdf_products(self, settings: Settings) -> None:
+    def test_only_the_science_file(self, settings: Settings) -> None:
+        # the product list also has _segm.asdf, a catalog, a preview and a reference file
         archive.download(DATASET, settings=settings)
         assert [d["uri"] for d in FakeMast.downloads] == [f"roman/{DATASET}/{ASDF}"]
+
+    def test_l3_skycell_id(self, settings: Settings) -> None:
+        coadd = f"{SKYCELL}_coadd.asdf"
+        FakeMast.files = {SKYCELL: {coadd: b"mosaic"}}
+        (path,) = archive.download(SKYCELL.upper(), settings=settings)
+        assert path == settings.files_dir / SKYCELL / coadd
+        assert FakeMast.product_queries == [SKYCELL]
+
+    def test_skycell_with_unknown_filter_is_rejected(self, settings: Settings) -> None:
+        with pytest.raises(InvalidDatasetId):
+            archive.download("r00001_p_v01001001001001_082m68x57y29_f999", settings=settings)
+        assert not FakeMast.instances
+
+    def test_level_from_the_search_table(self, settings: Settings) -> None:
+        uncal, coadd = f"{DATASET}_uncal.asdf", f"{SKYCELL}_coadd.asdf"
+        FakeMast.files = {DATASET: {ASDF: b"cal", uncal: b"raw"}, SKYCELL: {coadd: b"m"}}
+        table = Table({COLS["dataset"]: [DATASET, SKYCELL], COLS["level"]: ["1", "3, 4"]})
+        paths = archive.download(table, settings=settings)
+        assert [p.name for p in paths] == [uncal, coadd]
+
+    def test_level_list_in_column_uses_the_default(self, settings: Settings) -> None:
+        # real exposures read "1, 2" (levels available): not a request for L1
+        table = Table({COLS["dataset"]: [DATASET], COLS["level"]: ["1, 2"]})
+        (path,) = archive.download(table, settings=settings)
+        assert path.name == ASDF
+
+    def test_level_the_table_was_searched_with(self, settings: Settings) -> None:
+        uncal = f"{DATASET}_uncal.asdf"
+        FakeMast.reset([Table({COLS["dataset"]: [DATASET], COLS["level"]: ["1, 2"]})])
+        FakeMast.files = {DATASET: {ASDF: b"cal", uncal: b"raw"}}  # after reset()
+        table = archive.search(program=1, level="L1", settings=settings)
+        (path,) = archive.download(table, settings=settings)
+        assert path.name == uncal
+
+    def test_explicit_level(self, settings: Settings) -> None:
+        uncal = f"{DATASET}_uncal.asdf"
+        FakeMast.files = {DATASET: {ASDF: b"cal", uncal: b"raw"}}
+        (path,) = archive.download(DATASET, level="L1", settings=settings)
+        assert path.name == uncal
+
+    def test_unknown_level(self, settings: Settings) -> None:
+        with pytest.raises(ValueError, match="level must be one of"):
+            archive.download(DATASET, level="L4", settings=settings)  # type: ignore[arg-type]
+
+    def test_suffix_read_from_name_without_file_suffix_column(self, settings: Settings) -> None:
+        table = product_table(DATASET, FakeMast.served(DATASET))
+        table.remove_column("file_suffix")
+        FakeMast.product_lists = {DATASET: table}
+        (path,) = archive.download(DATASET, settings=settings)
+        assert path.name == ASDF
 
     def test_list_keeps_input_order(self, settings: Settings) -> None:
         paths = archive.download([DATASET_2, DATASET], settings=settings)
@@ -765,7 +824,7 @@ class TestDownloadProducts:
     def test_no_product_at_all(self, settings: Settings) -> None:
         # what astroquery returns when MAST lists nothing: a table without columns
         FakeMast.product_lists = {DATASET: Table()}
-        with pytest.raises(MastQueryError, match=f"no ASDF product for dataset {DATASET}"):
+        with pytest.raises(MastQueryError, match=f"no L2 product .* for dataset {DATASET}"):
             archive.download(DATASET, settings=settings)
 
     def test_duplicate_file_names_downloaded_once(self, settings: Settings) -> None:
@@ -776,8 +835,10 @@ class TestDownloadProducts:
         assert len(FakeMast.downloads) == 1
 
     def test_no_asdf_product(self, settings: Settings) -> None:
-        FakeMast.files = {DATASET: {}}
-        with pytest.raises(MastQueryError, match=f"no ASDF product for dataset {DATASET}"):
+        FakeMast.files = {DATASET: {}}  # only segm/catalog/preview/reference files listed
+        with pytest.raises(
+            MastQueryError, match=rf"no L2 product \(_cal\.asdf\) for dataset {DATASET}"
+        ):
             archive.download(DATASET, settings=settings)
 
     def test_unreadable_product_list(self, settings: Settings) -> None:

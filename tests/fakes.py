@@ -18,14 +18,14 @@ from roman_explorer import archive
 
 
 def default_table(n: int = 2) -> Table:
-    """A small search result with the provisional roman_wfi columns."""
+    """A small search result with the roman_wfi columns (level stored as digits)."""
     cols = archive._COLUMNS
     return Table(
         {
             cols["dataset"]: [f"r00001010010010010{i:02d}_0001_wfi01_f158" for i in range(n)],
             cols["program"]: [1] * n,
             cols["filter"]: ["F158"] * n,
-            cols["level"]: ["L2"] * n,
+            cols["level"]: ["2"] * n,
             "s_ra": [30.0 + 0.01 * i for i in range(n)],
             "s_dec": [45.0] * n,
         }
@@ -34,18 +34,31 @@ def default_table(n: int = 2) -> Table:
 
 DATASET = "r0000101001001001001_0001_wfi01_f158"
 DATASET_2 = "r0000101001001001001_0001_wfi02_f158"
+SKYCELL = "r00001_p_v01001001001001_082m68x57y29_f158"
+
+#: Products MAST lists next to the science file (as seen on 2026-12-09): never served,
+#: so downloading one of them fails the test.
+_OTHER_PRODUCTS = ("_segm.asdf", "_cat.parquet", "_preview.png")
+_REFERENCE_FILE = "roman_wfi_flat_0478.asdf"
+
+
+def _file_suffix(dataset: str, name: str) -> str:
+    stem = name.rsplit(".", 1)[0]
+    return stem[len(dataset) :] if stem.startswith(dataset) else ""
 
 
 def product_table(dataset: str, files: dict[str, bytes]) -> Table:
-    """A ``get_product_list`` answer: the given files plus a non-ASDF preview."""
-    names = [*files, f"{dataset}_cal.jpg"]
-    sizes = [len(content) for content in files.values()] + [10]
+    """A ``get_product_list`` answer like MAST's: the given files, plus a segmentation
+    map, a catalog, a preview and a CRDS reference file (empty ``file_suffix``)."""
+    names = [*files, *(f"{dataset}{other}" for other in _OTHER_PRODUCTS), _REFERENCE_FILE]
+    sizes = [len(content) for content in files.values()] + [10] * (len(names) - len(files))
     return Table(
         {
             "product_key": [f"{dataset}_{name}" for name in names],
             "dataset": [dataset] * len(names),
             "filename": names,
             "uri": [f"roman/{dataset}/{name}" for name in names],
+            "file_suffix": [_file_suffix(dataset, name) for name in names],
             "size": sizes,
         }
     )
@@ -119,12 +132,6 @@ class FakeMast:
         if listed is not None:
             return listed
         return product_table(dataset, FakeMast.served(dataset))
-
-    def filter_products(self, products: Table, *, extension: str | None = None) -> Table:
-        if extension is None:
-            return products
-        keep = [str(name).endswith(f".{extension}") for name in products["filename"]]
-        return products[keep]
 
     def download_file(
         self, uri: str, *, local_path: Path, cache: bool = True, verbose: bool = True

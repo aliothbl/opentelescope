@@ -11,7 +11,7 @@
 L1 files are raw ramps: reducing them is the job of ``romancal``, so asking for their image
 raises :class:`~roman_explorer.errors.UnsupportedLevel`.
 
-Quality flags: L2 files carry a ``dq`` array. In ``roman_datamodels`` 0.22, L3 mosaics have
+Quality flags: L2 files carry a ``dq`` array. In ``roman_datamodels`` 1.2, L3 mosaics have
 no ``dq`` array; their ``dq`` is derived here as ``DO_NOT_USE`` where the mosaic has no
 coverage (``weight <= 0``) or the image is not finite, and 0 elsewhere.
 """
@@ -205,17 +205,13 @@ def summary(path: Path | str) -> ImageSummary:
         level = _level(model, path)
         meta = model.meta
         shape = tuple(int(n) for n in model.data.shape)
+        instrument = meta.get("instrument", {})
+        filter_ = meta_text(instrument.get("optical_element"))
         if level == "L3":
-            filter_ = meta_text(meta.get("basic", {}).get("optical_element"))
+            # roman_datamodels 1.2 mosaics: the exposure time lives in meta.coadd_info.
             detector = None
-            resample = meta.get("resample", {})
-            basic = meta.get("basic", {})
-            exposure_time = meta_number(resample.get("product_exposure_time"))
-            if exposure_time is None:
-                exposure_time = meta_number(basic.get("max_exposure_time"))
+            exposure_time = meta_number(meta.get("coadd_info", {}).get("exposure_time"))
         else:
-            instrument = meta.get("instrument", {})
-            filter_ = meta_text(instrument.get("optical_element"))
             detector = meta_text(instrument.get("detector"))
             exposure_time = meta_number(meta.get("exposure", {}).get("exposure_time"))
         center, source = _center(meta, shape[-2:])

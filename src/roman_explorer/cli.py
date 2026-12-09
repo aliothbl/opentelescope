@@ -265,8 +265,17 @@ def download(
     dest: Annotated[
         Path | None, typer.Option(help="Directory for the files (default: the cache).")
     ] = None,
+    level: Annotated[
+        Level | None,
+        typer.Option(
+            help="Level to download (default: from the table; for IDs, L3 for skycell "
+            "mosaics, L2 otherwise).",
+            case_sensitive=False,
+            show_default=False,
+        ),
+    ] = None,
 ) -> None:
-    """Download the ASDF files of dataset IDs or of a saved search."""
+    """Download the science file (L2 _cal, L3 _coadd, L1 _uncal) of datasets."""
     from astropy.table import Table
 
     from roman_explorer import archive
@@ -282,7 +291,13 @@ def download(
         archive_logger.setLevel(logging.INFO)
     # astroquery's progress bar goes to stdout: only on a terminal, so that the printed
     # paths stay clean when piped.
-    for path in archive.download(products, dest, progress=sys.stdout.isatty()):
+    files = archive.download(
+        products,
+        dest,
+        level=None if level is None else level.value,
+        progress=sys.stdout.isatty(),
+    )
+    for path in files:
         typer.echo(str(path))
 
 
