@@ -54,7 +54,7 @@ Notebooks under `docs/tutorials/`, executed by `pytest --nbmake` in a CI job (ne
 
 ## Risks
 
-- Notebook 5 (color image) needs the `color` module, which is out of the core SPEC and has no SPEC yet — mitigation: open question below; the notebook stays in scope.
+- Notebook 5 (color image) needs the `color` module — mitigation: SPEC-20261209-0926-color-composites is a dependency of this SPEC in the program (added 2026-12-09 09:28).
 - A repository has one GitHub Pages site; docs, gallery and viewer must deploy together — mitigation: a single Pages workflow that assembles all three (shared with SPEC-20261209-0845-auto-gallery).
 - Notebooks depend on live MAST data and may time out — mitigation: the core retry/cache; CI job with retries and a schedule outside peak hours.
 
@@ -64,7 +64,6 @@ Notebooks under `docs/tutorials/`, executed by `pytest --nbmake` in a CI job (ne
 
 ## Open questions
 
-- Which SPEC delivers the `color` module needed by notebook 5?
 - MkDocs or Sphinx?
 
 ## Acceptance criteria
