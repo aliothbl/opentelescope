@@ -36,6 +36,7 @@ from numpy.typing import NDArray
 from roman_datamodels import datamodels as dm
 from roman_datamodels.dqflags import pixel as dqflags
 
+from ._meta import meta_number, meta_text
 from .errors import UnreadableFile, UnsupportedLevel
 
 __all__ = [
@@ -56,8 +57,6 @@ Level = Literal["L1", "L2", "L3"]
 _MJY_SR = u.Unit("MJy/sr")
 _DN_S = u.Unit("DN/s")
 _DN = u.Unit("DN")
-# Values the Roman schemas use for "not set".
-_PLACEHOLDERS = (-999999, 999999)
 
 
 @dataclass(frozen=True, eq=False)
@@ -207,18 +206,18 @@ def summary(path: Path | str) -> ImageSummary:
         meta = model.meta
         shape = tuple(int(n) for n in model.data.shape)
         if level == "L3":
-            filter_ = _value(meta.get("basic", {}).get("optical_element"))
+            filter_ = meta_text(meta.get("basic", {}).get("optical_element"))
             detector = None
             resample = meta.get("resample", {})
             basic = meta.get("basic", {})
-            exposure_time = _number(resample.get("product_exposure_time"))
+            exposure_time = meta_number(resample.get("product_exposure_time"))
             if exposure_time is None:
-                exposure_time = _number(basic.get("max_exposure_time"))
+                exposure_time = meta_number(basic.get("max_exposure_time"))
         else:
             instrument = meta.get("instrument", {})
-            filter_ = _value(instrument.get("optical_element"))
-            detector = _value(instrument.get("detector"))
-            exposure_time = _number(meta.get("exposure", {}).get("exposure_time"))
+            filter_ = meta_text(instrument.get("optical_element"))
+            detector = meta_text(instrument.get("detector"))
+            exposure_time = meta_number(meta.get("exposure", {}).get("exposure_time"))
         center, source = _center(meta, shape[-2:])
         unit = _infer_unit(model, level)
     return ImageSummary(
@@ -288,32 +287,11 @@ def _center(
         if math.isfinite(ra) and math.isfinite(dec):
             return SkyCoord(ra * u.deg, dec * u.deg, frame="icrs"), "wcs"
     wcsinfo = meta.get("wcsinfo", {})
-    ra_ref = _number(wcsinfo.get("ra_ref"))
-    dec_ref = _number(wcsinfo.get("dec_ref"))
+    ra_ref = meta_number(wcsinfo.get("ra_ref"))
+    dec_ref = meta_number(wcsinfo.get("dec_ref"))
     if ra_ref is not None and dec_ref is not None:
         return SkyCoord(ra_ref * u.deg, dec_ref * u.deg, frame="icrs"), "wcsinfo"
     return None, None
-
-
-def _number(value: Any) -> float | None:
-    """A float, or ``None`` for missing, placeholder or non-finite values."""
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    if not math.isfinite(number) or number in _PLACEHOLDERS:
-        return None
-    return number
-
-
-def _value(value: Any) -> str | None:
-    """A string, or ``None`` for missing or placeholder values."""
-    if value is None:
-        return None
-    text = str(value)
-    return None if text in ("", "?", "N/A") else text
 
 
 def _plain(node: Any) -> Any:

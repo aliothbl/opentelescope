@@ -78,6 +78,13 @@ def sip_error_arcsec(gwcs_obj: gwcs.WCS, header: fits.Header, shape: tuple[int, 
   - `ImageSummary` gains `path` and `center_source` (`"wcs"`, `"wcsinfo"` or `None`); schema placeholders (`-999999`, `999999`, `"?"`, `"N/A"`) are reported as unknown. `summary` also covers L1 (unit `DN`, 3-D shape), so `roman info` needs no level branching.
   - Only `ScienceRawModel` is L1. Any other Roman model (reference file, catalog, association) makes `open_image`/`summary` raise `UnsupportedLevel`; `read_meta` works on any model with metadata.
   - New `errors.UnreadableFile`: missing path, not a file, not ASDF, or not readable as a Roman product. Files are opened with `asdf.open` first (inside an `ExitStack`), because `rdm.open(path)` leaks the handle of a non-Roman ASDF file.
+- **Deviations found in task 4.0 (2026-12-09 09:50, gwcs 0.24 / astropy 8; journal decision 2026-12-09 "task 04 convert.py"):**
+  - The WCS goes to `SCI`, `ERR` **and** `DQ`. `DQ` carries `DQSOURCE` = `pipeline` (L2) or `derived` (L3). The primary header adds `TELESCOP`, `INSTRUME`, `LEVEL` and `FILENAME`; keywords with placeholder values are omitted.
+  - `BUNIT`: `MJy sr-1` (FITS-standard form of MJy/sr); `DN/s` in generic form, since `DN` is not FITS-standard.
+  - No WCS, a SIP fit that does not converge, an error above 0.1″ or an unmeasurable error are **Python warnings** (`errors.RomanExplorerWarning` → `NoWcsWarning`, `AstrometryWarning`), not exceptions: the FITS is still written. The CLI (task 8.0) prints them as `warning:` lines.
+  - `sip_error_arcsec` ignores grid points where the gwcs is undefined (NaN outside its `bounding_box`) and returns `nan` if none is defined; then `WCSERRMX` is not written. `WCSERRMX` keeps 6 significant digits.
+  - New `errors.OutputExists`: output exists without `overwrite`, or output = input. `out` may be a file, an existing directory or a path ending in `/`. The write goes to `<out>.part` and is renamed.
+  - Placeholder-aware meta readers live in `roman_explorer/_meta.py` (`meta_number`, `meta_text`), shared by `io` and `convert`.
 - **`ImageSummary`** (dataclass, with tabular `__str__`): level, filter, detector (`None` in L3), `exposure_time` (s), `center: SkyCoord | None` (the WCS evaluated at the central pixel; fallback `meta.wcsinfo.ra_ref/dec_ref`), `shape`, `unit`.
 - **On-disk cache** (`<cache>/`):
   - `searches/<sha256(normalized params)>.ecsv`, with `created_at` (UTC) in the table metadata. Valid while `now - created_at < ttl` (24 h), and `refresh=True` ignores it. The token never enters the hash or the file.

@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 08:45
+**Last updated:** 2026-12-09 11:06
 **Where I am:** task 3.0 DONE (commit 664058c, review cycle 2 APPROVED); criteria 3/10 (lint/CI, ids, io)
 **Next step:** gate for task 4.0 (convert.py; L3 DQ is derived — header must say so) or 5.0/6.0; user also asked for phase-2 SPECs on a separate branch from main (see LOG 2026-12-09)
 **Last decision:** io: L3 dq derived from weight; UnreadableFile; only ScienceRawModel is L1 (journal 2026-12-09)
@@ -230,3 +230,40 @@ Discovered against the installed rdm 0.22 (probe scripts in tmp/, not committed)
 
 User asked (07:22) to analyze "Spec fase 2 Roman para a comunidade" and create SPECs after task 3.0. Answers: separate release SPEC (PyPI + stable API + search by date) as phase-2 prerequisite, core SPEC unchanged; single CLI renamed roman-get in this package (stage A); new TAXONOMY area `docs` only, all phase-2 SPECs mapped to it; AWS stage E as blocked future draft; drafts + program manifest on own branch from main (dedicated docs PR).
 ⎿ commit 664058c+dirty · 4 files changed, 31 insertions(+), 19 deletions(-)
+
+## 2026-12-09 09:02 — [decision] task 04 convert.py: FITS layout and deviations
+
+Probed against gwcs 0.24 / astropy 8 (tmp/explore_sip*.py, not committed):
+- to_fits_sip(bounding_box, max_pix_error=0.1, degree=None) fits order 3 on a ~1" polynomial distortion with ~1e-9" residual; fixture l2_distorted (conftest.distorted_wcs, DISTORTION=5e-3) exercises it, and a test proves the SIP terms matter (TAN-only error > 0.5").
+- BUNIT: "DN" is not FITS-standard (astropy refuses) → "DN/s" written in generic form (JWST convention); MJy/sr written FITS-standard as "MJy sr-1".
+- Deviation: the WCS goes to SCI, ERR AND DQ (techspec: SCI+ERR) so DS9 shows coordinates on every extension.
+- DQ header DQSOURCE = 'pipeline' (L2) or 'derived' (L3), per the task-3.0 decision.
+- Primary header adds TELESCOP, INSTRUME, LEVEL, FILENAME besides the techspec keys; keywords with placeholder values are omitted. PROGRAM from meta.observation.program (L2) / meta.basic.program (L3); DATE-OBS from exposure.start_time (L2) / basic.time_first_mjd (L3).
+- Warnings are Python warnings (new errors.RomanExplorerWarning > NoWcsWarning, AstrometryWarning), not the NoWcs exception: conversion still succeeds. SIP fit failure → AstrometryWarning + FITS without astrometry instead of a traceback.
+- New errors.OutputExists for overwrite=False; `out` may be a file or an existing directory.
+- convert reuses io._number/_value (placeholder-aware meta readers).
+⎿ commit 862b88d+dirty · 2 files changed, 55 insertions(+), 1 deletion(-)
+
+## 2026-12-09 09:02 — [note] task 04 review cycle 1: started (convert.py + distorted fixture; suite 134 passed, mypy/ruff clean)
+
+⎿ commit 862b88d+dirty · 3 files changed, 69 insertions(+), 2 deletions(-)
+
+## 2026-12-09 10:11 — [note] task 04 review cycle 1: APPROVED WITH OBSERVATIONS — H1 NaN from gwcs bounding_box → WCSERRMX nan → raw ValueError; M1 'newdir/' written as file; M2 out==src overwrites the ASDF; M3 only square fixtures; L1-L5 low. Fixing all before commit, then cycle 2
+
+⎿ commit 862b88d+dirty · 3 files changed, 73 insertions(+), 2 deletions(-)
+
+## 2026-12-09 10:47 — [note] task 04 review cycle 2: started (H1 finite-only error + warning, mutation-checked; M1 trailing-slash dir; M2 out==input refused; M3 48x80 fixture; L1 atomic .part write; L2 narrowed except; L3 6 sig. digits; L4 techspec block; L5 _meta.py; suite 142 passed)
+
+⎿ commit 862b88d+dirty · 5 files changed, 130 insertions(+), 42 deletions(-)
+
+## 2026-12-09 10:51 — [note] task 04 review cycle 2: APPROVED WITH OBSERVATIONS — M1 x/y swap in WCS bbox/grid undetected by tests; L1 'file/' as out → raw FileExistsError; L2 SIP-side NaN dropped silently; L3 test class named after review. Fixing before commit, then cycle 3
+
+⎿ commit 862b88d+dirty · 5 files changed, 134 insertions(+), 42 deletions(-)
+
+## 2026-12-09 10:57 — [note] task 04 review cycle 3: started (M1 TestAxisOrder spies bbox + grid, CRPIX center, relative tolerance — mutation-checked: bbox swap 2 fail, grid swap 1 fail; L1 OutputExists for 'file/'; L2 FITS-side NaN → nan; L3 class renamed; suite 147 passed)
+
+⎿ commit 862b88d+dirty · 5 files changed, 138 insertions(+), 42 deletions(-)
+
+## 2026-12-09 11:06 — [note] task 04 review cycle 3: APPROVED (mutation checks re-run by reviewer; optional lows: test placement, hardcoded bbox in grid test, warning wording — fixed before commit)
+
+⎿ commit 862b88d+dirty · 5 files changed, 142 insertions(+), 42 deletions(-)

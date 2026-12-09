@@ -45,5 +45,21 @@ class UnreadableFile(RomanExplorerError):
     """The path is missing, is not an ASDF file or is not a Roman data product."""
 
 
+class OutputExists(RomanExplorerError):
+    """The output file already exists and overwriting was not requested."""
+
+
+class RomanExplorerWarning(UserWarning):
+    """Base class for the package's warnings (the CLI shows them as ``warning:`` lines)."""
+
+
+class NoWcsWarning(RomanExplorerWarning):
+    """The file has no WCS: the output carries no astrometry."""
+
+
+class AstrometryWarning(RomanExplorerWarning):
+    """The approximate (SIP) astrometry exceeds the accuracy threshold."""
+
+
 class NoWcs(RomanExplorerError):
     """The file has no usable WCS for the requested operation."""

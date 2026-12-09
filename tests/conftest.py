@@ -69,25 +69,37 @@ L3_EXPOSURE_TIME = 500.0
 #: (y, x) pixels with no coverage (weight 0) in the L3 file, and one non-finite pixel.
 L3_NO_COVERAGE_PIXELS = ((3, 3), (60, 60))
 L3_NAN_PIXEL = (50, 50)
+#: gwcs bounding box tighter than the 64x64 image (outside it the WCS returns NaN).
+BOUNDING_BOX = ((8.0, 55.0), (8.0, 55.0))
+#: Non-square (ny, nx) image, to catch x/y swaps.
+RECT_SHAPE = (48, 80)
 #: wcsinfo reference used by the file without a WCS (fallback center).
 NOWCS_RA_DEC = (270.0, -30.0)
 
 
-def _image(seed: int) -> np.ndarray[Any, np.dtype[np.float32]]:
+def _image(seed: int, shape: tuple[int, int] = SHAPE) -> np.ndarray[Any, np.dtype[np.float32]]:
     rng = np.random.default_rng(seed)
-    y, x = np.mgrid[0 : SHAPE[0], 0 : SHAPE[1]]
+    y, x = np.mgrid[0 : shape[0], 0 : shape[1]]
     source = 100.0 * np.exp(-((x - 32) ** 2 + (y - 32) ** 2) / (2 * 3.0**2))
-    return (rng.normal(10.0, 1.0, SHAPE) + source).astype(np.float32)
+    return (rng.normal(10.0, 1.0, shape) + source).astype(np.float32)
 
 
-def _write_l2(path: Path, *, flux: str, with_wcs: bool = True) -> Path:
+def _write_l2(
+    path: Path,
+    *,
+    flux: str,
+    with_wcs: bool = True,
+    distorted: bool = False,
+    bounding_box: tuple[tuple[float, float], tuple[float, float]] | None = None,
+    shape: tuple[int, int] = SHAPE,
+) -> Path:
     from roman_datamodels import datamodels, maker_utils
     from roman_datamodels.dqflags import pixel
 
-    model = datamodels.ImageModel(maker_utils.mk_level2_image(shape=SHAPE, n_groups=2))
-    model.data = _image(seed=2)
-    model.err = np.ones(SHAPE, dtype=np.float32)
-    dq = np.zeros(SHAPE, dtype=np.uint32)
+    model = datamodels.ImageModel(maker_utils.mk_level2_image(shape=shape, n_groups=2))
+    model.data = _image(seed=2, shape=shape)
+    model.err = np.ones(shape, dtype=np.float32)
+    dq = np.zeros(shape, dtype=np.uint32)
     for yx in DO_NOT_USE_PIXELS:
         dq[yx] = pixel.DO_NOT_USE
     dq[SATURATED_PIXEL] = pixel.SATURATED
@@ -95,12 +107,45 @@ def _write_l2(path: Path, *, flux: str, with_wcs: bool = True) -> Path:
     model.dq = dq
     model.meta.cal_step.flux = flux
     model.meta.exposure.exposure_time = L2_EXPOSURE_TIME
+    if distorted:
+        model.meta.wcs = distorted_wcs()
+    if bounding_box is not None:
+        model.meta.wcs.bounding_box = bounding_box
     if not with_wcs:
         model.meta.wcs = None
         model.meta.wcsinfo.ra_ref, model.meta.wcsinfo.dec_ref = NOWCS_RA_DEC
     model.save(path)
     model.close()
     return path
+
+
+#: Quadratic + cubic distortion coefficient of the distorted WCS (~1 arcsec at the corners).
+DISTORTION = 5e-3
+
+
+def distorted_wcs() -> Any:
+    """``mk_wcs()`` preceded by a polynomial distortion centered on the image."""
+    from astropy import coordinates
+    from astropy import units as u
+    from astropy.modeling import models
+    from gwcs import WCS
+    from gwcs import coordinate_frames as cf
+    from roman_datamodels import maker_utils
+
+    base = maker_utils.mk_wcs()
+    c = DISTORTION
+    px = models.Polynomial2D(3, c1_0=1, c2_0=c, c0_2=c / 2, c3_0=c / 100)
+    py = models.Polynomial2D(3, c0_1=1, c0_2=c, c1_1=c / 2, c0_3=c / 100)
+    center = (SHAPE[1] - 1) / 2
+    distortion = (
+        (models.Shift(-center) & models.Shift(-center))
+        | models.Mapping((0, 1, 0, 1))
+        | (px & py)
+        | (models.Shift(center) & models.Shift(center))
+    )
+    detector = cf.Frame2D(name="detector", axes_names=("x", "y"), unit=(u.pix, u.pix))
+    sky = cf.CelestialFrame(reference_frame=coordinates.ICRS(), name="icrs", unit=(u.deg, u.deg))
+    return WCS([(detector, distortion | base.forward_transform), (sky, None)])
 
 
 def _write_l3(path: Path) -> Path:
@@ -173,6 +218,9 @@ def roman_files(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Pat
         "l2": lambda p: _write_l2(p, flux="COMPLETE"),
         "l2_dn": lambda p: _write_l2(p, flux="INCOMPLETE"),
         "l2_nowcs": lambda p: _write_l2(p, flux="COMPLETE", with_wcs=False),
+        "l2_distorted": lambda p: _write_l2(p, flux="COMPLETE", distorted=True),
+        "l2_bbox": lambda p: _write_l2(p, flux="COMPLETE", bounding_box=BOUNDING_BOX),
+        "l2_rect": lambda p: _write_l2(p, flux="COMPLETE", shape=RECT_SHAPE),
         "l3": _write_l3,
         "l1": _write_l1,
         "flat": _write_flat,
@@ -218,3 +266,21 @@ def l3_path(roman_files: Callable[[str], Path]) -> Path:
 def l1_path(roman_files: Callable[[str], Path]) -> Path:
     """L1 raw ramp (2 resultants, 72x72)."""
     return roman_files("l1")
+
+
+@pytest.fixture(scope="session")
+def l2_distorted_path(roman_files: Callable[[str], Path]) -> Path:
+    """L2 image whose WCS has a polynomial distortion (~1 arcsec at the corners)."""
+    return roman_files("l2_distorted")
+
+
+@pytest.fixture(scope="session")
+def l2_bbox_path(roman_files: Callable[[str], Path]) -> Path:
+    """L2 image whose gwcs bounding box excludes the image border (NaN there)."""
+    return roman_files("l2_bbox")
+
+
+@pytest.fixture(scope="session")
+def l2_rect_path(roman_files: Callable[[str], Path]) -> Path:
+    """Non-square L2 image (RECT_SHAPE)."""
+    return roman_files("l2_rect")
