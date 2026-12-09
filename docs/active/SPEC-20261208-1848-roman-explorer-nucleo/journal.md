@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 11:06
-**Where I am:** task 3.0 DONE (commit 664058c, review cycle 2 APPROVED); criteria 3/10 (lint/CI, ids, io)
-**Next step:** gate for task 4.0 (convert.py; L3 DQ is derived — header must say so) or 5.0/6.0; user also asked for phase-2 SPECs on a separate branch from main (see LOG 2026-12-09)
-**Last decision:** io: L3 dq derived from weight; UnreadableFile; only ScienceRawModel is L1 (journal 2026-12-09)
+**Last updated:** 2026-12-09 11:13
+**Where I am:** task 4.0 DONE (commit 0dde5de, review cycle 3 APPROVED); criteria 4/10 (lint/CI, ids, io, convert)
+**Next step:** gate for task 5.0 (viz.py) or 6.0 (archive.search); phase-2 drafts live on branch docs/phase2-specs (stacked on this branch)
+**Last decision:** convert: WCS on SCI/ERR/DQ, warnings not exceptions, WCSERRMX ignores gwcs-NaN points, atomic .part write (journal + techspec 2026-12-09)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,14 +15,14 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0, 2.0, 3.0 done) | 2026-12-09 08:15 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0–4.0 done) | 2026-12-09 11:13 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
 - fact: uv 0.13.13 in ~/.local/bin (not on the shell PATH); cpython 3.11.18 and 3.12.16 managed by uv
 - fact: lock = roman-datamodels 0.22.0, rad 0.22.0, asdf 3.5.0, gwcs 0.24.0, astroquery 0.4.12, astropy 8.0.3, numpy 2.4.6
 - fact: rdm 0.22 arrays are plain/lazy (NDArrayType) → copy with np.array; unit via meta.cal_step.flux (INCOMPLETE by default in maker_utils)
-- fact: rdm 0.22 MosaicModel has no dq; rdm.open(path) leaks the handle on non-Roman ASDF (open via asdf.open first); fixtures in tests/conftest.py (roman_files: l2, l2_dn, l2_nowcs, l3, l1, flat, catalog, plain, associations)
+- fact: rdm 0.22 MosaicModel has no dq; rdm.open(path) leaks the handle on non-Roman ASDF (open via asdf.open first); fixtures in tests/conftest.py (roman_files: l2, l2_dn, l2_nowcs, l2_distorted, l2_bbox, l2_rect (48x80), l3, l1, flat, catalog, plain, associations)
 - fact: old LOG entries stay in PT (append-only); intake/ stays verbatim PT (formats §10); SPEC id/slug unchanged (R.1)
 - inference: roman_wfi column names (program/filter/level) unknown → validate in the remote test (task 9.2)
 - question: real program 1004 ID for the manual test
@@ -38,14 +38,14 @@
 - uv lock with asdf>=5.4,<6 (techspec) → unsatisfiable with rad 0.22
 
 ### Files touched
-- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py), tests/* (incl. test_ids.py, test_io.py, conftest fixtures)
+- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py, convert.py, _meta.py), tests/* (incl. test_ids.py, test_io.py, test_convert.py, conftest fixtures)
 
 ### Where I stopped
-- after task 3.0 commit (664058c) + verify (io criterion ticked); next: phase-2 drafts on a new branch from main
+- after task 4.0 commit (0dde5de) + verify (convert criterion ticked); color draft SPEC-20261209-0926 added on docs/phase2-specs (6ce777b)
 
 ### Sessions (max 5 lines + 1 aggregate)
 - 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
-- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles
+- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles; phase-2 drafts + color draft; task 4.0 (convert.py) done in 3 cycles
 
 ## LOG (append-only — NUNCA editar entradas antigas)
 <!-- tipos: ativação descoberta decisão tentativa blocker unblock refactor nota conclusão | entrada nova: specctl log -->
@@ -267,3 +267,12 @@ Probed against gwcs 0.24 / astropy 8 (tmp/explore_sip*.py, not committed):
 ## 2026-12-09 11:06 — [note] task 04 review cycle 3: APPROVED (mutation checks re-run by reviewer; optional lows: test placement, hardcoded bbox in grid test, warning wording — fixed before commit)
 
 ⎿ commit 862b88d+dirty · 5 files changed, 142 insertions(+), 42 deletions(-)
+
+## 2026-12-09 11:08 — [note] verify: 1/6 criteria passed (commit `0dde5de`)
+
+- FAIL: `archive.search`/`download` apply filters, file and search …
+- FAIL: `viz.preview` produces a figure with RA/Dec axes when there…
+- PASS: `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadat…
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…

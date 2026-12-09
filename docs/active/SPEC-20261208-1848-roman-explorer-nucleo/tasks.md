@@ -7,7 +7,7 @@
 - [x] 1.0 Project skeleton, environment (uv + Python 3.11) and CI (FR-17, FR-19, LICENSE from FR-18) (2026-12-08 20:55, commit `1dc11c7`)
 - [x] 2.0 `ids.py` — dataset ID parser (FR-6) (2026-12-09 07:11, commit `2ce0b71`)
 - [x] 3.0 `io.py` + synthetic ASDF fixtures (FR-7, FR-8, FR-9, FR-10) (2026-12-09 08:14, commit `664058c`)
-- [ ] 4.0 `convert.py` — ASDF to FITS with SIP and WCSERRMX (FR-11, FR-12)
+- [x] 4.0 `convert.py` — ASDF to FITS with SIP and WCSERRMX (FR-11, FR-12) (2026-12-09 11:12, commit `0dde5de`)
 - [ ] 5.0 `viz.py` — preview and PNG (FR-13, FR-14)
 - [ ] 6.0 `archive.search` — MastMissions, retry, 24 h cache, token (FR-1, FR-3, FR-4, FR-5)
 - [ ] 7.0 `archive.download` — file cache and atomic download (FR-2, FR-3)
