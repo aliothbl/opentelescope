@@ -1,4 +1,5 @@
 docs/active/**/tmp/
+docs/archive/**/tmp/
 .scratch/
 
 # data (never commit)
