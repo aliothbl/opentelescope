@@ -85,6 +85,11 @@ def sip_error_arcsec(gwcs_obj: gwcs.WCS, header: fits.Header, shape: tuple[int, 
   - `sip_error_arcsec` ignores grid points where the gwcs is undefined (NaN outside its `bounding_box`) and returns `nan` if none is defined; then `WCSERRMX` is not written. `WCSERRMX` keeps 6 significant digits.
   - New `errors.OutputExists`: output exists without `overwrite`, or output = input. `out` may be a file, an existing directory or a path ending in `/`. The write goes to `<out>.part` and is renamed.
   - Placeholder-aware meta readers live in `roman_explorer/_meta.py` (`meta_number`, `meta_text`), shared by `io` and `convert`.
+- **Deviations found in task 5.0 (2026-12-09 11:25; journal decision 2026-12-09 "task 05 viz.py"):**
+  - Signatures: `preview(image, *, stretch="asinh", percentiles=(0.5, 99.5), cmap="gray", ax=None, bad_bits=DO_NOT_USE, bad_color="cyan") -> Figure`; `save_png` as above. Invalid `stretch`/`cmap`/`percentiles`/`bad_color`/`size` → `ValueError` listing what is accepted.
+  - `preview` draws invalid pixels (dq & `bad_bits`, non-finite) in `bad_color` (cyan, outside gray/viridis/magma) with a legend "flagged or non-finite pixel"; only `save_png` makes them transparent. So the CLI's `roman preview --axes` (figure) shows bad pixels in cyan and `--no-axes` (PNG) shows them transparent.
+  - All pixels bad → `errors.NoValidPixelsWarning` (pixel axes in `preview`, fully transparent PNG in `save_png`); no WCS → `NoWcsWarning`.
+  - `ImageNormalize(clip=False)`: `clip=True` drops the mask in astropy 8. Colorbar ticks are evenly spaced along the bar. Figures are built without pyplot. `save_png` reduces with `block_reduce(func=np.mean)` in float32 (partial edge blocks are dropped) and refuses a `size` that would reduce the shorter side to 0.
 - **`ImageSummary`** (dataclass, with tabular `__str__`): level, filter, detector (`None` in L3), `exposure_time` (s), `center: SkyCoord | None` (the WCS evaluated at the central pixel; fallback `meta.wcsinfo.ra_ref/dec_ref`), `shape`, `unit`.
 - **On-disk cache** (`<cache>/`):
   - `searches/<sha256(normalized params)>.ecsv`, with `created_at` (UTC) in the table metadata. Valid while `now - created_at < ttl` (24 h), and `refresh=True` ignores it. The token never enters the hash or the file.

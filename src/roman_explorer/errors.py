@@ -57,6 +57,10 @@ class NoWcsWarning(RomanExplorerWarning):
     """The file has no WCS: the output carries no astrometry."""
 
 
+class NoValidPixelsWarning(RomanExplorerWarning):
+    """Every pixel is flagged bad or not finite: there is nothing to display."""
+
+
 class AstrometryWarning(RomanExplorerWarning):
     """The approximate (SIP) astrometry exceeds the accuracy threshold."""
 

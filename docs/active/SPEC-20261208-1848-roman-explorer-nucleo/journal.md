@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 11:13
+**Last updated:** 2026-12-09 11:26
 **Where I am:** task 4.0 DONE (commit 0dde5de, review cycle 3 APPROVED); criteria 4/10 (lint/CI, ids, io, convert)
 **Next step:** gate for task 5.0 (viz.py) or 6.0 (archive.search); phase-2 drafts live on branch docs/phase2-specs (stacked on this branch)
 **Last decision:** convert: WCS on SCI/ERR/DQ, warnings not exceptions, WCSERRMX ignores gwcs-NaN points, atomic .part write (journal + techspec 2026-12-09)
@@ -276,3 +276,25 @@ Probed against gwcs 0.24 / astropy 8 (tmp/explore_sip*.py, not committed):
 - FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
 - FAIL: Default suite runs without network; tests against the real …
 - FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 11:15 — [decision] task 05 viz.py: rendering decisions (dataviz skill + visual check)
+
+- Figures are built with matplotlib.figure.Figure, never pyplot: no window, no global state (default backend here is tkagg), so tests need no plt.close.
+- astropy block_reduce defaults to SUM and trims partial edge blocks → save_png uses func=np.mean (bad mask with np.any); partial edge blocks dropped (documented).
+- astropy ImageNormalize(clip=True) DROPS the mask (masked → 1 = white): found by rendering, not by tests. Use clip=False (colormap clamps). Regression test mutation-checked.
+- Deviation (preview only): invalid pixels drawn in bad_color (default cyan, outside gray/viridis/magma) with a legend "flagged or non-finite pixel"; transparent over white looked like the brightest pixels. save_png keeps alpha 0 as specified.
+- Colorbar ticks evenly spaced in normalized space (norm.inverse(linspace(0,1,6)), %.3g): data-space ticks overlapped under asinh.
+- preview gains bad_bits and bad_color kwargs; new errors.NoValidPixelsWarning (all bad); NoWcsWarning reused. Invalid stretch/cmap/percentiles/bad_color/size → ValueError with the accepted values.
+⎿ commit 0adf338+dirty · 1 file changed, 4 insertions(+)
+
+## 2026-12-09 11:15 — [note] task 05 review cycle 1: started (viz.py; suite 181 passed, mypy/ruff clean; renders checked in tmp/render)
+
+⎿ commit 0adf338+dirty · 2 files changed, 15 insertions(+), 1 deletion(-)
+
+## 2026-12-09 11:24 — [note] task 05 review cycle 1: APPROVED WITH OBSERVATIONS (M1 ax in SubFigure → bare AssertionError; M2 techspec lacks bad_bits/bad_color/NoValidPixelsWarning; L1 unused fixture; L2 extreme aspect → empty PNG + numpy error; L3 float64 copy; L4 inline import) — fixing before commit
+
+⎿ commit 0adf338+dirty · 2 files changed, 19 insertions(+), 1 deletion(-)
+
+## 2026-12-09 11:26 — [note] task 05: cycle-1 findings fixed after the approving verdict (M1 SubFigure support + ValueError; M2 techspec block; L1-L4) — small, test-covered; committed without a second cycle
+
+⎿ commit 0adf338+dirty · 3 files changed, 28 insertions(+), 1 deletion(-)
