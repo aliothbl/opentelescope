@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 07:11
-**Where I am:** task 1.0 DONE (commit 1dc11c7, review cycle 2 APPROVED WITH OBSERVATIONS); session ended by the user
-**Next step:** ask user about the 2 premature criteria (FR-17, FR-18); then gate for task 2.0 (ids.py)
-**Last decision:** project language = English everywhere, docs/ included (user, 2026-12-08 20:18); asdf pinned 3.x (rad 0.22 requires asdf<4)
+**Last updated:** 2026-12-09 07:12
+**Where I am:** task 2.0 DONE (commit 2ce0b71, review cycle 2 APPROVED); criteria 2/10 (lint/CI, ids)
+**Next step:** gate for task 3.0 (io.py + synthetic ASDF fixtures); 6.0 (archive.search) also unblocked
+**Last decision:** FR-17/FR-18 reopened with stronger verify (user, 2026-12-09 06:18); ids.py uses fixed-width slicing, wrong-length block = component visit_id
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,7 +15,7 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0 done) | 2026-12-08 21:08 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0, 2.0 done) | 2026-12-09 07:12 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -24,23 +24,26 @@
 - fact: rdm 0.22 arrays are plain/lazy (NDArrayType) → copy with np.array; unit via meta.cal_step.flux (INCOMPLETE by default in maker_utils)
 - fact: old LOG entries stay in PT (append-only); intake/ stays verbatim PT (formats §10); SPEC id/slug unchanged (R.1)
 - inference: roman_wfi column names (program/filter/level) unknown → validate in the remote test (task 9.2)
-- question: real program 1004 ID for the manual test; whether the `lint` label should include `ruff format --check` (review L5, user decision)
+- question: real program 1004 ID for the manual test
+- open (optional): task 02 review L5 (bool/non-str in DatasetId constructor), L6 (sign wording), L7 (visit_id 'got' wording); task 01 L4 (CI pins), L5 (CLI test → test_cli.py in 8.0)
 
 ### Key user answers
 - 2026-12-08 19:22: bad dq = DO_NOT_USE only; cache ~/.cache/roman-explorer; install uv + Python 3.11
 - 2026-12-08 20:18: "docs/ em inglês também"
+- 2026-12-09 06:18: FR-17/FR-18 "Reabrir + fortalecer"; "Sim, task 2.0"
 
 ### Failed attempts
 - uv lock with asdf>=5.4,<6 (techspec) → unsatisfiable with rad 0.22
 
 ### Files touched
-- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/*, tests/*
+- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py), tests/* (incl. test_ids.py)
 
 ### Where I stopped
-- after task 1.0 commit + verify; open: FR-17/FR-18 criteria ticked early by weak verify commands
+- after task 2.0 commit (2ce0b71) + verify (ids criterion ticked)
 
 ### Sessions (max 5 lines + 1 aggregate)
 - 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
+- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles
 
 ## LOG (append-only — NUNCA editar entradas antigas)
 <!-- tipos: ativação descoberta decisão tentativa blocker unblock refactor nota conclusão | entrada nova: specctl log -->
@@ -172,3 +175,14 @@ User decision (2026-12-09 06:18), answering "Reabrir + fortalecer (Recomendado)"
 ## 2026-12-09 07:11 — [note] task 02 review cycle 2: APPROVED (cycle-1 findings fixed; optional L5 bool/non-str in constructor, L6 sign wording, L7 visit_id 'got' wording left open)
 
 ⎿ commit 3c7a10d+dirty · 2 files changed, 26 insertions(+), 3 deletions(-)
+
+## 2026-12-09 07:12 — [note] verify: 1/8 criteria passed (commit `2ce0b71`)
+
+- PASS: `ids.parse_id` decomposes valid IDs and rejects invalid one…
+- FAIL: `archive.search`/`download` apply filters, file and search …
+- FAIL: `io.open_image` opens synthetic L2 and L3 with data/err/dq/…
+- FAIL: `viz.preview` produces a figure with RA/Dec axes when there…
+- FAIL: `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadat…
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…

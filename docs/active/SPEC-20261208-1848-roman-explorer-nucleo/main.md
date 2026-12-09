@@ -75,7 +75,7 @@ Roman data is published on MAST in ASDF, a format poorly supported by everyday a
 
 ## Acceptance criteria
 
-- [ ] `ids.parse_id` decomposes valid IDs and rejects invalid ones pointing at the wrong component (covers FR-6) | verify: `uv run pytest tests/test_ids.py`
+- [x] `ids.parse_id` decomposes valid IDs and rejects invalid ones pointing at the wrong component (covers FR-6) (2026-12-09 07:12, commit `2ce0b71`, verify: exit 0) | verify: `uv run pytest tests/test_ids.py`
 - [ ] `archive.search`/`download` apply filters, file and search cache (24 h), retry with time limit and credential from the environment only (simulated MAST) (covers FR-1, FR-2, FR-3, FR-4, FR-5) | verify: `uv run pytest tests/test_archive.py`
 - [ ] `io.open_image` opens synthetic L2 and L3 with data/err/dq/wcs/meta and unit, L1 metadata only, dq mask on demand and `summary` (covers FR-7, FR-8, FR-9, FR-10) | verify: `uv run pytest tests/test_io.py`
 - [ ] `viz.preview` produces a figure with RA/Dec axes when there is a WCS and `viz.save_png` produces a reduced PNG with bad dq transparent (covers FR-13, FR-14) | verify: `uv run pytest tests/test_viz.py`
