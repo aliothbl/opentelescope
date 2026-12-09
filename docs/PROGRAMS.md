@@ -1,5 +1,5 @@
 # PROGRAMS
 
-> GERADO — specctl index — NÃO EDITAR
+> GENERATED — specctl index — DO NOT EDIT
 
-_Sem programas._
+_No programs._

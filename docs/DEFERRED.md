@@ -1,5 +1,5 @@
-# DEFERRED — deixado para depois com autorização (R.6.2)
+# DEFERRED — deferred with authorization (R.6.2)
 
-> GERADO — specctl index — NÃO EDITAR
+> GENERATED — specctl index — DO NOT EDIT
 
-_Nenhum item deferido — nenhum marcador [aceito-incompleto] no repositório._
+_No deferred items — no [accepted-incomplete] marker in the repository._

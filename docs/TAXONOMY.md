@@ -1,13 +1,12 @@
-# TAXONOMY.md — vocabulário canônico de áreas
+# TAXONOMY.md — canonical area vocabulary
 
-> Orçamento-alvo: ≤1.600 bytes. Toda feature de `docs/features/` DEVE corresponder a uma área daqui (R.4).
-> Área nova = confirmação explícita do usuário (R.13). Namespaces com `/` (ex.: `api/auth`).
-> Formato por linha: `- <area> — definição 1 linha (aliases proibidos: x→area)`
+> Target budget: ≤1,600 bytes. Every feature in `docs/features/` MUST match an area here (R.4).
+> New area = explicit user confirmation (R.13). Namespaces with `/` (e.g. `api/auth`).
+> Line format: `- <area> — 1-line definition (forbidden aliases: x→area)`
 
-## Áreas
+## Areas
 
-<!-- Exemplos — remova ao preencher:
-- api/auth — autenticação e sessão do backend (aliases proibidos: login→api/auth, sso→api/auth)
-- web/checkout — fluxo de compra no frontend (aliases proibidos: carrinho→web/checkout)
-- infra/ci — pipelines de build, teste e deploy (aliases proibidos: actions→infra/ci, gha→infra/ci)
--->
+- archive — MAST search, download and cache, plus the dataset ID parser (forbidden aliases: mast→archive, download→archive, ids→archive)
+- io — open Roman ASDF (L1/L2/L3) and convert to FITS (forbidden aliases: asdf→io, convert→io, fits→io)
+- viz — stretch, normalization and PNG preview (forbidden aliases: preview→viz, png→viz)
+- cli — the `roman` command line (forbidden aliases: commands→cli)

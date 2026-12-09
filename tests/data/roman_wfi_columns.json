@@ -1,0 +1,554 @@
+[
+ {
+  "name": "search_pos",
+  "data_type": "string"
+ },
+ {
+  "name": "fileSetName",
+  "data_type": "string"
+ },
+ {
+  "name": "dataset_category",
+  "data_type": "string"
+ },
+ {
+  "name": "productLevel",
+  "data_type": "string"
+ },
+ {
+  "name": "optical_element",
+  "data_type": "string"
+ },
+ {
+  "name": "exposure_time",
+  "data_type": "float"
+ },
+ {
+  "name": "visit_start_time",
+  "data_type": "datetime"
+ },
+ {
+  "name": "program",
+  "data_type": "integer"
+ },
+ {
+  "name": "pass",
+  "data_type": "integer"
+ },
+ {
+  "name": "segment",
+  "data_type": "integer"
+ },
+ {
+  "name": "exposure_type",
+  "data_type": "string"
+ },
+ {
+  "name": "program_category",
+  "data_type": "string"
+ },
+ {
+  "name": "program_subcategory",
+  "data_type": "string"
+ },
+ {
+  "name": "program_title",
+  "data_type": "string"
+ },
+ {
+  "name": "detector",
+  "data_type": "string"
+ },
+ {
+  "name": "origin",
+  "data_type": "string"
+ },
+ {
+  "name": "calibration_software_version",
+  "data_type": "string"
+ },
+ {
+  "name": "ArchiveFileID",
+  "data_type": "integer"
+ },
+ {
+  "name": "x_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "y_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "pixel_scale_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "pixel_scale",
+  "data_type": "float"
+ },
+ {
+  "name": "projection",
+  "data_type": "string"
+ },
+ {
+  "name": "image_shape",
+  "data_type": "string"
+ },
+ {
+  "name": "ra",
+  "data_type": "ra"
+ },
+ {
+  "name": "dec",
+  "data_type": "dec"
+ },
+ {
+  "name": "orientation",
+  "data_type": "float"
+ },
+ {
+  "name": "orientation_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "skycell_name",
+  "data_type": "string"
+ },
+ {
+  "name": "telescope",
+  "data_type": "string"
+ },
+ {
+  "name": "reference_frame",
+  "data_type": "string"
+ },
+ {
+  "name": "science_category",
+  "data_type": "string"
+ },
+ {
+  "name": "calibration_software_name",
+  "data_type": "string"
+ },
+ {
+  "name": "data_release_id",
+  "data_type": "string"
+ },
+ {
+  "name": "prd_version",
+  "data_type": "string"
+ },
+ {
+  "name": "product_type",
+  "data_type": "string"
+ },
+ {
+  "name": "execution_plan",
+  "data_type": "integer"
+ },
+ {
+  "name": "exposure_grouping",
+  "data_type": "string"
+ },
+ {
+  "name": "max_exposure_time",
+  "data_type": "float"
+ },
+ {
+  "name": "observation",
+  "data_type": "integer"
+ },
+ {
+  "name": "filedate",
+  "data_type": "datetime"
+ },
+ {
+  "name": "time_mean",
+  "data_type": "datetime"
+ },
+ {
+  "name": "investigator_name",
+  "data_type": "substring"
+ },
+ {
+  "name": "instrument_name",
+  "data_type": "string"
+ },
+ {
+  "name": "visit",
+  "data_type": "integer"
+ },
+ {
+  "name": "exposure_start_time",
+  "data_type": "datetime"
+ },
+ {
+  "name": "exposure_end_time",
+  "data_type": "datetime"
+ },
+ {
+  "name": "engineering_quality",
+  "data_type": "string"
+ },
+ {
+  "name": "exposure_nresultants",
+  "data_type": "integer"
+ },
+ {
+  "name": "exposure_data_problem",
+  "data_type": "string"
+ },
+ {
+  "name": "exposure_frame_time",
+  "data_type": "float"
+ },
+ {
+  "name": "effective_exposure_time",
+  "data_type": "float"
+ },
+ {
+  "name": "ma_table_name",
+  "data_type": "string"
+ },
+ {
+  "name": "ma_table_number",
+  "data_type": "integer"
+ },
+ {
+  "name": "ma_table_id",
+  "data_type": "string"
+ },
+ {
+  "name": "read_pattern",
+  "data_type": "string"
+ },
+ {
+  "name": "exposure_truncated",
+  "data_type": "boolean"
+ },
+ {
+  "name": "s_region",
+  "data_type": "string"
+ },
+ {
+  "name": "access",
+  "data_type": "string"
+ },
+ {
+  "name": "active",
+  "data_type": "string"
+ },
+ {
+  "name": "aperture_name",
+  "data_type": "string"
+ },
+ {
+  "name": "bank",
+  "data_type": "string"
+ },
+ {
+  "name": "conversion_megajanskys",
+  "data_type": "float"
+ },
+ {
+  "name": "conversion_megajanskys_uncertainty",
+  "data_type": "float"
+ },
+ {
+  "name": "counts",
+  "data_type": "integer"
+ },
+ {
+  "name": "crds_context",
+  "data_type": "string"
+ },
+ {
+  "name": "crds_version",
+  "data_type": "string"
+ },
+ {
+  "name": "ra_reference",
+  "data_type": "float"
+ },
+ {
+  "name": "dec_reference",
+  "data_type": "float"
+ },
+ {
+  "name": "ra_v1",
+  "data_type": "float"
+ },
+ {
+  "name": "dec_v1",
+  "data_type": "float"
+ },
+ {
+  "name": "dither_executed_pattern",
+  "data_type": "string"
+ },
+ {
+  "name": "dither_primary_name",
+  "data_type": "string"
+ },
+ {
+  "name": "dither_subpixel_name",
+  "data_type": "string"
+ },
+ {
+  "name": "electronics",
+  "data_type": "string"
+ },
+ {
+  "name": "ephemeris_reference_frame",
+  "data_type": "string"
+ },
+ {
+  "name": "ephemeris_time",
+  "data_type": "float"
+ },
+ {
+  "name": "ephemeris_type",
+  "data_type": "string"
+ },
+ {
+  "name": "epoch",
+  "data_type": "string"
+ },
+ {
+  "name": "good_pixel_fraction",
+  "data_type": "float"
+ },
+ {
+  "name": "guide_mode",
+  "data_type": "string"
+ },
+ {
+  "name": "guide_star_id",
+  "data_type": "string"
+ },
+ {
+  "name": "guide_window_id",
+  "data_type": "string"
+ },
+ {
+  "name": "image_median",
+  "data_type": "float"
+ },
+ {
+  "name": "image_rms",
+  "data_type": "float"
+ },
+ {
+  "name": "led",
+  "data_type": "string"
+ },
+ {
+  "name": "observation_id",
+  "data_type": "string"
+ },
+ {
+  "name": "hga_move",
+  "data_type": "string"
+ },
+ {
+  "name": "pa_aperture",
+  "data_type": "float"
+ },
+ {
+  "name": "pa_v3",
+  "data_type": "float"
+ },
+ {
+  "name": "pixel_area",
+  "data_type": "float"
+ },
+ {
+  "name": "pointing_engineering_source",
+  "data_type": "string"
+ },
+ {
+  "name": "roll_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "scale_factor",
+  "data_type": "float"
+ },
+ {
+  "name": "sdf_software_version",
+  "data_type": "string"
+ },
+ {
+  "name": "spatial_x",
+  "data_type": "float"
+ },
+ {
+  "name": "spatial_y",
+  "data_type": "float"
+ },
+ {
+  "name": "spatial_z",
+  "data_type": "float"
+ },
+ {
+  "name": "target_aperture",
+  "data_type": "string"
+ },
+ {
+  "name": "target_ra",
+  "data_type": "float"
+ },
+ {
+  "name": "target_dec",
+  "data_type": "float"
+ },
+ {
+  "name": "v2_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "v3_ref",
+  "data_type": "float"
+ },
+ {
+  "name": "v3yangle",
+  "data_type": "float"
+ },
+ {
+  "name": "velocity_x",
+  "data_type": "float"
+ },
+ {
+  "name": "velocity_y",
+  "data_type": "float"
+ },
+ {
+  "name": "velocity_z",
+  "data_type": "float"
+ },
+ {
+  "name": "visit_file_activity",
+  "data_type": "string"
+ },
+ {
+  "name": "visit_file_group",
+  "data_type": "integer"
+ },
+ {
+  "name": "visit_file_sequence",
+  "data_type": "integer"
+ },
+ {
+  "name": "visit_id",
+  "data_type": "string"
+ },
+ {
+  "name": "visit_internal_target",
+  "data_type": "string"
+ },
+ {
+  "name": "visit_nexposures",
+  "data_type": "integer"
+ },
+ {
+  "name": "visit_type",
+  "data_type": "string"
+ },
+ {
+  "name": "vparity",
+  "data_type": "integer"
+ },
+ {
+  "name": "wfi_parallel",
+  "data_type": "string"
+ },
+ {
+  "name": "window_xstart",
+  "data_type": "integer"
+ },
+ {
+  "name": "window_xstop",
+  "data_type": "integer"
+ },
+ {
+  "name": "window_ystart",
+  "data_type": "integer"
+ },
+ {
+  "name": "window_ystop",
+  "data_type": "integer"
+ },
+ {
+  "name": "zodiacal_light",
+  "data_type": "float"
+ },
+ {
+  "name": "cdp_ctx",
+  "data_type": "integer"
+ },
+ {
+  "name": "g2dp_run_id",
+  "data_type": "string"
+ },
+ {
+  "name": "phot_filter_cut_off",
+  "data_type": "string"
+ },
+ {
+  "name": "program_complete",
+  "data_type": "string"
+ },
+ {
+  "name": "visit_exptime",
+  "data_type": "float"
+ },
+ {
+  "name": "wcs_field_center_ra",
+  "data_type": "float"
+ },
+ {
+  "name": "wcs_field_center_dec",
+  "data_type": "float"
+ },
+ {
+  "name": "wl_contamination_range",
+  "data_type": "string"
+ },
+ {
+  "name": "wl_reference",
+  "data_type": "float"
+ },
+ {
+  "name": "wl_snr_global_range",
+  "data_type": "string"
+ },
+ {
+  "name": "msos_detection_efficiency_version",
+  "data_type": "string"
+ },
+ {
+  "name": "msos_events_version",
+  "data_type": "string"
+ },
+ {
+  "name": "msos_photometry_version",
+  "data_type": "string"
+ },
+ {
+  "name": "season",
+  "data_type": "string"
+ },
+ {
+  "name": "sequence",
+  "data_type": "string"
+ },
+ {
+  "name": "ang_sep",
+  "data_type": "float"
+ },
+ {
+  "name": "search_key",
+  "data_type": "string"
+ }
+]

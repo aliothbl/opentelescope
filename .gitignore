@@ -1,2 +1,19 @@
 docs/active/**/tmp/
+docs/archive/**/tmp/
 .scratch/
+
+# data (never commit)
+/data/
+*.asdf
+*.fits
+
+# environment and tool caches
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
