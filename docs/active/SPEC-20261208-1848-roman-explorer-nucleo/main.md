@@ -82,6 +82,6 @@ Roman data is published on MAST in ASDF, a format poorly supported by everyday a
 - [ ] `convert.to_fits` writes SCI/ERR/DQ with WCS, unit, metadata and the maximum astrometry error in the header (covers FR-11, FR-12) | verify: `uv run pytest tests/test_convert.py`
 - [ ] CLI `search`, `download`, `info`, `preview`, `to-fits` work on fixtures, with help and exit code ≠ 0 on error (covers FR-15, FR-16) | verify: `uv run pytest tests/test_cli.py`
 - [x] Clean lint and types and the project CI workflow present (covers FR-19) (2026-12-08 21:08, commit `1dc11c7`, verify: exit 0) | verify: `uv run ruff check . && uv run mypy src && test -f .github/workflows/ci.yml`
-- [x] Default suite runs without network; tests against the real MAST marked `remote` (covers FR-17) (2026-12-08 21:08, commit `1dc11c7`, verify: exit 0) | verify: `uv run pytest -m "not remote"`
-- [x] README and BSD-3-Clause LICENSE present (covers FR-18) (2026-12-08 21:08, commit `1dc11c7`, verify: exit 0) | verify: `test -f README.md && grep -q "BSD 3-Clause" LICENSE`
+- [ ] Default suite runs without network; tests against the real MAST marked `remote` (covers FR-17) (reopened 2026-12-09 06:20: verify strengthened to require ≥1 collected `remote` test) | verify: `uv run pytest -m "not remote" && uv run pytest -m remote --collect-only -q`
+- [ ] README and BSD-3-Clause LICENSE present (covers FR-18) (reopened 2026-12-09 06:20: verify strengthened to require install and usage sections) | verify: `grep -q "BSD 3-Clause" LICENSE && grep -q "^## Install" README.md && grep -q "roman to-fits" README.md`
 - [ ] From a real program 1004 ID, `download → info → preview → to-fits` run in sequence and the FITS opens in DS9 with correct coordinates (covers FR-2, FR-11) | evidence: manual @aliothbl
