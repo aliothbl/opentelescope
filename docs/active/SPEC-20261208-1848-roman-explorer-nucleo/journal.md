@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 12:34
-**Where I am:** task 5.0 DONE (commit f493cc3, review cycle 1 APPROVED WITH OBSERVATIONS, fixes applied); criteria 5/10 (lint/CI, ids, io, convert, viz)
-**Next step:** gate for task 6.0 (archive.search: MastMissions, retry, 24 h cache, token); then 7.0, 8.0 (CLI), 9.0
-**Last decision:** viz: preview shows bad pixels in cyan + legend (PNG stays transparent); ImageNormalize clip=False (journal + techspec 2026-12-09)
+**Last updated:** 2026-12-09 12:39
+**Where I am:** task 6.0 DONE (commit a2ecdbd, review cycle 2 APPROVED WITH OBSERVATIONS, M-3/M-4/M-5 fixed); criteria 5/10 (archive criterion reopened + verify strengthened, closes at 7.0)
+**Next step:** gate for task 7.0 (archive.download: file cache, atomic download); then 8.0 (CLI), 9.0
+**Last decision:** archive: timeout via client built in conf.set_temp + session adapter + temporary socket default timeout; 5xx hook so HTTP 500 is retried; astroquery errors mapped (journal 2026-12-09 12:11/12:34)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -15,7 +15,7 @@
 | 1 | PRD (/sdd-create-prd) | done | 2026-12-08 19:18 |
 | 2 | Techspec (/sdd-create-techspec) | done | 2026-12-08 19:54 |
 | 3 | Tasks (/sdd-create-tasks) | done | 2026-12-08 19:59 |
-| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0–5.0 done) | 2026-12-09 11:28 |
+| 4 | Execution (/sdd-run-task, gated) = tasks 1.0–9.0 | in progress (1.0–6.0 done) | 2026-12-09 12:39 |
 | 5 | QA + feature review | pending | 2026-12-08 18:48 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -26,6 +26,7 @@
 - fact: old LOG entries stay in PT (append-only); intake/ stays verbatim PT (formats §10); SPEC id/slug unchanged (R.1)
 - inference: roman_wfi column names (program/filter/level) unknown → validate in the remote test (task 9.2)
 - question: real program 1004 ID for the manual test
+- carry to 8.0: task 06 L-4 (--verbose must not set astroquery logger to DEBUG: it logs the token cookie); CLI may require ≥1 search filter (unfiltered search = whole mission, limit 5000)
 - open (optional): task 03 N3 (RampModel romancal hint); task 02 review L5 (bool/non-str in DatasetId constructor), L6 (sign wording), L7 (visit_id 'got' wording); task 01 L4 (CI pins), L5 (CLI test → test_cli.py in 8.0)
 
 ### Key user answers
@@ -38,14 +39,14 @@
 - uv lock with asdf>=5.4,<6 (techspec) → unsatisfiable with rad 0.22
 
 ### Files touched
-- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py, convert.py, _meta.py, viz.py), tests/* (incl. test_ids.py, test_io.py, test_convert.py, test_viz.py, conftest fixtures)
+- pyproject.toml, uv.lock, .gitignore, LICENSE, README.md (stub), .github/workflows/ci.yml, docs/.spec-system.json, src/roman_explorer/* (incl. ids.py, io.py, convert.py, _meta.py, viz.py, archive.py), tests/* (incl. test_ids.py, test_io.py, test_convert.py, test_viz.py, test_archive.py, fakes.py, conftest fixtures)
 
 ### Where I stopped
-- after task 5.0 commit (f493cc3) + verify (viz criterion ticked); docs/phase2-specs still based on 862b88d (rebase before its PR)
+- after task 6.0 commit (a2ecdbd) + verify (archive criterion reopened by user decision 12:37); docs/phase2-specs still based on 862b88d (rebase before its PR)
 
 ### Sessions (max 5 lines + 1 aggregate)
 - 2026-12-08 19:22–20:23: techspec + tasks approved; task 1.0 implemented; switch to English
-- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles; phase-2 drafts + color draft; task 4.0 (convert.py) done in 3 cycles; task 5.0 (viz.py) done in 1 cycle + fixes
+- 2026-12-09 06:15–07:12: FR-17/FR-18 reopened; task 2.0 (ids.py) done in 2 review cycles; task 3.0 (io.py) done in 2 cycles; phase-2 drafts + color draft; task 4.0 (convert.py) done in 3 cycles; task 5.0 (viz.py) done in 1 cycle + fixes; task 6.0 (archive.search) done in 2 cycles
 
 ## LOG (append-only — NUNCA editar entradas antigas)
 <!-- tipos: ativação descoberta decisão tentativa blocker unblock refactor nota conclusão | entrada nova: specctl log -->
@@ -347,3 +348,26 @@ No Critical/High. M-3: column-list/resolver requests (astroquery requests.get) a
 - L-4 carried to task 8.0: --verbose must not set astroquery's logger to DEBUG (it logs request headers incl. the token cookie).
 - L-5 fixed (docstrings). L-6 informational (4xx on column list → MastUnavailable via astroquery's ConnectionError wrap).
 ⎿ commit 6e11740+dirty · 4 files changed, 45 insertions(+), 1 deletion(-)
+
+## 2026-12-09 12:36 — [note] verify: 1/4 criteria passed (commit `a2ecdbd`)
+
+- PASS: `archive.search`/`download` apply filters, file and search …
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 12:37 — [decision] archive criterion reopened and verify strengthened
+
+specctl verify ticked the archive criterion (FR-1..FR-5, search + download) after task 6.0 although download is task 7.0. User (2026-12-09 12:40): "Reopen + strengthen (Recommended)". Criterion unticked; verify now `uv run pytest tests/test_archive.py && grep -q "def test_.*download" tests/test_archive.py`.
+⎿ commit a2ecdbd+dirty · 4 files changed, 18 insertions(+), 11 deletions(-)
+
+## 2026-12-09 12:39 — [note] verify: 0/4 criteria passed (commit `a2ecdbd`)
+
+- FAIL: `archive.search`/`download` apply filters, file and search …
+- FAIL: CLI `search`, `download`, `info`, `preview`, `to-fits` work…
+- FAIL: Default suite runs without network; tests against the real …
+- FAIL: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…
+
+## 2026-12-09 12:39 — [note] correction: user answer time in the previous entry is 12:37, not 12:40
+
+⎿ commit a2ecdbd+dirty · 4 files changed, 30 insertions(+), 11 deletions(-)
