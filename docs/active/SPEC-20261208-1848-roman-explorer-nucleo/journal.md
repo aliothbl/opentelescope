@@ -2,10 +2,10 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 19:45
-**Where I am:** tasks 1.0–9.0 DONE. Task 9.0 commit 39f5366 (review cycle 2 APPROVED WITH OBSERVATIONS): README, remote tests (3 passed on program 1006, WCSERRMX 0.0057″), manual script, one science file per dataset, download --level, stack upgraded to rdm 1.2. Criteria 9/10 (verify ticked offline-suite + README); only the manual DS9 criterion remains (user). Mode AUTONOMOUS since 14:41
-**Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). (09 review cycle 2 Lows fixed in bd99135, journal 17:33)
-**Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
+**Last updated:** 2026-12-09 19:48
+**Where I am:** tasks 1.0–9.0 DONE. QA round 1 REJECTED (BUG-02 High reduced PNG holes, BUG-01 Low) → fixed in 771fe5e → QA round 2 APPROVED (19/19 FR on real program 1006 data). Criteria 9/10; only the manual DS9 criterion remains (user, after QA per user 17:34). Real files for DS9 in tmp/qa/files/ (3 L2 _cal + 1 L3 _coadd). Mode AUTONOMOUS since 14:41
+**Next step:** feature review (sdd-review-feature) of the branch; user runs the manual DS9 test (evidence/manual-test-script.md); closing is the user's call (/spec close)
+**Last decision:** save_png reduces with a valid-only block mean, transparent only when a block has no valid pixel (BUG-02, journal 19:45)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
 
@@ -542,3 +542,12 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 - Gotcha for viz feature: any reduction over a quality mask must be "valid-only mean"; test with real-like bad-pixel density, not only isolated pixels.
 - BUG-01 root cause: cli.search wrote -o without mkdir of the parent (preview/to-fits did). Fixed in 771fe5e with regression test.
 ⎿ commit 771fe5e+dirty · 1 file changed, 6 insertions(+), 6 deletions(-)
+
+## 2026-12-09 19:48 — [note] QA round 2: APPROVED (19/19 FR; BUG-01 and BUG-02 Verified on real program 1006 data; no new bugs)
+
+- Report qa-report-02.md; evidence evidence/qa/BUG-02-fixed-512*.png, FR-14-l3-fixed-512*.png.
+- BUG-02: same real L2 file, 512 px PNG 0.0027% transparent (was 22.8%), 1024 px 0.019% (was 7.2%), 2048 px 0.12%; L3 coadd 7.1% = exactly the area without coverage.
+- BUG-01: search -o into a missing folder now creates it.
+- Regression sweep at ce0878a: info/to-fits/preview --axes on WFI02 (WCSERRMX 0.0089"), cached search, download --from skips.
+- Remaining: manual DS9 criterion (@aliothbl); then feature review (sdd-review-feature). Closing the SPEC is the user's call.
+⎿ commit ce0878a+dirty · 2 files changed, 4 insertions(+), 4 deletions(-)
