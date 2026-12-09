@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-08 21:08
+**Last updated:** 2026-12-09 07:11
 **Where I am:** task 1.0 DONE (commit 1dc11c7, review cycle 2 APPROVED WITH OBSERVATIONS); session ended by the user
 **Next step:** ask user about the 2 premature criteria (FR-17, FR-18); then gate for task 2.0 (ids.py)
 **Last decision:** project language = English everywhere, docs/ included (user, 2026-12-08 20:18); asdf pinned 3.x (rad 0.22 requires asdf<4)
@@ -145,3 +145,30 @@ specctl verify (2026-12-08 21:08) marked [x]: lint/types/CI (FR-19, correct), of
 FR-17 and FR-18 passed only because their verify commands are weak: README.md is the task-1.0 stub and no @pytest.mark.remote test exists yet.
 Treat both as NOT done in substance: re-verify at task 9.0; ask the user whether to reopen them now or strengthen their verify commands.
 ⎿ commit 1dc11c7+dirty · 4 files changed, 30 insertions(+), 18 deletions(-)
+
+## 2026-12-09 06:23 — [decision] FR-17 and FR-18 criteria reopened; verify commands strengthened
+
+User decision (2026-12-09 06:18), answering "Reabrir + fortalecer (Recomendado)" and "Sim, task 2.0":
+- FR-17 unticked; verify now also requires `uv run pytest -m remote --collect-only -q` (exit 5 while no remote test exists).
+- FR-18 unticked; verify now requires README `## Install` section and a `roman to-fits` usage example.
+- Both checks confirmed failing today; expected to pass at task 9.0. Next: task 2.0 (ids.py).
+⎿ commit 3c7a10d+dirty · 1 file changed, 2 insertions(+), 2 deletions(-)
+
+## 2026-12-09 06:48 — [note] task 02 review cycle 1: started (ids.py + test_ids.py; 38 ids tests, full suite 58 passed, mypy/ruff clean)
+
+⎿ commit 3c7a10d+dirty · 2 files changed, 11 insertions(+), 3 deletions(-)
+
+## 2026-12-09 07:07 — [note] task 02 review cycle 1: APPROVED WITH OBSERVATIONS (M1 wrong component on bad separators; L1 unvalidated constructor; L2 no segment/observation rows; L3 log techspec deviations; L4 filename hint) — fixing M1, L1, L2, L4 before commit
+
+⎿ commit 3c7a10d+dirty · 2 files changed, 15 insertions(+), 3 deletions(-)
+
+## 2026-12-09 07:08 — [decision] ids.py deviations from techspec (task 02 review L3) and post-review fixes
+
+- Fixed-width slicing + per-component checks instead of per-component regex: the 19-digit visit ID has no separators, so width slicing is the only way to attribute a bad digit.
+- Techspec example "program: expected 5 digits, got 8" cannot happen: a wrong-length block is reported as component `visit_id` ("expected 19 digits (program 5 + ...)"), since we cannot tell which sub-field is short/long.
+- Post cycle-1 fixes: M1 components checked left to right (bad separator -> visit_id, "__" -> exposure, "nope" -> prefix; empty ID -> prefix, no `format` component); L1 `DatasetId.__post_init__` validates ranges/detector/filter; L2 segment/observation rows; L4 filename suffix (`_cal`, `.asdf`) hints "pass the dataset ID, not a file name". 51 ids tests, suite 71 passed.
+⎿ commit 3c7a10d+dirty · 2 files changed, 19 insertions(+), 3 deletions(-)
+
+## 2026-12-09 07:11 — [note] task 02 review cycle 2: APPROVED (cycle-1 findings fixed; optional L5 bool/non-str in constructor, L6 sign wording, L7 visit_id 'got' wording left open)
+
+⎿ commit 3c7a10d+dirty · 2 files changed, 26 insertions(+), 3 deletions(-)
