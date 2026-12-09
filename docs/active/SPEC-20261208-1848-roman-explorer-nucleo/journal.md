@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 17:33
+**Last updated:** 2026-12-09 19:22
 **Where I am:** tasks 1.0–9.0 DONE. Task 9.0 commit 39f5366 (review cycle 2 APPROVED WITH OBSERVATIONS): README, remote tests (3 passed on program 1006, WCSERRMX 0.0057″), manual script, one science file per dataset, download --level, stack upgraded to rdm 1.2. Criteria 9/10 (verify ticked offline-suite + README); only the manual DS9 criterion remains (user). Mode AUTONOMOUS since 14:41
 **Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). (09 review cycle 2 Lows fixed in bd99135, journal 17:33)
 **Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
@@ -524,3 +524,13 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 - L-5: remote tests build the MAST client inside archive._socket_timeout.
 - Offline 339 passed; mypy, ruff clean. Remote tests not re-run (only test-side timeout scoping changed).
 ⎿ commit dbe6545+dirty · 6 files changed, 34 insertions(+), 11 deletions(-)
+
+## 2026-12-09 19:22 — [note] QA round 1: REJECTED (18/19 FR passed; BUG-02 High FR-14 reduced PNG 7-23% transparent on real data; BUG-01 Low search -o missing folder)
+
+- No UI: CLI run against the real MAST (program 1006, public), commit 860d4b3. Evidence: evidence/qa/qa-run.md + PNGs; report qa-report.md; bugs.md.
+- Real data: 3 L2 _cal (~207 MB each) + 1 L3 skycell _coadd (466 MB) downloaded into tmp/qa/ (not committed). FITS: WCSERRMX 0.0057" (L2, TAN-SIP order 4), 0.0046" (L3, plain TAN); SCI/DQ identical to ASDF; headers complete.
+- Discovery: public L2 _cal files are NOT flux-calibrated (cal_step.flux INCOMPLETE; photom COMPLETE, conversion_megajanskys in meta.photometry) -> info/FITS report DN/s correctly. L3 coadds are MJy/sr.
+- Discovery: real L2 has ~0.8% DO_NOT_USE spread over the detector; save_png's "any bad pixel -> transparent block" rule makes 7% (1024 px) / 23% (512 px) of the PNG transparent -> BUG-02.
+- Suite also passes on Python 3.12 (uv run --isolated --python 3.12): 339 passed. CI not yet run on GitHub (branch not pushed).
+- Criterion FR-13/FR-14 left as is (its wording still holds); reopening is the user's call.
+⎿ commit 860d4b3+dirty · 1 file changed, 3 insertions(+)

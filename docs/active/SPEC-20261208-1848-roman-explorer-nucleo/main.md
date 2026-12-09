@@ -18,6 +18,9 @@
 **PRD:** prd.md (2026-12-08 19:18)
 **TechSpec:** techspec.md (2026-12-08 19:54)
 **Tasks:** tasks.md
+**QA:** qa-report.md (round 1, 2026-12-09 19:22: REJECTED)
+**Bugs:** bugs.md (BUG-01 Low, BUG-02 High; open)
+**Evidence:** evidence/qa/ (qa-run.md + PNGs), evidence/manual-test-script.md
 **Language:** English for code, product and docs (user decision 2026-12-08 20:18; translated 2026-12-08 20:23)
 
 ## Goal
