@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-09 17:29
-**Where I am:** task 9.0 uncommitted: README/ARCHITECTURE/tests/remote/manual script + remote-run fixes (archive one science file per dataset, download --level, real MAST columns) + Roman stack upgrade to rdm 1.2 (done; offline 338 passed; remote 3 passed on program 1006, WCSERRMX 0.0057″). Review cycle 1 CHANGES REQUESTED → all findings fixed; cycle 2 running. Criteria 7/10. Mode AUTONOMOUS since 14:41
-**Next step:** task 9.0 review cycle 2 → commit → tick 09_task/tasks → verify (offline-suite + README criteria); ask the user to run the manual DS9 test with program 1006 (evidence/manual-test-script.md); then QA + feature review
+**Last updated:** 2026-12-09 17:30
+**Where I am:** tasks 1.0–9.0 DONE. Task 9.0 commit 39f5366 (review cycle 2 APPROVED WITH OBSERVATIONS): README, remote tests (3 passed on program 1006, WCSERRMX 0.0057″), manual script, one science file per dataset, download --level, stack upgraded to rdm 1.2. Criteria 9/10 (verify ticked offline-suite + README); only the manual DS9 criterion remains (user). Mode AUTONOMOUS since 14:41
+**Next step:** user runs the manual DS9 test with program 1006 (evidence/manual-test-script.md) and ticks the manual criterion; then phase 5 (QA + feature review). Open Lows from 09 review cycle 2: L-1 asdf upper bound, L-2 DATE-OBS .isot, L-3 skycell unknown-filter message, L-5 remote client outside socket timeout
 **Last decision:** stack upgraded to roman_datamodels 1.2 inside this SPEC and manual test moved to program 1006 (user 17:08); techspec deviation block for task 9.0 (journal 17:25)
 **Current blocker:** none
 **On resume, read:** main.md + techspec.md + tasks.md of this SPEC + LOG
@@ -509,3 +509,8 @@ Also fixed from the remote run (task 9.2): _COLUMNS filter=optical_element, leve
 ## 2026-12-09 17:29 — [note] task 09 review cycle 2: APPROVED WITH OBSERVATIONS (all 12 cycle-1 findings fixed; Lows L-1 asdf upper bound, L-2 DATE-OBS via str, L-3 skycell unknown-filter message, L-4 09_task/tasks still say 1004, L-5 remote client built outside socket timeout)
 
 ⎿ commit 632a357+dirty · 17 files changed, 576 insertions(+), 159 deletions(-)
+
+## 2026-12-09 17:30 — [note] verify: 2/2 criteria passed (commit `39f5366`)
+
+- PASS: Default suite runs without network; tests against the real …
+- PASS: README and BSD-3-Clause LICENSE present (covers FR-18) (reo…

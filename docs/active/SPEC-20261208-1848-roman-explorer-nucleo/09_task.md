@@ -22,11 +22,11 @@ Finish the core for people arriving through the repository (README) and validate
 
 ## Subtasks
 
-- [ ] 9.1 `tests/remote/test_mast_live.py` (`@pytest.mark.remote`): `get_column_list()` written to `tests/data/roman_wfi_columns.json`; limited search `program=1006, level=L2`; download of 1 file → `open_image` → `to_fits`.
-- [ ] 9.2 Run `uv run pytest -m remote` (with the user's authorization, since it accesses the network); fix `archive._COLUMNS` if it diverges and record the discovery in the journal.
-- [ ] 9.3 README: what it is, installation, ~10-line example, command table, cache and `MAST_API_TOKEN`, astrometry accuracy, how to run the tests (default and `remote`), license.
-- [ ] 9.4 `evidence/manual-test-script.md`: exact commands for the main flow (PRD, "User Experience") with room for the ID used, the `WCSERRMX` and the DS9 check (compare the RA/Dec of a star with Gaia/Aladin).
-- [ ] 9.5 Update `docs/ARCHITECTURE.md` (region→feature map for `src/roman_explorer/`).
+- [x] 9.1 `tests/remote/test_mast_live.py` (`@pytest.mark.remote`): `get_column_list()` written to `tests/data/roman_wfi_columns.json`; limited search `program=1006, level=L2`; download of 1 file → `open_image` → `to_fits`. (2026-12-09 17:31, commit `39f5366`)
+- [x] 9.2 Run `uv run pytest -m remote` (with the user's authorization, since it accesses the network); fix `archive._COLUMNS` if it diverges and record the discovery in the journal. (2026-12-09 17:31, commit `39f5366`)
+- [x] 9.3 README: what it is, installation, ~10-line example, command table, cache and `MAST_API_TOKEN`, astrometry accuracy, how to run the tests (default and `remote`), license. (2026-12-09 17:31, commit `39f5366`)
+- [x] 9.4 `evidence/manual-test-script.md`: exact commands for the main flow (PRD, "User Experience") with room for the ID used, the `WCSERRMX` and the DS9 check (compare the RA/Dec of a star with Gaia/Aladin). (2026-12-09 17:31, commit `39f5366`)
+- [x] 9.5 Update `docs/ARCHITECTURE.md` (region→feature map for `src/roman_explorer/`). (2026-12-09 17:31, commit `39f5366`)
 
 ## Implementation Details
 
@@ -41,9 +41,9 @@ See techspec.md: "Integration Tests", "E2E Tests" and "Known Risks" (unknown col
 
 ## Task Tests
 
-- [ ] Unit tests: not applicable (documentation)
-- [ ] Integration tests (`tests/remote/test_mast_live.py`)
-- [ ] E2E (manual script run by the user)
+- [x] Unit tests: not applicable (documentation) (2026-12-09 17:31, commit `39f5366`)
+- [x] Integration tests (`tests/remote/test_mast_live.py`) (2026-12-09 17:31, commit `39f5366`)
+- [ ] E2E (manual script run by the user) — pending @aliothbl (manual criterion in main.md)
 
 <critical>ALWAYS CREATE AND RUN THE TASK TESTS BEFORE CONSIDERING IT DONE</critical>
 
