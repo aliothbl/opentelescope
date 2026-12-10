@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 20:27
+**Last updated:** 2026-12-10 20:29
 **Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
 **Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
 **Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
@@ -149,3 +149,8 @@ Exposure: ephemeral GitHub-hosted runners; that job has `contents: read` and no 
 
 Fix (local, not pushed): download only roman-explorer from TestPyPI (`pip download --no-deps --only-binary=:all:`, so no code runs), `cmp` it with the build artifact, then `pipx install <wheel> --index-url https://pypi.org/simple/` (dependencies from PyPI only). 0.1.0rc1 cannot be uploaded to TestPyPI again (file names are permanent): the next attempt needs 0.1.0rc2 and a new tag — ask the user.
 ⎿ commit 60b7839+dirty · 1 file changed, 23 insertions(+), 6 deletions(-)
+
+## 2026-12-10 20:29 — [decision] Retry as 0.1.0rc2 with the fixed install step
+
+User 2026-12-10 20:28: "pode" — to the proposal: bump to 0.1.0rc2 (0.1.0rc1 is burned on TestPyPI), push the branch with the workflow fix (b0705ff), and once CI is green push tag v0.1.0rc2 (TestPyPI → install on 3 OS → PyPI). `__version__` and the CHANGELOG release-candidate line now say 0.1.0rc2; suite 460 passed, 1 skipped. Also suggested to the user: change the TestPyPI pending publisher's environment from "(Any)" to `testpypi` (not blocking).
+⎿ commit b0705ff+dirty · 2 files changed, 2 insertions(+), 2 deletions(-)

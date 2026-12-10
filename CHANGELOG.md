@@ -7,7 +7,7 @@ API, always listed under **Breaking**).
 
 ## [0.1.0] — unreleased
 
-First release on PyPI. A release candidate, 0.1.0rc1, is published first to check the
+First release on PyPI. A release candidate, 0.1.0rc2, is published first to check the
 release pipeline (`pip install --pre roman-explorer` installs it).
 
 ### Added
