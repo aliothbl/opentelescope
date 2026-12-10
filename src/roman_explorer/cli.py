@@ -258,7 +258,7 @@ def search(
         # Like preview and to-fits, create the output folder (BUG-01).
         output.parent.mkdir(parents=True, exist_ok=True)
         table.write(output, format="ascii.ecsv", overwrite=True)
-        typer.echo(f"wrote {len(table)} rows to {output}", err=True)
+        typer.echo(f"wrote {archive._count(len(table), 'row')} to {output}", err=True)
     if len(table) == 0:
         typer.echo("no observations found", err=True)
         return
@@ -267,7 +267,7 @@ def search(
     shown = [name for name in names if name in table.colnames] or table.colnames
     for line in table[shown].pformat(max_lines=-1, max_width=-1):
         typer.echo(line)
-    typer.echo(f"{len(table)} observation(s)", err=True)
+    typer.echo(archive._count(len(table), "observation"), err=True)
 
 
 @app.command()

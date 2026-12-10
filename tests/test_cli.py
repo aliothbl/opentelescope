@@ -75,7 +75,7 @@ class TestSearch:
         result = runner.invoke(app, ["search", "--program", "1004", "--filter", "f158"])
         _ok(result)
         assert DATASET.split("_")[0][:10] in result.stdout
-        assert "2 observation(s)" in result.stderr
+        assert "2 observations" in result.stderr
         (query,) = FakeMast.queries
         assert query[archive._COLUMNS["filter"]] == "F158"
 
@@ -179,6 +179,15 @@ class TestFiles:
         out = tmp_path / "new" / "axes.png"
         _ok(runner.invoke(app, ["preview", str(l2_path), "-o", str(out), "--axes"]))
         assert out.stat().st_size > 0
+
+    def test_search_plural_one_row(self, runner: CliRunner, tmp_path: Path) -> None:
+        FakeMast.reset([default_table(1)])
+        out = tmp_path / "found.ecsv"
+        result = runner.invoke(app, ["search", "--program", "1", "--limit", "1", "-o", str(out)])
+        _ok(result)
+        assert "warning: the search returned 1 row, the limit" in result.stderr
+        assert f"wrote 1 row to {out}" in result.stderr
+        assert result.stderr.rstrip().endswith("1 observation")
 
     def test_search_at_the_limit_warns(self, runner: CliRunner) -> None:
         # The fake MAST answers 2 rows.

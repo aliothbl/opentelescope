@@ -334,8 +334,8 @@ def _caom_value(column: str, value: Any) -> Any:
 def _warn_if_truncated(table: Table, limit: int) -> None:
     if len(table) >= limit:
         warnings.warn(
-            f"the search returned {len(table)} rows, the limit: MAST may have more matching "
-            "observations; raise the limit or narrow the search",
+            f"the search returned {archive._count(len(table), 'row')}, the limit: MAST may "
+            "have more matching observations; raise the limit or narrow the search",
             TruncatedSearchWarning,
             stacklevel=4,
         )

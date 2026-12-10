@@ -91,7 +91,7 @@ def preview(
         NoValidPixelsWarning: every pixel is bad; the axes are in pixels.
     """
     colormap = _colormap(cmap)
-    colormap.set_bad(_color(bad_color))
+    colormap = colormap.with_extremes(bad=_color(bad_color))
     bad = _bad_mask(image, bad_bits)
     data = np.ma.MaskedArray(np.asarray(image.data, dtype=np.float32), mask=bad)
     norm = _normalize(data.compressed(), stretch, percentiles)
@@ -268,5 +268,5 @@ def _colormap(name: str) -> Colormap:
         raise ValueError(
             f"unknown colormap {name!r}; use a matplotlib name such as gray, viridis, magma"
         ) from None
-    cmap.set_bad(alpha=0.0)
-    return cmap
+    # transparent bad pixels (the default bad color is transparent black)
+    return cmap.with_extremes(bad=(0.0, 0.0, 0.0, 0.0))
