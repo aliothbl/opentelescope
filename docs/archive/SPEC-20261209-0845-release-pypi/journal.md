@@ -178,3 +178,8 @@ User 2026-12-10 21:13 picked "0.1.0.dev0 (Recomendado)" for the version after th
 
 All five criteria delivered. (1) 0.1.0rc2 published on PyPI by release.yml with Trusted Publishing (run 48653072538; checked with uvx from pypi.org). (2) pipx install test green on ubuntu/macos/windows in CI and in the release install check. (3) public API frozen and documented (API.md, SemVer, CHANGELOG, snapshot test). (4) `since` filter, inclusive UTC, every mission, in cache keys. (5) product size on request (`with_size` / `--with-size`). Version back to 0.1.0.dev0. User 21:15 approved gotchas: TestPyPI dependency confusion, pip index cache (cli.md). Not recorded (user did not pick them): pending-publisher edits, burned versions.
 ⎿ commit 0f34e27+dirty · 2 files changed, 8 insertions(+), 6 deletions(-)
+
+## 2026-12-10 21:15 — [note] verify: 2/2 criteria passed (commit `a414990`)
+
+- PASS: Tag `v*` publishes sdist and wheel to PyPI through Trusted …
+- PASS: `pipx install roman-explorer` on a clean environment instal…

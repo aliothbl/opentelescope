@@ -1,13 +1,13 @@
 # SPEC-20261209-0845: Release to PyPI with a stable public API and date-filtered search
 
-**Status:** active
+**Status:** done
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-09 08:45
 **Activated:** 2026-12-10 17:35
-**Completed:** —
+**Completed:** 2026-12-10 21:15
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `a414990`
 **Keywords:** pypi, release, trusted-publishing, semver, public-api, search-since, phase-2
 **Features:** archive, cli
 **Branch:** feat/release-pypi
@@ -62,8 +62,8 @@ Release workflow triggered by `v*` tags: build sdist + wheel with `uv build`, pu
 
 ## Acceptance criteria
 
-- [ ] Tag `v*` publishes sdist and wheel to PyPI through Trusted Publishing, after a successful TestPyPI run | verify: `test -f .github/workflows/release.yml && grep -q "id-token: write" .github/workflows/release.yml`
-- [ ] `pipx install roman-explorer` on a clean environment installs the command and `--help` exits 0 on Linux, macOS and Windows (CI matrix) | verify: `uv run pytest tests/test_install.py`
+- [x] Tag `v*` publishes sdist and wheel to PyPI through Trusted Publishing, after a successful TestPyPI run (2026-12-10 21:15, commit `a414990`, verify: exit 0) | verify: `test -f .github/workflows/release.yml && grep -q "id-token: write" .github/workflows/release.yml`
+- [x] `pipx install roman-explorer` on a clean environment installs the command and `--help` exits 0 on Linux, macOS and Windows (CI matrix) (2026-12-10 21:15, commit `a414990`, verify: exit 0) | verify: `uv run pytest tests/test_install.py`
 - [x] The public API (search, download, open, preview, to-fits) is listed in `__all__` and documented, with a SemVer policy and a changelog (2026-12-10 18:07, commit `0277185`, verify: exit 0) | verify: `uv run pytest tests/test_public_api.py`
 - [x] `archive.search(since=...)` returns only observations after the date, on the simulated MAST and the 24 h cache keys include `since`; the same through `providers.search` for JWST and Hubble and `roman search --since` (2026-12-10 18:02, commit `b6931a5`, verify: exit 0) | verify: `uv run pytest tests/test_archive.py tests/test_providers.py tests/test_cli.py -k since`
 - [x] With `with_size=True` / `--with-size`, the search result carries the science file size in bytes for Roman, JWST and Hubble; without it, no product-list request is made (2026-12-10 18:02, commit `b6931a5`, verify: exit 0) | verify: `uv run pytest tests/test_archive.py tests/test_providers.py tests/test_cli.py -k size`
