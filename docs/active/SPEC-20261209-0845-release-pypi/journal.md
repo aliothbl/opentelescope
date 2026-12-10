@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:25
-**Where I am:** criteria 3–5 verified; criterion 2 green in CI (run 48626114558, three OS) — marked by the next `verify`; criterion 1: version 0.1.0rc1 committed, release.yml accepts pre-releases; waiting for the owner's one-time setup, then the tag `v0.1.0rc1`
-**Next step:** owner: trusted publishers on pypi.org and test.pypi.org (aliothbl/opentelescope, release.yml, environments pypi/testpypi) + GitHub environments testpypi and pypi → push tag v0.1.0rc1 (asked to the user; publishing is irreversible) → watch the release run → `specctl verify` (criteria 1, 2) → after rc: set the next dev version → `/spec close`
-**Last decision:** user 18:23 — prove criterion 1 with a 0.1.0rc1 release from the branch (LOG 18:23)
-**Current blocker:** owner setup on PyPI/TestPyPI/GitHub (only the user can do it)
-**On resume, read:** this SPEC's main.md + LOG 18:13, 18:18, 18:23 + .github/workflows/release.yml header + README "Releasing".
+**Last updated:** 2026-12-10 18:32
+**Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
+**Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
+**Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
+**Current blocker:** owner setup on PyPI/TestPyPI (user, "Chegando em casa os crio", 18:29)
+**On resume, read:** this SPEC's main.md + LOG 18:23 and the latest decision + .github/workflows/release.yml header. Do NOT run `close` before the rc1 run is green.
 
 ### Phases
 | # | Description | Status | Updated |
@@ -128,3 +128,8 @@ Open for the user: the criterion's verify only checks the file; the real proof (
 
 User 2026-12-10 18:23: "1" — option 1 of the 18:22 question: prove criterion 1 before close with a release candidate published from the branch: `__version__ = "0.1.0rc1"`, tag `v0.1.0rc1` → TestPyPI → install check on three OS → PyPI (a pre-release, not installed by default). Needs the owner's one-time setup (trusted publishers on PyPI/TestPyPI, GitHub environments testpypi/pypi). The workflow accepts, for a pre-release (aN/bN/rcN), the base version's changelog section still marked unreleased. Criterion 2 is marked by verify in the same run (CI 48626114558 green on three OS).
 ⎿ commit 560be4c
+
+## 2026-12-10 18:32 — [decision] Feature docs, decisions and gotchas approved; close waits for the rc1 release
+
+User 2026-12-10 18:30: "Pode ser" — approves all decision and gotcha candidates of 18:29 (DECs since-inclusive-utc, size-on-request, lazy-frozen-public-api in archive.md; install-test-two-modes, release-candidate-from-branch in cli.md; gotchas a–e). Written to docs/features/archive.md and cli.md with the Completed lines (R.7). `close --dry` → ready: YES, but close is NOT run yet: it would mark criterion 1 by the file check, and the user chose (18:23) to prove it with the 0.1.0rc1 publication. Remaining: owner creates the PyPI/TestPyPI pending publishers (user 18:29: "Chegando em casa os crio"); GitHub environments testpypi/pypi created by me via gh at 18:28 (deployment policy: tags v* only); then tag v0.1.0rc1 (user confirmation), watch release run, verify, close.
+⎿ commit 86cd1ca+dirty · 2 files changed, 21 insertions(+)
