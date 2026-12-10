@@ -18,6 +18,8 @@
 
 ## Goal
 
+Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command still `roman-explorer`/`roman` until a rename SPEC).
+
 Gaia is the most used star catalog (positions, distances, motions) and Euclid is the natural wide-field companion of Roman. Both are in ESA archives with TAP/ADQL interfaces, so they need a new provider, but users should keep the same commands.
 
 ## Scope

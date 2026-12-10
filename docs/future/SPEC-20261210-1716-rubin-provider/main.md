@@ -18,6 +18,8 @@
 
 ## Goal
 
+Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command still `roman-explorer`/`roman` until a rename SPEC).
+
 Rubin/LSST will be the largest optical survey, but most of its data has a proprietary period for people with data rights. This SPEC keeps the slot in the provider registry and defines what to build when public access exists.
 
 ## Scope

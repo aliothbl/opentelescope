@@ -18,6 +18,8 @@
 
 ## Goal
 
+Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command still `roman-explorer`/`roman` until a rename SPEC).
+
 People who struggle with Python mostly use a handful of public archives. Roman, JWST and Hubble all live in MAST and differ only in column names, product suffixes and file format (ASDF for Roman, FITS for JWST/HST). A provider layer (one provider per archive, one mission description per telescope) lets the user keep the same few commands and just pick `--mission`, and lets later SPECs add TESS, ESA (Gaia, Euclid), SDSS and Rubin without touching the user-facing interface. The local tool is the base the phase-2 community/AWS work reuses.
 
 ## Scope

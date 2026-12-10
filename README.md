@@ -1,15 +1,19 @@
-# roman-explorer
+# OpenTelescope
 
 > **Work in progress.** This project is under active development: the Roman core works
 > today, the other telescopes are being added in phases (see [Roadmap](#roadmap)), and
 > names, commands and options may still change before the first release on PyPI.
 
-Space-telescope images without having to learn Python. `roman-explorer` gives you a few
+Space-telescope images without having to learn Python. OpenTelescope gives you a few
 simple commands (and a small Python API) to **search** public archives, **download** the
 right file, **open** it, make a **preview** PNG and **convert** it to FITS, all running
 locally on your computer. It started with the Nancy Grace Roman Space Telescope and is
 growing to the other telescopes people use the most: the same commands, you only pick
 the mission.
+
+> **Naming.** OpenTelescope is the project's new name; the future site will live at
+> **opentelescope.click**. Until the rename lands in the code, the Python package is still
+> `roman-explorer` (`import roman_explorer`) and the command is still `roman`.
 
 ## What works today
 
@@ -45,7 +49,7 @@ the status below is updated as they land.
 | | • **SDSS** images and spectra (great for teaching) | 📋 planned |
 | | • **Rubin/LSST**, once its data is publicly reachable | 📋 later |
 | **2 — Community** | PyPI release, a beginner-friendly CLI, notebook tutorials (EN/PT/ES), an automatic gallery and a static viewer, all free on GitHub | 📋 planned |
-| **2+ — AWS (optional)** | A hosted on-demand service, only if adoption justifies it (paid by the maintainer; contributions welcome) | 📋 last |
+| **2+ — AWS (optional)** | A hosted on-demand service at opentelescope.click, only if adoption justifies it (paid by the maintainer; contributions welcome) | 📋 last |
 
 ### How the providers work
 
