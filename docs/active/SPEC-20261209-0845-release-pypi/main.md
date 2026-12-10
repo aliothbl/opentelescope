@@ -1,16 +1,16 @@
 # SPEC-20261209-0845: Release to PyPI with a stable public API and date-filtered search
 
-**Status:** draft
+**Status:** active
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-09 08:45
-**Activated:** —
+**Activated:** 2026-12-10 17:35
 **Completed:** —
 **Paused at:** —
 **Final commit:** —
 **Keywords:** pypi, release, trusted-publishing, semver, public-api, search-since, phase-2
 **Features:** archive, cli
-**Branch:** —
+**Branch:** feat/release-pypi
 **Program:** roman-community
 **Workspace:** —
 **Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), section "Pré-requisitos da fase 1"; user chose a separate release SPEC so the core SPEC stays unchanged
