@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 20:29
+**Last updated:** 2026-12-10 20:59
 **Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
 **Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
 **Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
@@ -154,3 +154,10 @@ Fix (local, not pushed): download only roman-explorer from TestPyPI (`pip downlo
 
 User 2026-12-10 20:28: "pode" — to the proposal: bump to 0.1.0rc2 (0.1.0rc1 is burned on TestPyPI), push the branch with the workflow fix (b0705ff), and once CI is green push tag v0.1.0rc2 (TestPyPI → install on 3 OS → PyPI). `__version__` and the CHANGELOG release-candidate line now say 0.1.0rc2; suite 460 passed, 1 skipped. Also suggested to the user: change the TestPyPI pending publisher's environment from "(Any)" to `testpypi` (not blocking).
 ⎿ commit b0705ff+dirty · 2 files changed, 2 insertions(+), 2 deletions(-)
+
+## 2026-12-10 20:59 — [blocker] rc2: TestPyPI and install on 3 OS green; PyPI publish invalid-publisher
+
+Release run 48653072538 (tag v0.1.0rc2, fb799ab, pushed 20:36 after CI green): build and TestPyPI publish green; the fixed install step passed on Windows at once. Ubuntu failed: its 10 retries all saw the stale TestPyPI index (only 0.1.0rc1), likely pip's HTTP cache re-serving the first answer: fixed for later tags with `--no-cache-dir` (9389fac, local). macOS was cancelled after ~15 min queued with no runner. `gh run rerun --failed` at 20:52: install green on ubuntu, macos and windows (the dependency-confusion fix works: our wheel only from TestPyPI, `cmp` against the build artifact, dependencies from PyPI).
+
+"Publish to PyPI" then failed: `invalid-publisher` ("valid token, but no corresponding publisher"), sub `repo:aliothbl@.../opentelescope@1488940165:environment:pypi`. Nothing was uploaded to PyPI: 0.1.0rc2 is still free there. The pypi.org pending publisher is missing or its fields differ. Next: the user creates/fixes it on pypi.org (project roman-explorer, owner aliothbl, repository opentelescope, workflow release.yml, environment pypi); then `gh run rerun 48653072538 --failed` (only the PyPI job runs again).
+⎿ commit 9389fac
