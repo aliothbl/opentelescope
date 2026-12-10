@@ -2,21 +2,21 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 17:50
-**Where I am:** probing MAST date columns for `since` (LOG 17:48: Roman → `exposure_start_time`); no src/ or tests/ change yet
-**Next step:** probe the JWST date column and MAST range syntax (tmp/probe_dates.py, small queries), then implement criteria 3 → 4 → 5 → 2 → 1 (release workflow last; it needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
-**Last decision:** package stays `roman-explorer`, command `roman` (LOG 17:34)
-**Current blocker:** none (side question to the user at 17:48, outside this SPEC: drop the uploaded site patch and carry its two missing milestone-B items into aws-on-demand on a separate docs branch?)
-**On resume, read:** this SPEC's main.md + LOG 17:34 and 17:48 + docs/features/archive.md (providers, CAOM fallback)
+**Last updated:** 2026-12-10 18:03
+**Where I am:** criteria 4 (`since`) and 5 (`with_size`) done and verified (commit b6931a5); criteria 1–3 pending
+**Next step:** criterion 3 — public API `__all__` in `roman_explorer/__init__.py` (search, download, open, preview, to-fits), docs page, SemVer policy, CHANGELOG, `tests/test_public_api.py`; then 2 (install matrix), then 1 (release workflow: needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
+**Last decision:** `since` inclusive (>=) in UTC; date column per mission; `obs_date` on every result; `size_bytes` on request (LOG 18:02 — semantics to confirm with the user)
+**Current blocker:** none
+**On resume, read:** this SPEC's main.md + LOG 17:34, 18:02 + docs/features/archive.md (providers, CAOM fallback). Keep MAST probes small (program filter, limit ≤ 3, socket timeout): an unfiltered count query hung > 300 s.
 
 ### Phases
 | # | Description | Status | Updated |
 |---|---|---|---|
-| 1 | Public API `__all__` + docs + SemVer + changelog | pending | 2026-12-10 17:36 |
-| 2 | `since` filter (+ cache key) | pending | 2026-12-10 17:36 |
-| 3 | Product size in results | pending | 2026-12-10 17:36 |
-| 4 | Install test matrix (Linux/macOS/Windows) | pending | 2026-12-10 17:36 |
-| 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | pending | 2026-12-10 17:36 |
+| 1 | Public API `__all__` + docs + SemVer + changelog | pending | 2026-12-10 18:02 |
+| 2 | `since` filter (+ cache key) | done (b6931a5) | 2026-12-10 18:02 |
+| 3 | Product size in results | done (b6931a5) | 2026-12-10 18:02 |
+| 4 | Install test matrix (Linux/macOS/Windows) | pending | 2026-12-10 18:02 |
+| 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | pending | 2026-12-10 18:02 |
 
 ### Confirmed facts / Likely inferences / Open questions
 <!-- anti-hallucination by structure: separate what is KNOWN (verified in code/tests) from what is a GUESS (inferred) from what is OPEN. Never treat an inference as a fact. -->
@@ -70,3 +70,23 @@ session-close keeps firing with no code change under this SPEC: its check counts
 
 Gotcha found meanwhile: this SPEC's git-ignored `tmp/` stays on disk when switching to main, so `specctl index` there treats release-pypi as active (PROGRAMS.md drops it from "ready") and lint reports "main.md missing". While working on another branch (docs/aws-on-demand-site-details, commit d768791) the folder was parked in the scratchpad and restored afterwards. Candidate for docs/features/<area>.md at close (spec-system gotcha).
 ⎿ commit cd22b52
+
+## 2026-12-10 18:02 — [note] verify: 2/5 criteria passed (commit `b6931a5`)
+
+- FAIL: Tag `v*` publishes sdist and wheel to PyPI through Trusted …
+- FAIL: `pipx install roman-explorer` on a clean environment instal…
+- FAIL: The public API (search, download, open, preview, to-fits) i…
+- PASS: `archive.search(since=...)` returns only observations after…
+- PASS: With `with_size=True` / `--with-size`, the search result ca…
+
+## 2026-12-10 18:02 — [decision] since inclusive in UTC, date column per mission, size_bytes on request
+
+Criteria 4 and 5 done (commit b6931a5, verify PASS 18:02). Choices made while implementing, for the user's review:
+- `since` is inclusive (on or after, `>=`) and in UTC: a date means 00:00:00 UTC; a naive datetime is UTC; an aware one is converted. Accepted forms: date, datetime, ISO string (`2026-11-01`, `...T12:00:00Z`, offsets). The contract text says "after the date"; inclusive is the usual meaning of "since" (git, journalctl) and lets the gallery cron pass the date of its last run without losing that day.
+- Date column per mission, from MAST's default result columns (live 17:58): Roman `exposure_start_time` (filled for L2 and L3), JWST `date_obs` (`date_beg` has the same value but is not in the default columns), Hubble `sci_start_time`; CAOM fallback: `t_min` range `[MJD(since), 100000]`. MAST filters server-side; rows are checked again client-side (rows without a date dropped). If MAST ever omits the date column, the server filter is trusted (no error). A mission without a date column refuses `since` with ValueError.
+- Every result gains `obs_date` (ISO UTC to the second) when MAST gives the date column — the data model's "observation date column (normalized name)".
+- `with_size` adds `size_bytes` (int, masked when MAST lists no science file, with a warning); one product-list request per distinct dataset, reusing one client; MAST down or refusing still fails the search.
+- `since`/`with_size` enter the cache key only when used: cache keys of plain searches are unchanged.
+- CLI: `roman search --since DATE --with-size`; the printed table shows `obs_date`/`size_bytes` only when asked. `--since` alone does not count as a search criterion (a whole-archive date query hung > 300 s in the probe).
+Live check 18:00 (real MAST, --refresh): Roman program 1006 L2 since 2026-11-09T12:00 → 3 rows from 12:01:47, ~207 MB each; JWST 2731 L3 since 2022-06-05 → only the MIRI mosaic (2022-06-11), 130.8 MB; Hubble M51 WFC3 F160W since 2015 → 3 rows 2021–2026, ~16.6 MB, no CatalogFallbackWarning (the HST mission index answered again). Suite 437 passed (was 398), ruff/mypy clean.
+⎿ commit b6931a5+dirty · 2 files changed, 11 insertions(+), 3 deletions(-)
