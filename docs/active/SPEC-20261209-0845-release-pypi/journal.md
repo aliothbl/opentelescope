@@ -2,11 +2,11 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:32
+**Last updated:** 2026-12-10 18:34
 **Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
 **Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
 **Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
-**Current blocker:** owner setup on PyPI/TestPyPI (user, "Chegando em casa os crio", 18:29)
+**Current blocker:** release run 48629417696 failed at TestPyPI with `invalid-publisher` (nothing uploaded): the user must fix the pending publisher on test.pypi.org (repository `opentelescope`, workflow `release.yml`, environment `testpypi`) and check pypi.org (environment `pypi`); then `gh run rerun 48629417696 --failed`
 **On resume, read:** this SPEC's main.md + LOG 18:23 and the latest decision + .github/workflows/release.yml header. Do NOT run `close` before the rc1 run is green.
 
 ### Phases
@@ -133,3 +133,8 @@ User 2026-12-10 18:23: "1" — option 1 of the 18:22 question: prove criterion 1
 
 User 2026-12-10 18:30: "Pode ser" — approves all decision and gotcha candidates of 18:29 (DECs since-inclusive-utc, size-on-request, lazy-frozen-public-api in archive.md; install-test-two-modes, release-candidate-from-branch in cli.md; gotchas a–e). Written to docs/features/archive.md and cli.md with the Completed lines (R.7). `close --dry` → ready: YES, but close is NOT run yet: it would mark criterion 1 by the file check, and the user chose (18:23) to prove it with the 0.1.0rc1 publication. Remaining: owner creates the PyPI/TestPyPI pending publishers (user 18:29: "Chegando em casa os crio"); GitHub environments testpypi/pypi created by me via gh at 18:28 (deployment policy: tags v* only); then tag v0.1.0rc1 (user confirmation), watch release run, verify, close.
 ⎿ commit 86cd1ca+dirty · 2 files changed, 21 insertions(+)
+
+## 2026-12-10 18:34 — [blocker] rc1 release: TestPyPI invalid-publisher, nothing uploaded
+
+Tag v0.1.0rc1 (2289be6) pushed at 18:32 with the user's go ("publishers criados, pode mandar a tag"). Release run 48629417696: build success; "Publish to TestPyPI" failed with `invalid-publisher` (valid OIDC token, no matching publisher); install and PyPI jobs skipped. Nothing was uploaded anywhere: 0.1.0rc1 is still unused on TestPyPI and PyPI. Claims sent: repository aliothbl/opentelescope (owner id 14023930), workflow_ref .github/workflows/release.yml@refs/tags/v0.1.0rc1, environment testpypi — they match release.yml, so the TestPyPI pending publisher fields differ (likely repository `roman-explorer` instead of `opentelescope`, environment name, or workflow given as a path). Next: user fixes the publisher(s); then `gh run rerun 48629417696 --failed` (same tag, no new commit needed).
+⎿ commit 2289be6
