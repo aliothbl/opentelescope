@@ -42,3 +42,32 @@ jobs:
 
       - name: Tests (offline suite)
         run: uv run pytest
+
+  install:
+    # SPEC-20261209-0845-release-pypi criterion 2: the package installs with pipx on a clean
+    # machine and the command runs, on every OS (tests/test_install.py, pipx mode).
+    name: pipx install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      UV_PYTHON: "3.11" # the oldest supported Python
+      ROMAN_EXPLORER_INSTALL_TEST: pipx
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (uv.lock versions)
+        run: uv sync --locked
+
+      - name: pipx version (preinstalled on GitHub runners)
+        run: pipx --version
+
+      - name: Build the wheel, pipx install it, run roman
+        run: uv run pytest tests/test_install.py -v -rs
