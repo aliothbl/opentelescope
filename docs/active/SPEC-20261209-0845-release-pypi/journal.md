@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 17:48
+**Last updated:** 2026-12-10 17:50
 **Where I am:** probing MAST date columns for `since` (LOG 17:48: Roman → `exposure_start_time`); no src/ or tests/ change yet
 **Next step:** probe the JWST date column and MAST range syntax (tmp/probe_dates.py, small queries), then implement criteria 3 → 4 → 5 → 2 → 1 (release workflow last; it needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
 **Last decision:** package stays `roman-explorer`, command `roman` (LOG 17:34)
@@ -63,3 +63,10 @@ The code changed in this session belongs to SPEC-20261210-1711 (mission provider
 
 Live probe (tmp/probe_dates.py, roman_wfi program 1006, select_cols="*") at 17:45: `exposure_start_time` is filled for L2 (e.g. 2026-11-09T11:58:00.517) and L3 (same value); `visit_start_time` is L2 only, `time_mean` L3 only, `filedate` is the processing date (2026-12-05/06). Decision pending implementation: Roman `since` filters on `exposure_start_time`. Still to check: JWST date column (candidates date_obs, date_beg, expstart) and the range syntax MAST accepts in a condition (">2026-06-01" vs "start..end"); HST CAOM fallback uses t_min (MJD). A first probe with count_only and no position hung past 300 s: keep probes small (program filter, limit 3, socket timeout 40 s). No src/ or tests/ change yet.
 ⎿ commit 5f36750
+
+## 2026-12-10 17:50 — [note] session-close: root leftovers, not code; tmp/ survives branch switches
+
+session-close keeps firing with no code change under this SPEC: its check counts any non-docs path in `git status`, and the only ones are the untracked root leftovers `found.ecsv` and `m51.png` from the user's CLI tests (deletion asked to the user at 17:49, not yet answered). Not applicable to this SPEC's code; no src/ or tests/ change yet.
+
+Gotcha found meanwhile: this SPEC's git-ignored `tmp/` stays on disk when switching to main, so `specctl index` there treats release-pypi as active (PROGRAMS.md drops it from "ready") and lint reports "main.md missing". While working on another branch (docs/aws-on-demand-site-details, commit d768791) the folder was parked in the scratchpad and restored afterwards. Candidate for docs/features/<area>.md at close (spec-system gotcha).
+⎿ commit cd22b52
