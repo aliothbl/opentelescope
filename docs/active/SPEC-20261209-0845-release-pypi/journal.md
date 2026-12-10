@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 20:59
+**Last updated:** 2026-12-10 21:13
 **Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
 **Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
 **Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
@@ -161,3 +161,10 @@ Release run 48653072538 (tag v0.1.0rc2, fb799ab, pushed 20:36 after CI green): b
 
 "Publish to PyPI" then failed: `invalid-publisher` ("valid token, but no corresponding publisher"), sub `repo:aliothbl@.../opentelescope@1488940165:environment:pypi`. Nothing was uploaded to PyPI: 0.1.0rc2 is still free there. The pypi.org pending publisher is missing or its fields differ. Next: the user creates/fixes it on pypi.org (project roman-explorer, owner aliothbl, repository opentelescope, workflow release.yml, environment pypi); then `gh run rerun 48653072538 --failed` (only the PyPI job runs again).
 ⎿ commit 9389fac
+
+## 2026-12-10 21:13 — [unblock] 0.1.0rc2 published on PyPI (release run 48653072538 green)
+
+The PyPI pending publisher had the workflow typed as `elease.yml` (user pasted the page at 21:10); recreated by the user as release.yml. `gh run rerun 48653072538 --failed` at 21:11: "Publish to PyPI" green, so the whole run is green: build → TestPyPI → install from TestPyPI on ubuntu/macos/windows → PyPI.
+
+Checked from here: https://pypi.org/pypi/roman-explorer/json lists 0.1.0rc2 with roman_explorer-0.1.0rc2-py3-none-any.whl and roman_explorer-0.1.0rc2.tar.gz; `uvx --refresh --from roman-explorer==0.1.0rc2 --index-url https://pypi.org/simple/ roman --version` → `roman-explorer 0.1.0rc2`. Criterion 1 proven by a real publication (user's 18:23 choice). Next: the user picks the next dev version, then close.
+⎿ commit f377401
