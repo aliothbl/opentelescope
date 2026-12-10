@@ -61,13 +61,16 @@ class MastProvider:
         filter: str | None = None,
         level: str = "L2",
         limit: int = archive.DEFAULT_LIMIT,
+        since: archive.Since | None = None,
+        with_size: bool = False,
         refresh: bool = False,
         settings: Settings | None = None,
     ) -> Table:
         """Search ``mission`` at MAST with the common arguments.
 
         Same rules as :func:`roman_explorer.archive.search` (validation, retry, 24 h
-        cache, truncation warning); ``instrument`` is not used for Roman (WFI only).
+        cache, truncation warning, ``since`` and ``obs_date``, ``with_size`` and
+        ``size_bytes``); ``instrument`` is not used for Roman (WFI only).
         The result's ``meta["roman_explorer"]`` holds the query, including the mission.
         """
         if mission.name == "roman":
@@ -82,6 +85,8 @@ class MastProvider:
                 filter=filter,
                 level=level,  # type: ignore[arg-type]
                 limit=limit,
+                since=since,
+                with_size=with_size,
                 refresh=refresh,
                 settings=settings,
             )
@@ -100,6 +105,8 @@ class MastProvider:
             filter_=filter,
             level=level,
             limit=limit,
+            since=since,
+            with_size=with_size,
         )
         cache_file = settings.searches_dir / f"{archive._cache_key(params)}.ecsv"
         if not refresh:
@@ -123,6 +130,17 @@ class MastProvider:
             raise UnexpectedMastResponse(
                 f"the MAST {mission.name} result has no column {dataset}; "
                 f"available columns: {', '.join(table.colnames)}"
+            )
+        table = archive._finish(table, mission.columns.get("date"), params.get("since"))
+        if with_size:
+            assert mission.mast_name is not None
+            mast_name = mission.mast_name
+            archive._add_sizes(
+                table,
+                dataset,
+                lambda: archive._client(settings, mast_name),
+                lambda client, name: _size(client, mission, name, params["level"], settings),
+                settings,
             )
         table.meta["roman_explorer"] = {
             "query": params,
@@ -194,6 +212,8 @@ def _normalize(
     filter_: str | None,
     level: str,
     limit: int,
+    since: archive.Since | None = None,
+    with_size: bool = False,
 ) -> dict[str, Any]:
     """Validated parameters (also the cache key, with the MAST mission name)."""
     if level not in _LEVELS:
@@ -209,6 +229,8 @@ def _normalize(
         filter_=None,
         level=level,
         limit=limit,
+        since=since,
+        with_size=with_size,
     )
     if filter_ is not None:
         filter_ = filter_.strip().upper()
@@ -219,6 +241,8 @@ def _normalize(
         if not instrument or not instrument.replace("/", "").replace("-", "").isalnum():
             raise ValueError(f"instrument must be a name such as NIRCAM, got {instrument!r}")
     base.update(mission=mission.mast_name, filter=filter_, instrument=instrument)
+    if since is not None and "date" not in mission.columns:
+        raise ValueError(f"since is not supported for {mission.title} searches yet")
     return base
 
 
@@ -235,6 +259,8 @@ def _query(mission: Mission, params: dict[str, Any], settings: Settings) -> Tabl
     level_value = mission.level_values.get(params["level"])
     if level_value is not None and "level" in columns:
         criteria[columns["level"]] = level_value
+    if params.get("since") is not None and "date" in columns:
+        criteria[columns["date"]] = f">={params['since']}"
 
     position: dict[str, Any] = {}
     if params["target"] is not None:
@@ -259,6 +285,8 @@ def _query(mission: Mission, params: dict[str, Any], settings: Settings) -> Tabl
 #: CAOM rows fetched per wanted row: rows that are not datasets of the mission (HAP
 #: products, spectra...) are dropped after the query.
 _CAOM_OVERFETCH = 3
+#: Upper end of the open-ended CAOM ``t_min`` range used by ``since`` (year 2132).
+_MJD_MAX = 100000.0
 
 
 def _query_caom(mission: Mission, params: dict[str, Any], settings: Settings) -> Table:
@@ -280,6 +308,9 @@ def _query_caom(mission: Mission, params: dict[str, Any], settings: Settings) ->
         criteria["coordinates"] = SkyCoord(params["ra"] * u.deg, params["dec"] * u.deg)
     if "objectname" in criteria or "coordinates" in criteria:
         criteria["radius"] = params["radius_arcsec"] * u.arcsec
+    if params.get("since") is not None:
+        # t_min is an MJD, a continuous column: a [min, max] range
+        criteria["t_min"] = [float(Time(params["since"], format="isot").mjd), _MJD_MAX]
 
     with archive._socket_timeout(settings.timeout):
         try:
@@ -339,6 +370,16 @@ def _warn_if_truncated(table: Table, limit: int) -> None:
             TruncatedSearchWarning,
             stacklevel=4,
         )
+
+
+def _size(
+    client: Any, mission: Mission, dataset: str, level: str, settings: Settings
+) -> int | None:
+    """Size in bytes of the science file of ``dataset`` at ``level``."""
+    entry = archive._with_retry(
+        functools.partial(_science_product, client, mission, dataset, level), settings
+    )
+    return archive._expected_size(entry)
 
 
 # --- Download ----------------------------------------------------------------------------

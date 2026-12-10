@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -957,3 +957,171 @@ def test_search_then_download_then_open(
     image = open_image(path)
     assert image.level == "L2"
     assert image.data.shape == (64, 64)
+
+
+# --- since and with_size (SPEC-20261209-0845-release-pypi) ----------------------------------
+
+
+def dated_table(*starts: str) -> Table:
+    """A search result whose rows started at ``starts`` (MAST's text form)."""
+    table = default_table(len(starts))
+    table[COLS["date"]] = list(starts)
+    return table
+
+
+class TestSince:
+    def test_since_keeps_only_observations_from_the_date(self, settings: Settings) -> None:
+        FakeMast.reset(
+            [
+                dated_table(
+                    "2026-10-31T23:59:59.9000000",
+                    "2026-11-01T00:00:00.0000000",
+                    "2026-11-09 11:58:00.517",
+                )
+            ]
+        )
+        table = archive.search(program=1, since="2026-11-01", settings=settings)
+        assert _query()[COLS["date"]] == ">=2026-11-01T00:00:00"
+        assert list(table[archive.OBS_DATE_COLUMN]) == [
+            "2026-11-01T00:00:00",
+            "2026-11-09T11:58:00",
+        ]
+
+    def test_since_checked_again_when_mast_ignores_it(
+        self, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from . import fakes
+
+        monkeypatch.setattr(fakes, "apply_comparisons", lambda table, criteria: table)
+        FakeMast.reset([dated_table("2025-01-01T00:00:00", "", "2026-12-01T08:00:00")])
+        table = archive.search(program=1, since=date(2026, 11, 1), settings=settings)
+        assert list(table[archive.OBS_DATE_COLUMN]) == ["2026-12-01T08:00:00"]
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            (date(2026, 11, 1), "2026-11-01T00:00:00"),
+            (datetime(2026, 11, 1, 12, 30), "2026-11-01T12:30:00"),
+            (datetime(2026, 11, 1, 2, tzinfo=timezone(timedelta(hours=2))), "2026-11-01T00:00:00"),
+            (" 2026-11-01 ", "2026-11-01T00:00:00"),
+            ("2026-11-01T12:00:00Z", "2026-11-01T12:00:00"),
+            ("2026-11-01T02:00:00+02:00", "2026-11-01T00:00:00"),
+        ],
+    )
+    def test_since_forms(self, value: Any, expected: str) -> None:
+        assert archive._since(value) == expected
+
+    @pytest.mark.parametrize("value", ["yesterday", "2026-13-01", "", 20261101])
+    def test_since_invalid(self, settings: Settings, value: Any) -> None:
+        with pytest.raises(ValueError, match="since must be"):
+            archive.search(program=1, since=value, settings=settings)
+        assert FakeMast.queries == []
+
+    def test_since_in_the_cache_key(self, settings: Settings) -> None:
+        archive.search(program=1, settings=settings)
+        archive.search(program=1, since="2026-11-01", settings=settings)
+        assert len(FakeMast.queries) == 2  # a different search, not served from cache
+        archive.search(program=1, since=date(2026, 11, 1), settings=settings)
+        assert len(FakeMast.queries) == 2  # the same instant: served from cache
+        archive.search(program=1, since="2026-11-02", settings=settings)
+        assert len(FakeMast.queries) == 3
+
+    def test_cache_key_without_since_unchanged(self) -> None:
+        params = archive._normalize(
+            target=None,
+            ra=None,
+            dec=None,
+            radius="3 arcmin",
+            program=1,
+            filter_=None,
+            level="L2",
+            limit=5000,
+        )
+        # the keys of searches cached before since and with_size existed
+        assert set(params) == {
+            "mission",
+            "target",
+            "ra",
+            "dec",
+            "radius_arcsec",
+            "program",
+            "filter",
+            "level",
+            "limit",
+        }
+
+    def test_obs_date_added_without_since(self, settings: Settings) -> None:
+        FakeMast.reset([dated_table("2026-11-09T11:58:00.5170000", "2026-11-10T00:01:52.486")])
+        table = archive.search(program=1, settings=settings)
+        assert COLS["date"] not in _query()
+        assert list(table[archive.OBS_DATE_COLUMN]) == [
+            "2026-11-09T11:58:00",
+            "2026-11-10T00:01:52",
+        ]
+
+    def test_since_left_to_mast_without_a_date_column(self, settings: Settings) -> None:
+        table = archive.search(program=1, since="2026-11-01", settings=settings)
+        assert _query()[COLS["date"]] == ">=2026-11-01T00:00:00"
+        assert len(table) == 2
+        assert archive.OBS_DATE_COLUMN not in table.colnames
+
+
+class TestSize:
+    def test_no_product_list_without_with_size(self, settings: Settings) -> None:
+        table = archive.search(program=1, settings=settings)
+        assert FakeMast.product_queries == []
+        assert archive.SIZE_COLUMN not in table.colnames
+
+    def test_with_size_adds_the_science_file_size(self, settings: Settings) -> None:
+        table = archive.search(program=1, with_size=True, settings=settings)
+        datasets = [str(d) for d in table[COLS["dataset"]]]
+        assert FakeMast.product_queries == datasets
+        # the _cal.asdf served by the fake (1024 bytes), not the other products (10 bytes)
+        assert list(table[archive.SIZE_COLUMN]) == [1024, 1024]
+
+    def test_with_size_uses_the_level(self, settings: Settings) -> None:
+        FakeMast.reset([Table({COLS["dataset"]: [DATASET], COLS["level"]: ["1, 2"]})])
+        FakeMast.files[DATASET] = {
+            f"{DATASET}_uncal.asdf": b"u" * 300,
+            f"{DATASET}_cal.asdf": b"c" * 100,
+        }
+        table = archive.search(program=1, level="L1", with_size=True, settings=settings)
+        assert list(table[archive.SIZE_COLUMN]) == [300]
+
+    def test_repeated_dataset_sized_once(self, settings: Settings) -> None:
+        FakeMast.reset([Table({COLS["dataset"]: [DATASET, DATASET, DATASET_2]})])
+        table = archive.search(program=1, with_size=True, settings=settings)
+        assert FakeMast.product_queries == [DATASET, DATASET_2]
+        assert list(table[archive.SIZE_COLUMN]) == [1024, 1024, 1024]
+
+    def test_missing_size_is_masked_and_warned(
+        self, settings: Settings, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        FakeMast.reset([Table({COLS["dataset"]: [DATASET, DATASET_2]})])
+        FakeMast.product_lists[DATASET] = Table()  # MAST lists no product
+        with caplog.at_level(logging.WARNING, logger="roman_explorer"):
+            table = archive.search(program=1, with_size=True, settings=settings)
+        sizes = table[archive.SIZE_COLUMN]
+        assert bool(sizes.mask[0]) and not bool(sizes.mask[1])
+        assert sizes[1] == 1024
+        assert f"no size for {DATASET}" in caplog.text
+
+    def test_size_when_mast_is_down_fails_the_search(self, settings: Settings) -> None:
+        FakeMast.product_lists[default_table()[COLS["dataset"]][0]] = http_error(503)
+        with pytest.raises(MastUnavailable):
+            archive.search(program=1, with_size=True, settings=settings)
+
+    def test_with_size_cached_separately_with_its_sizes(self, settings: Settings) -> None:
+        archive.search(program=1, settings=settings)
+        first = archive.search(program=1, with_size=True, settings=settings)
+        assert len(FakeMast.queries) == 2
+        again = archive.search(program=1, with_size=True, settings=settings)
+        assert len(FakeMast.queries) == 2  # from the cache
+        assert len(FakeMast.product_queries) == 2  # sizes not fetched again
+        assert list(again[archive.SIZE_COLUMN]) == list(first[archive.SIZE_COLUMN])
+
+    def test_empty_result_with_size(self, settings: Settings) -> None:
+        FakeMast.reset([default_table(0)])
+        table = archive.search(program=1, with_size=True, settings=settings)
+        assert len(table) == 0 and archive.SIZE_COLUMN in table.colnames
+        assert FakeMast.product_queries == []

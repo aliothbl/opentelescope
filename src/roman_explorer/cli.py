@@ -221,6 +221,21 @@ def search(
     ] = None,
     level: Annotated[Level, typer.Option(help="Product level.", case_sensitive=False)] = Level.L2,
     limit: Annotated[int, typer.Option(help="Maximum number of rows.")] = 5000,
+    since: Annotated[
+        str | None,
+        typer.Option(
+            help="Only observations that started on or after this date (UTC), "
+            "e.g. 2026-11-01 or 2026-11-01T12:00:00.",
+            show_default=False,
+        ),
+    ] = None,
+    with_size: Annotated[
+        bool,
+        typer.Option(
+            "--with-size",
+            help="Add the science file size (size_bytes); one extra MAST request per row.",
+        ),
+    ] = False,
     refresh: Annotated[
         bool, typer.Option("--refresh", help="Ignore the 24 h search cache.")
     ] = False,
@@ -252,6 +267,8 @@ def search(
         filter=filter,
         level=level.value,
         limit=limit,
+        since=since,
+        with_size=with_size,
         refresh=refresh,
     )
     if output is not None:
@@ -264,6 +281,10 @@ def search(
         return
     columns = archive._COLUMNS if selected.name == "roman" else selected.columns
     names = [columns[name] for name in (*_SHOWN, "instrument") if name in columns]
+    if since is not None:
+        names.append(archive.OBS_DATE_COLUMN)
+    if with_size:
+        names.append(archive.SIZE_COLUMN)
     shown = [name for name in names if name in table.colnames] or table.colnames
     for line in table[shown].pformat(max_lines=-1, max_width=-1):
         typer.echo(line)

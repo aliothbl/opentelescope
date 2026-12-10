@@ -6,6 +6,10 @@
 * retries transient failures (timeout, connection error, HTTP 5xx and 429) with
   exponential backoff, up to ``Settings.retries`` attempts and ``Settings.max_wait``
   seconds, then raises :class:`~roman_explorer.errors.MastUnavailable`;
+* keeps only observations that started on or after ``since`` (filtered by MAST and
+  checked again here), and adds their start time as ``obs_date``;
+* with ``with_size=True``, adds the size in bytes of each row's science file
+  (``size_bytes``), at the cost of one product-list request per dataset;
 * serves an identical search made less than ``Settings.search_ttl`` ago (24 h) from an
   on-disk cache (``<cache>/searches/<sha256>.ecsv``), unless ``refresh=True``;
 * authenticates with ``MAST_API_TOKEN`` read from the environment when the client is
@@ -32,14 +36,15 @@ import socket
 import tempfile
 import warnings
 from collections.abc import Callable, Iterator, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 import astropy.units as u
+import numpy as np
 import requests
 from astropy.coordinates import Angle, SkyCoord
-from astropy.table import Table
+from astropy.table import MaskedColumn, Table
 from astroquery import log as astroquery_log
 from astroquery import query as astroquery_query
 from astroquery.exceptions import (
@@ -91,6 +96,8 @@ _COLUMNS: dict[str, str] = {
     "program": "program",
     "filter": "optical_element",  # values in upper case, e.g. F213
     "level": "productLevel",
+    # filled for L1/L2 exposures and L3 mosaics (checked against MAST on 2026-12-10)
+    "date": "exposure_start_time",
 }
 #: Value of the level column for each level: MAST stores digits (L3 rows read "3, 4"
 #: and match "3"; "L2" matches nothing).
@@ -104,6 +111,13 @@ _PRODUCT_COLUMNS: dict[str, str] = {
     "uri": "uri",  # optional: astroquery falls back to the file name
     "suffix": "file_suffix",  # optional: otherwise read from the file name
 }
+#: Columns added to every search result: the observation start (ISO, UTC, to the second)
+#: and, on request, the science file size in bytes (masked when MAST gives none).
+OBS_DATE_COLUMN = "obs_date"
+SIZE_COLUMN = "size_bytes"
+#: A date or time for ``since``: a ``date``, a ``datetime`` (naive means UTC) or an ISO
+#: string such as ``"2026-11-01"`` or ``"2026-11-01T12:00:00Z"``.
+Since = date | datetime | str
 #: The science product of each level. A dataset also lists previews, catalogs,
 #: segmentation maps and the CRDS reference files used to calibrate it (hundreds of MB
 #: each): only this one file is downloaded.
@@ -130,6 +144,8 @@ def search(
     filter: str | None = None,
     level: Level = "L2",
     limit: int = DEFAULT_LIMIT,
+    since: Since | None = None,
+    with_size: bool = False,
     refresh: bool = False,
     settings: Settings | None = None,
 ) -> Table:
@@ -144,11 +160,16 @@ def search(
         filter: WFI imaging filter, e.g. ``"F158"`` (case-insensitive).
         level: product level, ``"L1"``, ``"L2"`` or ``"L3"``.
         limit: maximum number of rows.
+        since: only observations that started at or after this date/time (UTC).
+        with_size: add ``size_bytes``, the size of each row's science file at
+            ``level`` (one product-list request per dataset; masked when unknown).
         refresh: ignore the search cache and query MAST.
         settings: cache directory, timeout, retries; default :class:`Settings`.
 
     Returns:
-        The MAST table; ``meta["roman_explorer"]`` holds the query and when it was made.
+        The MAST table, plus ``obs_date`` (observation start, ISO UTC) when MAST gives
+        it and ``size_bytes`` with ``with_size``; ``meta["roman_explorer"]`` holds the
+        query and when it was made.
 
     Raises:
         ValueError: invalid or inconsistent arguments.
@@ -172,6 +193,8 @@ def search(
         filter_=filter,
         level=level,
         limit=limit,
+        since=since,
+        with_size=with_size,
     )
     logger.debug("search parameters: %s", params)
     cache_file = settings.searches_dir / f"{_cache_key(params)}.ecsv"
@@ -184,6 +207,15 @@ def search(
 
     table = _with_retry(lambda: _query(params, settings), settings)
     _check_columns(table)
+    table = _finish(table, _COLUMNS["date"], params.get("since"))
+    if with_size:
+        _add_sizes(
+            table,
+            _COLUMNS["dataset"],
+            lambda: _client(settings),
+            lambda client, name: _roman_size(client, name, params["level"], settings),
+            settings,
+        )
     table.meta["roman_explorer"] = {"query": params, "created_at": _now().isoformat()}
     _write_cache(cache_file, table)
     _warn_if_truncated(table, params["limit"])
@@ -321,6 +353,8 @@ def _query(params: dict[str, Any], settings: Settings) -> Table:
     if params["filter"] is not None:
         criteria[_COLUMNS["filter"]] = params["filter"]
     criteria[_COLUMNS["level"]] = _LEVEL_VALUES[params["level"]]
+    if params.get("since") is not None:
+        criteria[_COLUMNS["date"]] = f">={params['since']}"
 
     position: dict[str, Any] = {}
     if params["target"] is not None:
@@ -716,8 +750,14 @@ def _normalize(
     filter_: str | None,
     level: str,
     limit: int,
+    since: Since | None = None,
+    with_size: bool = False,
 ) -> dict[str, Any]:
-    """Validated, canonical parameters (also the cache key)."""
+    """Validated, canonical parameters (also the cache key).
+
+    ``since`` and ``with_size`` enter the key only when used, so the keys of searches
+    without them are the same as before they existed.
+    """
     if target is not None:
         target = " ".join(target.split())
         if not target:
@@ -748,7 +788,7 @@ def _normalize(
         raise ValueError(f"level must be one of {', '.join(LEVELS)}, got {level!r}")
     if limit < 1:
         raise ValueError(f"limit must be at least 1, got {limit}")
-    return {
+    params: dict[str, Any] = {
         "mission": MISSION,
         "target": target,
         "ra": None if ra is None else round(float(ra), 7),
@@ -759,6 +799,108 @@ def _normalize(
         "level": level,
         "limit": int(limit),
     }
+    if since is not None:
+        params["since"] = _since(since)
+    if with_size:
+        params["with_size"] = True
+    return params
+
+
+def _since(value: Since) -> str:
+    """``value`` as an ISO UTC time to the second, e.g. ``2026-11-01T00:00:00``."""
+    moment: datetime
+    if isinstance(value, datetime):
+        moment = value
+    elif isinstance(value, date):
+        moment = datetime(value.year, value.month, value.day)
+    elif isinstance(value, str):
+        text = value.strip()
+        try:
+            moment = datetime.fromisoformat(text)
+        except ValueError:
+            raise ValueError(
+                f"since must be a date such as 2026-11-01 or 2026-11-01T12:00:00, got {value!r}"
+            ) from None
+    else:
+        raise ValueError(f"since must be a date, a datetime or an ISO string, got {value!r}")
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(UTC).replace(tzinfo=None)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+# --- Result columns ----------------------------------------------------------------------
+
+
+def _iso(value: Any) -> str | None:
+    """A MAST date value as ``YYYY-MM-DDTHH:MM:SS`` (``None`` when missing)."""
+    if value is None or value is np.ma.masked:
+        return None
+    text = str(value).strip().replace(" ", "T")
+    if not text or text == "--":
+        return None
+    return text[:19] if len(text) >= 10 else None
+
+
+def _finish(table: Table, date_column: str | None, since: str | None) -> Table:
+    """Keep the rows at or after ``since`` and add ``obs_date``, from ``date_column``.
+
+    MAST applies ``since`` already; rows are checked again so the promise holds even if
+    the archive ignored the condition. A row without a date is dropped when ``since`` is
+    given (it cannot be shown to be recent). A result without the date column (MAST
+    changed its default columns) is left as MAST filtered it, without ``obs_date``.
+    """
+    if date_column is None or date_column not in table.colnames:
+        if since is not None and len(table) > 0:
+            logger.debug("no %s column: since applied by MAST only", date_column)
+        return table
+    dates = [_iso(value) for value in table[date_column]]
+    if since is not None:
+        keep = [d is not None and d >= since for d in dates]
+        if not all(keep):
+            logger.debug("since: %d row(s) before %s dropped", keep.count(False), since)
+            table = table[keep]
+            dates = [d for d, k in zip(dates, keep, strict=True) if k]
+    if OBS_DATE_COLUMN not in table.colnames:
+        table[OBS_DATE_COLUMN] = MaskedColumn(
+            [d or "" for d in dates], mask=[d is None for d in dates], dtype=str
+        )
+    return table
+
+
+def _add_sizes(
+    table: Table,
+    dataset_column: str,
+    make_client: Callable[[], Any],
+    size_of: Callable[[Any, str], int | None],
+    settings: Settings,
+) -> None:
+    """Add ``size_bytes``: ``size_of(client, dataset)`` once per distinct dataset.
+
+    A dataset whose science file MAST does not list gets a masked size and a warning;
+    MAST being unavailable or refusing access still fails the search.
+    """
+    names = [str(value) for value in table[dataset_column]] if len(table) else []
+    sizes: dict[str, int | None] = {}
+    if names:
+        with _socket_timeout(settings.timeout):
+            client = _with_retry(make_client, settings)
+            for name in dict.fromkeys(names):
+                try:
+                    sizes[name] = size_of(client, name)
+                except (MastQueryError, UnexpectedMastResponse, InvalidDatasetId) as exc:
+                    logger.warning("no size for %s: %s", name, exc)
+                    sizes[name] = None
+    values = [sizes[name] for name in names]
+    table[SIZE_COLUMN] = MaskedColumn(
+        [v or 0 for v in values], mask=[v is None for v in values], dtype="int64"
+    )
+
+
+def _roman_size(client: Any, dataset: str, level: str, settings: Settings) -> int | None:
+    """Size in bytes of the science file of a Roman dataset at ``level``."""
+    canonical, _ = _canonical_id(dataset)
+    rows = _with_retry(functools.partial(_science_products, client, canonical, level), settings)
+    return _expected_size(rows[0])
 
 
 # --- Search cache ------------------------------------------------------------------------
