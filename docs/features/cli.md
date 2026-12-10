@@ -10,6 +10,7 @@
 ## Specs for this feature
 ### Completed
 - SPEC-20261208-1848-roman-explorer-nucleo | 2026-12-09 | `12c2cef` | roman-explorer core
+- SPEC-20261210-1711-mission-providers-mast | 2026-12-10 | `821c2fb` | `roman missions` and `--mission` on search/download
 ### Planned (future/)
 - (none in `future/` on this branch; a CLI rename to `roman-get` is part of the phase-2 drafts on branch `docs/phase2-specs`)
 
@@ -19,7 +20,9 @@ Global options: `--version`, `-v/--verbose` (INFO progress), `--debug` (DEBUG + 
 - `download IDS... | --from TABLE.ecsv` — `--dest DIR`, `--level`; prints the downloaded paths on stdout; progress bar only on a TTY.
 - `info FILE` — level, filter, detector, exposure time, center, shape, unit.
 - `preview FILE -o OUT.png` — `--stretch`, `--pmin/--pmax`, `--cmap`, `--size`, `--axes/--no-axes` (axes figure at 150 dpi, or the bare reduced PNG); folder created in both modes.
-- `to-fits FILE -o OUT.fits|DIR/` — `--overwrite`.
+- `to-fits FILE -o OUT.fits|DIR/` — `--overwrite` (a FITS input is refused: JWST/HST products are already FITS).
+- `missions` — table of missions with status (available: roman, jwst, hst; planned: tess, gaia, euclid, sdss, rubin) (SPEC-20261210-1711).
+- `--mission roman|jwst|hst` on `search` (default roman, plus `--instrument`) and `download` (default: the table's mission, else roman); a planned mission exits 1 with `MissionNotAvailable`. `info`/`preview` open JWST/HST FITS. An HST search answered by the CAOM fallback prints `warning: ... the results come from the MAST Observations catalog instead`.
 
 Errors: `RomanExplorerError`/`OSError` → `error: ...`, exit 1; `ValueError` → usage error, exit 2; typer usage errors exit 2; anything else → "unexpected error (...); run with --debug for details", exit 1. Output: our warnings (`RomanExplorerWarning` subclasses, e.g. `TruncatedSearchWarning`, `AstrometryWarning`) are shown as `warning: ...`; third-party warnings (astropy, erfa, asdf) are hidden unless `--debug`; logging and warning filters are restored after each command.
 

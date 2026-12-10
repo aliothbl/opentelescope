@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 16:56
-**Where I am:** HST fixed with a CAOM fallback; offline 388 passed, lint/types clean, remote 7 passed, CLI e2e for HST works
-**Next step:** commit the fallback, then `specctl verify` to stamp all 8 criteria on the new commit (old stamps cite `27e7ad3`), then `close --dry`
+**Last updated:** 2026-12-10 17:07
+**Where I am:** COMPLETE — 8/8 criteria [x]; completion logged (17:07); R.7 done in features archive/io/cli; user authorized the close ("pode fechar a spec", 2026-12-10 17:02)
+**Next step:** `specctl close` (digest, archive, claim removal), then the git finalization menu with the user
 **Last decision:** CAOM fallback for an empty HST mission search (LOG 16:55)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG entries 16:43 and 16:55 + evidence/hst-fallback-live.md
+**On resume, read:** digest.md (after close) + LOG entries 16:55, 17:07
 
 ### Phases
 | # | Description | Status | Updated |
@@ -77,3 +77,13 @@ User chose "CAOM as fallback (Recommended)" (2026-12-10 16:46) after the diagnos
 - PASS: An empty Hubble mission search falls back to the MAST Obser…
 - PASS: Remote tests for JWST/HST column names exist and are marked…
 - PASS: The whole offline suite, lint and types pass (2026-12-10 17…
+
+## 2026-12-10 17:01 — [note] User verified offline, remote and CLI end to end on their machine
+
+User ran the three test levels on their own machine (no code changed since 821c2fb): offline `uv run pytest` 388 passed (+ `-k "fallback or caom"` 8 passed); `uv run pytest -m remote tests/remote/test_missions_live.py` 7 passed in 64 s, with astroquery NoResultsWarning on the 3 HST tests (MAST HST index still empty from their network too: fallback in use); CLI search → download → info → preview gave the same dataset IEJK54010, file iejk54afq_flt.fits (16.6 MB) and info values as evidence/hst-fallback-live.md. Out-of-scope nits seen (not in this SPEC, user not yet asked to schedule): "1 rows" plural, duplicate astroquery "Downloading URL" line, matplotlib set_bad PendingDeprecation in viz.py. Manual test left found.ecsv, hst-files/, m51.png at the repo root: user told to remove them.
+⎿ commit 984b77c
+
+## 2026-12-10 17:07 — [completion] Mission providers with JWST and Hubble through MAST delivered
+
+Delivered: `roman_explorer.providers` (Mission, Provider protocol, registry with Roman/JWST/Hubble available and TESS/Gaia/Euclid/SDSS/Rubin planned), `MastProvider` (Roman via unchanged `archive`; JWST/HST via MastMissions with shared retry/cache/download; HST CAOM fallback when the mission index is empty), JWST/HST FITS reading in `io` (info/preview work), CLI `roman missions` and `--mission`. Criteria 8/8 [x] stamped on `821c2fb` (verify exit 0). Offline 388 passed, ruff/format/mypy clean; remote 7 passed; HST CLI e2e verified by the agent and by the user on their machine (LOG 17:01, evidence/hst-fallback-live.md). Commits: 735c3a7 (feature), 821c2fb (HST fallback), 984b77c (stamps). R.7: Completed + current state in features archive/io/cli; DECs provider-layer-over-archive, hst-caom-fallback, fits-dispatch-by-extension; 4 gotchas (user-approved 2026-12-10 17:04). Out-of-scope nits noted, not scheduled: "1 rows" plural, duplicate astroquery "Downloading URL" line, matplotlib set_bad deprecation in viz.py.
+⎿ commit 984b77c+dirty · 4 files changed, 30 insertions(+), 6 deletions(-)

@@ -1,13 +1,13 @@
 # SPEC-20261210-1711: Mission providers and JWST/Hubble through MAST
 
-**Status:** active
+**Status:** done
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-10 17:11
 **Activated:** 2026-12-10 17:18
-**Completed:** —
+**Completed:** 2026-12-10 17:08
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `984b77c`
 **Keywords:** providers, mission, mast, jwst, hst, hubble, fits, phase-1.5
 **Features:** archive, io, cli
 **Branch:** feat/mission-providers
