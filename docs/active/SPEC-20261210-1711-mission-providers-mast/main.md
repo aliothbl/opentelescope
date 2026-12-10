@@ -74,11 +74,11 @@ People who struggle with Python mostly use a handful of public archives. Roman, 
 
 ## Acceptance criteria
 
-- [x] `providers.missions()` lists Roman, JWST and Hubble as available and TESS, Gaia, Euclid, SDSS, Rubin as planned; using a planned mission raises `MissionNotAvailable` (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k registry`
-- [x] JWST and HST search map the common arguments to the mission columns, retry, cache per mission and do not change Roman cache keys (fake MAST) (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k search`
-- [x] JWST and HST download fetch only the science file of the level (fake MAST) (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k download`
-- [x] `io.open_image`/`summary` open synthetic JWST and HST FITS (with and without DQ) and `viz.save_png` renders them (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_fits_io.py`
-- [x] CLI `roman missions` and `--mission` on search/download work; default stays Roman (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_cli.py -k mission`
-- [ ] An empty Hubble mission search falls back to the MAST Observations catalog with the same criteria, returns `hst` columns (classic datasets only, `limit` kept), warns, is cached, and its table downloads through the `hst` product list; JWST has no fallback (fake MAST) | verify: `uv run pytest tests/test_providers.py -k "fallback or caom"`
-- [x] Remote tests for JWST/HST column names exist and are marked `remote` (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest -m remote --collect-only -q tests/remote/test_missions_live.py`
-- [x] The whole offline suite, lint and types pass (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest && uv run ruff check . && uv run mypy src`
+- [x] `providers.missions()` lists Roman, JWST and Hubble as available and TESS, Gaia, Euclid, SDSS, Rubin as planned; using a planned mission raises `MissionNotAvailable` (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k registry`
+- [x] JWST and HST search map the common arguments to the mission columns, retry, cache per mission and do not change Roman cache keys (fake MAST) (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k search`
+- [x] JWST and HST download fetch only the science file of the level (fake MAST) (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k download`
+- [x] `io.open_image`/`summary` open synthetic JWST and HST FITS (with and without DQ) and `viz.save_png` renders them (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest tests/test_fits_io.py`
+- [x] CLI `roman missions` and `--mission` on search/download work; default stays Roman (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest tests/test_cli.py -k mission`
+- [x] An empty Hubble mission search falls back to the MAST Observations catalog with the same criteria, returns `hst` columns (classic datasets only, `limit` kept), warns, is cached, and its table downloads through the `hst` product list; JWST has no fallback (fake MAST) (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k "fallback or caom"`
+- [x] Remote tests for JWST/HST column names exist and are marked `remote` (2026-12-10 16:55, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest -m remote --collect-only -q tests/remote/test_missions_live.py`
+- [x] The whole offline suite, lint and types pass (2026-12-10 16:56, commit `821c2fb`, verify: exit 0) | verify: `uv run pytest && uv run ruff check . && uv run mypy src`
