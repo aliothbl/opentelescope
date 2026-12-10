@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -44,7 +45,8 @@ class Mission:
         file_format: ``"asdf"`` or ``"fits"``.
         mast_name: the ``MastMissions`` mission name (MAST missions only).
         columns: logical name (``dataset``, ``program``, ``instrument``, ``filter``,
-            ``level``) -> archive column.
+            ``level``, ``date``: observation start, used by ``since``) -> archive
+            column.
         level_values: level -> value of the level column in a search (``None``: the
             archive has no level column and every level is in the same dataset).
         level_suffixes: level -> science file suffixes, in order of preference (the
@@ -104,6 +106,8 @@ class Provider(Protocol):
         filter: str | None = None,
         level: str = "L2",
         limit: int = 5000,
+        since: date | datetime | str | None = None,
+        with_size: bool = False,
         refresh: bool = False,
         settings: Settings | None = None,
     ) -> Table: ...

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from astropy.table import Table
+from astropy.time import Time
 from tenacity import wait_none
 
 from roman_explorer import archive, providers
@@ -20,6 +22,7 @@ from roman_explorer.errors import (
     TruncatedSearchWarning,
 )
 from roman_explorer.providers import mast as mast_provider
+from roman_explorer.providers import registry
 
 from .fakes import FakeMast, http_error
 
@@ -380,3 +383,99 @@ class TestDownload:
             providers.download("jwst", "a/b", settings=settings)
         with pytest.raises(ValueError, match="no dataset"):
             providers.download("jwst", [], settings=settings)
+
+
+# --- since and with_size (SPEC-20261209-0845-release-pypi) ----------------------------------
+
+
+class TestSinceAndSize:
+    def test_since_jwst(self, settings: Settings) -> None:
+        table = jwst_table(3)
+        table["date_obs"] = [
+            "2022-06-03T09:00:51.9410000",
+            "2022-06-11T03:02:00.9440000",
+            "2023-01-02T00:00:00.0000000",
+        ]
+        FakeMast.outcomes = [table]
+        found = providers.search("jwst", program=1345, since="2022-06-04", settings=settings)
+        assert _query()["date_obs"] == ">=2022-06-04T00:00:00"
+        assert list(found[archive.OBS_DATE_COLUMN]) == [
+            "2022-06-11T03:02:00",
+            "2023-01-02T00:00:00",
+        ]
+
+    def test_since_hst_mission_search(self, settings: Settings) -> None:
+        table = hst_table(2)
+        table["sci_start_time"] = ["2011-08-27 12:00:00", "2019-03-01 10:00:00"]
+        FakeMast.outcomes = [table]
+        found = providers.search("hst", program=12451, since="2015-01-01", settings=settings)
+        assert _query()["sci_start_time"] == ">=2015-01-01T00:00:00"
+        assert list(found["sci_data_set_name"]) == ["JBTAA0020"]
+
+    @pytest.mark.parametrize(("since", "rows"), [("2011-08-27T06:00:00", 2), ("2011-08-28", 0)])
+    def test_since_hst_caom_fallback(
+        self, settings: Settings, caom: FakeObservations, since: str, rows: int
+    ) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [caom_table(2)]  # t_min 55800.5 = 2011-08-27T12:00:00
+        with pytest.warns(CatalogFallbackWarning):
+            found = providers.search("hst", program=12451, since=since, settings=settings)
+        low, high = caom.queries[0]["t_min"]
+        assert low == pytest.approx(Time(since).mjd)
+        assert high > 90000
+        assert len(found) == rows  # rows before since dropped even if CAOM returns them
+        if rows:
+            assert list(found[archive.OBS_DATE_COLUMN]) == ["2011-08-27T12:00:00"] * 2
+
+    def test_since_roman_through_providers(self, settings: Settings) -> None:
+        providers.search("roman", program=1, since="2026-11-01", settings=settings)
+        assert _query()[archive._COLUMNS["date"]] == ">=2026-11-01T00:00:00"
+
+    def test_since_in_the_provider_cache_key(self, settings: Settings) -> None:
+        FakeMast.outcomes = [jwst_table(), jwst_table()]
+        providers.search("jwst", program=1345, settings=settings)
+        providers.search("jwst", program=1345, since="2022-01-01", settings=settings)
+        assert len(FakeMast.queries) == 2
+        providers.search("jwst", program=1345, since="2022-01-01", settings=settings)
+        assert len(FakeMast.queries) == 2
+
+    def test_since_without_a_date_column_is_refused(self, settings: Settings) -> None:
+        columns = {k: v for k, v in registry.JWST.columns.items() if k != "date"}
+        mission = dataclasses.replace(registry.JWST, columns=columns)
+        with pytest.raises(ValueError, match="since is not supported"):
+            mast_provider.MastProvider().search(
+                mission, program=1, since="2026-01-01", settings=settings
+            )
+
+    def test_no_product_list_without_with_size(self, settings: Settings) -> None:
+        FakeMast.outcomes = [jwst_table()]
+        found = providers.search("jwst", program=1345, level="L3", settings=settings)
+        assert FakeMast.product_queries == []
+        assert archive.SIZE_COLUMN not in found.colnames
+
+    def test_with_size_jwst(self, settings: Settings) -> None:
+        FakeMast.outcomes = [jwst_table(2)]
+        for i in range(2):
+            ds = f"jw01345-o001_t02{i}_nircam_clear-f200w"
+            FakeMast.files[ds] = {f"{ds}_i2d.fits": b"i" * (2000 + i), f"{ds}_cal.fits": b"c"}
+            FakeMast.product_lists[ds] = fits_products(ds, [f"{ds}_cal.fits", f"{ds}_i2d.fits"])
+        found = providers.search(
+            "jwst", program=1345, level="L3", with_size=True, settings=settings
+        )
+        assert list(found[archive.SIZE_COLUMN]) == [2000, 2001]
+        assert FakeMast.instances[-1].mission == "jwst"
+
+    def test_with_size_hst_caom_fallback(self, settings: Settings, caom: FakeObservations) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [caom_table(1)]
+        ds = "JBTAA0010"
+        FakeMast.files[ds] = {"jbtaa0010_flc.fits": b"f" * 4321}
+        FakeMast.product_lists[ds] = fits_products(ds, ["jbtaa0010_flc.fits", "jbtaa0010_raw.fits"])
+        with pytest.warns(CatalogFallbackWarning):
+            found = providers.search("hst", program=12451, with_size=True, settings=settings)
+        assert FakeMast.product_queries == [ds]
+        assert list(found[archive.SIZE_COLUMN]) == [4321]
+
+    def test_with_size_roman_through_providers(self, settings: Settings) -> None:
+        found = providers.search("roman", program=1, with_size=True, settings=settings)
+        assert list(found[archive.SIZE_COLUMN]) == [1024, 1024]

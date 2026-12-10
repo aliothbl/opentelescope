@@ -55,6 +55,19 @@ path = "src/roman_explorer/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["src/roman_explorer"]
 
+# The sdist carries what is needed to build and test the package; not the SPEC docs,
+# the agent configuration or the CI files.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/API.md",
+    "/CHANGELOG.md",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

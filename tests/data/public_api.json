@@ -1,0 +1,89 @@
+{
+  "roman_explorer": [
+    "Settings",
+    "__version__",
+    "archive",
+    "config",
+    "convert",
+    "download",
+    "errors",
+    "ids",
+    "io",
+    "missions",
+    "open_image",
+    "preview",
+    "providers",
+    "save_png",
+    "search",
+    "to_fits",
+    "viz"
+  ],
+  "roman_explorer.archive": [
+    "LEVELS",
+    "OBS_DATE_COLUMN",
+    "SIZE_COLUMN",
+    "Since",
+    "download",
+    "search"
+  ],
+  "roman_explorer.config": [
+    "CACHE_ENV",
+    "Settings",
+    "TOKEN_ENV",
+    "default_cache_dir"
+  ],
+  "roman_explorer.convert": [
+    "SIP_ERROR_WARN_ARCSEC",
+    "sip_error_arcsec",
+    "to_fits"
+  ],
+  "roman_explorer.errors": [
+    "AstrometryWarning",
+    "AuthRequired",
+    "CatalogFallbackWarning",
+    "InvalidDatasetId",
+    "MastQueryError",
+    "MastUnavailable",
+    "MissionNotAvailable",
+    "NoValidPixelsWarning",
+    "NoWcsWarning",
+    "OutputExists",
+    "RomanExplorerError",
+    "RomanExplorerWarning",
+    "TruncatedSearchWarning",
+    "UnexpectedMastResponse",
+    "UnreadableFile",
+    "UnsupportedLevel"
+  ],
+  "roman_explorer.ids": [
+    "DatasetId",
+    "WFI_FILTERS",
+    "parse_id"
+  ],
+  "roman_explorer.io": [
+    "DO_NOT_USE",
+    "ImageSummary",
+    "Level",
+    "RomanImage",
+    "open_image",
+    "read_meta",
+    "summary"
+  ],
+  "roman_explorer.providers": [
+    "LEVEL_MEANING",
+    "MISSIONS",
+    "Mission",
+    "Provider",
+    "download",
+    "get_mission",
+    "get_provider",
+    "missions",
+    "search"
+  ],
+  "roman_explorer.viz": [
+    "BAD_COLOR",
+    "STRETCHES",
+    "preview",
+    "save_png"
+  ]
+}

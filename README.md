@@ -98,6 +98,10 @@ viz.save_png(image, "preview.png", size=1024)
 convert.to_fits(paths[0], "image.fits")  # SCI/ERR/DQ with a SIP WCS
 ```
 
+The public API (top-level `search`, `download`, `open_image`, `preview`, `save_png`,
+`to_fits`, and the modules above) and its versioning policy are in [API.md](API.md);
+changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Command line
 
 Every command has its own `--help`. Errors are printed as `error: ...` (exit code 1);
@@ -106,7 +110,7 @@ tracebacks.
 
 | Command | What it does |
 |---|---|
-| `roman search --program 1006 --filter F213 -o found.ecsv` | Search MAST (`--target`, `--ra/--dec/--radius`, `--program`, `--filter`, `--level`, `--limit`, `--refresh`); `-o` saves the full table (`--overwrite` to replace an existing file) |
+| `roman search --program 1006 --filter F213 -o found.ecsv` | Search MAST (`--target`, `--ra/--dec/--radius`, `--program`, `--filter`, `--level`, `--limit`, `--since DATE` for observations on or after a date in UTC, `--with-size` for the file size, `--refresh`); `-o` saves the full table (`--overwrite` to replace an existing file) |
 | `roman download DATASET_ID ...` or `roman download --from found.ecsv` | Download one science file per dataset (`--dest DIR`; `--level` to choose L1/L2/L3, otherwise the search's level, or L2 for exposure IDs and L3 for skycell IDs); prints their paths |
 | `roman info FILE` | Level, filter, detector, exposure time, center and size |
 | `roman preview FILE -o out.png` | PNG preview (`--stretch`, `--pmin/--pmax`, `--cmap`, `--size`, `--axes` for RA/Dec axes) |
@@ -193,7 +197,27 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 The default suite runs without network access; the `remote` tests check the archive's
-column names, a real search and a real download.
+column names, a real search and a real download. `tests/test_install.py` builds the
+wheel and installs it into a clean tool directory (offline from the uv cache, skipped
+when the cache lacks a package); `ROMAN_EXPLORER_INSTALL_TEST=pipx uv run pytest
+tests/test_install.py` installs it with pipx and network, as the `install` CI job does on
+Linux, macOS and Windows.
+
+### Releasing
+
+Releases go to PyPI from GitHub Actions (`.github/workflows/release.yml`) with Trusted
+Publishing; no token is stored. The one-time setup (trusted publishers on PyPI and
+TestPyPI, GitHub environments `testpypi` and `pypi`) is described at the top of that file.
+
+1. Set `__version__` in `src/roman_explorer/__init__.py` (e.g. `0.1.0`), and in
+   `CHANGELOG.md` turn `## [0.1.0] — unreleased` into `## [0.1.0] — YYYY-MM-DD`.
+2. Merge to `main`, then tag that commit and push the tag:
+   `git tag v0.1.0 && git push origin v0.1.0`.
+3. The workflow checks that the tag, `__version__` and the changelog agree, runs the
+   tests, builds, publishes to TestPyPI, installs from TestPyPI with pipx on Linux, macOS
+   and Windows, and only then publishes to PyPI.
+4. Set `__version__` to the next development version (e.g. `0.2.0.dev0`) and open a new
+   `## [0.2.0] — unreleased` section.
 
 ## License
 

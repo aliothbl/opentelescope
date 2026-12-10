@@ -117,8 +117,8 @@ class FakeMast:
             outcome = FakeMast.outcomes.pop(0)
             if isinstance(outcome, BaseException):
                 raise outcome
-            return outcome
-        return default_table()
+            return apply_comparisons(outcome, kwargs)
+        return apply_comparisons(default_table(), kwargs)
 
     @staticmethod
     def served(dataset: str) -> dict[str, bytes]:
@@ -152,3 +152,12 @@ class FakeMast:
             content = content[: len(content) // 2]
         Path(local_path).write_bytes(content)
         return "COMPLETE", None, None
+
+
+def apply_comparisons(table: Table, criteria: dict[str, Any]) -> Table:
+    """Apply ``column=">=value"`` criteria like MAST (string comparison of ISO dates)."""
+    for column, value in criteria.items():
+        if isinstance(value, str) and value.startswith(">=") and column in table.colnames:
+            bound = value[2:]
+            table = table[[str(v).replace(" ", "T") >= bound for v in table[column]]]
+    return table

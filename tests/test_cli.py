@@ -463,3 +463,38 @@ class TestMissions:
         result = runner.invoke(app, ["search", "--mission", "gaia", "--program", "1"])
         assert result.exit_code == 1
         assert "planned" in result.output
+
+
+# --- since and with_size (SPEC-20261209-0845-release-pypi) ----------------------------------
+
+
+class TestSearchSinceAndSize:
+    def test_search_since(self, runner: CliRunner) -> None:
+        table = default_table(2)
+        table[archive._COLUMNS["date"]] = ["2026-10-01T00:00:00", "2026-11-09T11:58:00.517"]
+        FakeMast.reset([table])
+        result = runner.invoke(app, ["search", "--program", "1", "--since", "2026-11-01"])
+        _ok(result)
+        (query,) = FakeMast.queries
+        assert query[archive._COLUMNS["date"]] == ">=2026-11-01T00:00:00"
+        assert "obs_date" in result.stdout and "2026-11-09T11:58:00" in result.stdout
+        assert "1 observation" in result.stderr
+
+    def test_search_since_invalid_is_a_usage_error(self, runner: CliRunner) -> None:
+        result = runner.invoke(app, ["search", "--program", "1", "--since", "last week"])
+        assert result.exit_code == 2
+        assert "since must be" in result.output
+        assert FakeMast.queries == []
+
+    def test_search_with_size(self, runner: CliRunner, tmp_path: Path) -> None:
+        out = tmp_path / "found.ecsv"
+        result = runner.invoke(app, ["search", "--program", "1", "--with-size", "-o", str(out)])
+        _ok(result)
+        assert "size_bytes" in result.stdout and "1024" in result.stdout
+        assert list(Table.read(out, format="ascii.ecsv")["size_bytes"]) == [1024, 1024]
+
+    def test_search_without_size_makes_no_product_request(self, runner: CliRunner) -> None:
+        result = runner.invoke(app, ["search", "--program", "1"])
+        _ok(result)
+        assert FakeMast.product_queries == []
+        assert "size_bytes" not in result.stdout

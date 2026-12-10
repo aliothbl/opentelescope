@@ -34,6 +34,9 @@ JWST = Mission(
         "instrument": "instrume",
         "filter": "opticalElements",
         "level": "productLevel",
+        # observation start; in the default result columns, filled for every level
+        # (checked against MAST on 2026-12-10; date_beg holds the same value)
+        "date": "date_obs",
     },
     level_values={"L1": "1b", "L2": "2b", "L3": "3"},
     level_suffixes={"L1": ("_uncal",), "L2": ("_cal",), "L3": ("_i2d",)},
@@ -55,6 +58,7 @@ HST = Mission(
         "program": "sci_pep_id",
         "instrument": "sci_instrume",
         "filter": "sci_spec_1234",
+        "date": "sci_start_time",
     },
     # HST datasets hold every level: the level only picks the file.
     level_values={"L1": None, "L2": None, "L3": None},
