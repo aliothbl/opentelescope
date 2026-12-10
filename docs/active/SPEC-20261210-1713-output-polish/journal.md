@@ -56,3 +56,8 @@ The bar header "Downloading URL <url> to <private .download-* path> ..." is not 
 
 Commit 1782431. Criteria 4/4 [x] via specctl verify. Suite 398 passed (was 388), warnings 77 → 9 (left: numpy do_format RuntimeWarning, out of scope); ruff/format/mypy clean. PNG check: bare (3 transparent bad pixels) and axes+magenta previews rendered before/after the viz change are pixel-identical. Live (MAST, cached search): "the search returned 1 row", "wrote 1 row to", "1 observation"; download in an emulated terminal (script) prints one "downloading iejk54afq_flt.fits (16.6 MB)" line on the bar, no "Downloading URL"; piped prints "info: downloading ..." and only the path on stdout.
 ⎿ commit 1782431+dirty · 2 files changed, 17 insertions(+), 5 deletions(-)
+
+## 2026-12-10 17:17 — [note] Journal current at session end: no code change after 1782431
+
+session-close hook check: the only code commit of this SPEC is 1782431; its journal entries (decision + note at 17:17) and SNAPSHOT were written and committed afterwards in ebef440. Nothing changed in src/ or tests/ since. State: 4/4 criteria [x], waiting for the user to decide close + push/PR.
+⎿ commit ebef440
