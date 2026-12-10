@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 17:36
+**Last updated:** 2026-12-10 17:37
 **Where I am:** activated on branch feat/release-pypi (commit b5d2e2b); no code yet
 **Next step:** implement criteria 3 → 4 → 5 → 2 → 1 (release workflow last; it needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
 **Last decision:** package stays `roman-explorer`, command `roman` (LOG 17:34)
@@ -53,3 +53,8 @@ Two questions put to the user at 17:35, nothing implemented until answered: (1) 
 
 User 2026-12-10 17:35: "sim pros dois, segue as recomendações". (1) `since` also through providers.search and `roman search --since` for Roman, JWST and Hubble (CAOM fallback included), in every cache key. (2) Product size only on request: `with_size=True` / `--with-size` adds the level's science file size per row (one product-list call per row); default search unchanged. main.md IN and criteria 4–5 updated (contract change approved by the user).
 ⎿ commit 13493f1+dirty · 1 file changed, 4 insertions(+), 4 deletions(-)
+
+## 2026-12-10 17:36 — [note] session-close: no code changed under this SPEC
+
+The code changed in this session belongs to SPEC-20261210-1711 (mission providers) and SPEC-20261210-1713 (output polish), both archived with their journals. Under this SPEC only docs changed (activation, decisions 17:34/17:35, SNAPSHOT, main.md scope); no src/ or tests/ change yet. Next session starts the implementation from the SNAPSHOT.
+⎿ commit 516aec0
