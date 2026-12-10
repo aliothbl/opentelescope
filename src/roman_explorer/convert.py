@@ -30,8 +30,9 @@ from astropy.io import fits
 from astropy.wcs import WCS
 
 from . import __version__
+from ._fits import is_fits
 from ._meta import meta_number, meta_text
-from .errors import AstrometryWarning, NoWcsWarning, OutputExists
+from .errors import AstrometryWarning, NoWcsWarning, OutputExists, UnsupportedLevel
 from .io import RomanImage, open_image
 
 __all__ = ["SIP_ERROR_WARN_ARCSEC", "sip_error_arcsec", "to_fits"]
@@ -75,6 +76,11 @@ def to_fits(
     a truncated FITS under the final name.
     """
     path = Path(path)
+    if is_fits(path):
+        raise UnsupportedLevel(
+            f"{path.name} is already a FITS file (JWST/Hubble products are FITS): "
+            "open it directly in DS9, Aladin or astropy"
+        )
     target = _output_path(path, out)
     if target.resolve() == path.resolve():
         raise OutputExists(f"{target} is the input file; choose another output")

@@ -1,8 +1,23 @@
-# roman-explorer
+# OpenTelescope
 
-Search MAST for Nancy Grace Roman Space Telescope WFI images, download them, open them,
-make quick-look previews and convert them from ASDF to FITS, from Python or from the
-`roman` command line.
+> **Work in progress.** This project is under active development: the Roman core works
+> today, the other telescopes are being added in phases (see [Roadmap](#roadmap)), and
+> names, commands and options may still change before the first release on PyPI.
+
+Space-telescope images without having to learn Python. OpenTelescope gives you a few
+simple commands (and a small Python API) to **search** public archives, **download** the
+right file, **open** it, make a **preview** PNG and **convert** it to FITS, all running
+locally on your computer. It started with the Nancy Grace Roman Space Telescope and is
+growing to the other telescopes people use the most: the same commands, you only pick
+the mission.
+
+> **Naming.** OpenTelescope is the project's new name; the future site will live at
+> **opentelescope.click**. Until the rename lands in the code, the Python package is still
+> `roman-explorer` (`import roman_explorer`) and the command is still `roman`.
+
+## What works today
+
+Roman WFI images from MAST:
 
 - **Search** the `roman_wfi` archive by target name, coordinates, program, filter and
   product level (L1/L2/L3), with an on-disk cache of identical searches (24 h).
@@ -17,22 +32,56 @@ make quick-look previews and convert them from ASDF to FITS, from Python or from
   that DS9, Aladin and astropy read.
 
 Requests to MAST are retried with backoff when the archive is slow or temporarily
-unavailable. Reduction from L1 data, spectroscopy and a web interface are out of scope.
+unavailable. Reduction from L1 data and a web interface are out of scope.
+
+## Roadmap
+
+The project grows in phases. Each phase is a set of specs in [`docs/`](docs/PROGRAMS.md);
+the status below is updated as they land.
+
+| Phase | What it brings | Status |
+|---|---|---|
+| **1 — Roman core** | Search, download, open, preview and FITS conversion for Roman WFI, from Python and the `roman` command line | ✅ done |
+| **1.5 — More telescopes** | A *provider* per data archive behind the same commands (`--mission`): | 🚧 in progress |
+| | • MAST provider: **JWST** and **Hubble** images | 🚧 in progress |
+| | • **TESS** light curves and image cutouts (MAST) | 📋 planned |
+| | • ESA provider: **Gaia** star catalogs and **Euclid** images | 📋 planned |
+| | • **SDSS** images and spectra (great for teaching) | 📋 planned |
+| | • **Rubin/LSST**, once its data is publicly reachable | 📋 later |
+| **2 — Community** | PyPI release, a beginner-friendly CLI, notebook tutorials (EN/PT/ES), an automatic gallery and a static viewer, all free on GitHub | 📋 planned |
+| **2+ — AWS (optional)** | A hosted on-demand service at opentelescope.click, only if adoption justifies it (paid by the maintainer; contributions welcome) | 📋 last |
+
+### How the providers work
+
+Every telescope is described once (its archive, column names, product files and file
+format) and served by the provider of its archive:
+
+```
+roman search / download / info / preview / to-fits      <- same commands for everyone
+                    |
+          --mission roman | jwst | hst | tess | gaia | euclid | sdss | rubin
+                    |
+   MAST provider (Roman, JWST, Hubble, TESS)   ESA provider (Gaia, Euclid)   SDSS   Rubin
+```
+
+So adding a telescope means describing it and, if its archive is new, writing one
+provider; the commands you learned stay the same. `roman missions` lists the missions and
+whether each one is available yet.
 
 ## Install
 
 Python 3.11 or later. From the repository, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv add "roman-explorer @ git+https://github.com/aliothbl/roman-explorer"
+uv add "roman-explorer @ git+https://github.com/aliothbl/opentelescope"
 # or, as a standalone command-line tool:
-uv tool install "git+https://github.com/aliothbl/roman-explorer"
+uv tool install "git+https://github.com/aliothbl/opentelescope"
 ```
 
 or with pip:
 
 ```bash
-pip install "git+https://github.com/aliothbl/roman-explorer"
+pip install "git+https://github.com/aliothbl/opentelescope"
 ```
 
 ## Python example
@@ -73,6 +122,34 @@ roman preview <file>.asdf -o preview.png --axes
 roman to-fits <file>.asdf -o image.fits
 ```
 
+## Other telescopes (preview: JWST and Hubble)
+
+Phase 1.5 is under way: JWST and Hubble images from MAST already work with the same
+commands. Add `--mission jwst` or `--mission hst` (`roman missions` lists every mission
+and whether it is available yet):
+
+```bash
+roman missions
+roman search --mission jwst --program 1345 --instrument nircam --level L3 -o found.ecsv
+roman download --from found.ecsv              # the mission is read from the table
+roman info <file>_i2d.fits
+roman preview <file>_i2d.fits -o preview.png --axes
+```
+
+```python
+from roman_explorer import io, providers, viz
+
+found = providers.search("hst", program=12451, filter="F606W", level="L3", limit=5)
+paths = providers.download("hst", found[:1])  # _drc/_drz.fits
+viz.save_png(io.open_image(paths[0]), "hubble.png")
+```
+
+Levels mean the same for every mission: L1 raw exposure (JWST `_uncal`, Hubble `_raw`),
+L2 calibrated exposure (JWST `_cal`, Hubble `_flc`/`_flt`) and L3 combined image (JWST
+`_i2d`, Hubble `_drc`/`_drz`). JWST and Hubble files are already FITS, so `to-fits` is
+only for Roman. The JWST/Hubble column names were taken from the MAST documentation and
+are checked by `uv run pytest -m remote`.
+
 ## Cache and credentials
 
 - Search results and files are cached in `~/.cache/roman-explorer` (or
@@ -99,6 +176,11 @@ the `SCI` header as `WCSERRMX` (arcseconds), and a warning is shown when it exce
 Measured on real data (2026-12-09, program 1006, detector WFI01, F213 exposure
 `r0100601001001001001_0001_wfi01_f213_cal.asdf`): `WCSERRMX` = 0.0057″, about 5% of a
 WFI pixel (0.11″).
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome, especially from people who use these
+telescopes' data: open an issue describing what you would like to do with which mission.
 
 ## Development
 

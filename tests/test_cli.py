@@ -374,3 +374,83 @@ def test_real_process_shows_our_warnings(
     assert done.returncode == 0, done.stderr
     assert "warning: " in done.stderr
     assert "WCS" in done.stderr
+
+
+class TestMissions:
+    def test_missions_command(self, runner: CliRunner) -> None:
+        result = runner.invoke(app, ["missions"])
+        _ok(result)
+        assert "jwst" in result.output and "available" in result.output
+        assert "gaia" in result.output and "planned" in result.output
+
+    def test_search_mission_jwst(self, runner: CliRunner, tmp_path: Path) -> None:
+        FakeMast.outcomes = [
+            Table(
+                {
+                    "fileSetName": ["jw01345-o001_t021_nircam_clear-f200w"],
+                    "program": [1345],
+                    "instrume": ["NIRCAM"],
+                    "opticalElements": ["F200W;CLEAR"],
+                    "productLevel": ["3"],
+                }
+            )
+        ]
+        out = tmp_path / "found.ecsv"
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--mission",
+                "jwst",
+                "--instrument",
+                "nircam",
+                "--level",
+                "L3",
+                "-o",
+                str(out),
+            ],
+        )
+        _ok(result)
+        assert "jw01345-o001_t021_nircam_clear-f200w" in result.output
+        assert FakeMast.instances[-1].mission == "jwst"
+        assert Table.read(out, format="ascii.ecsv").meta["roman_explorer"]["mission"] == "jwst"
+
+    def test_download_mission_from_table(self, runner: CliRunner, tmp_path: Path) -> None:
+        dataset = "jw01345-o001_t021_nircam_clear-f200w"
+        FakeMast.outcomes = [
+            Table({"fileSetName": [dataset], "program": [1345], "productLevel": ["3"]})
+        ]
+        out = tmp_path / "found.ecsv"
+        _ok(
+            runner.invoke(
+                app,
+                [
+                    "search",
+                    "--mission",
+                    "jwst",
+                    "--program",
+                    "1345",
+                    "--level",
+                    "L3",
+                    "-o",
+                    str(out),
+                ],
+            )
+        )
+        name = f"{dataset}_i2d.fits"
+        FakeMast.files[dataset] = {name: b"x" * 100}
+        FakeMast.product_lists[dataset] = Table(
+            {"filename": [name], "uri": [f"mast/{dataset}/{name}"], "size": [100]}
+        )
+        result = runner.invoke(app, ["download", "--from", str(out), "--dest", str(tmp_path)])
+        _ok(result)
+        assert name in result.output
+
+    def test_default_mission_stays_roman(self, runner: CliRunner) -> None:
+        _ok(runner.invoke(app, ["search", "--program", "1"]))
+        assert FakeMast.instances[-1].mission == "roman_wfi"
+
+    def test_planned_mission_is_an_error(self, runner: CliRunner) -> None:
+        result = runner.invoke(app, ["search", "--mission", "gaia", "--program", "1"])
+        assert result.exit_code == 1
+        assert "planned" in result.output

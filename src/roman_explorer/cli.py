@@ -29,7 +29,7 @@ from roman_explorer.errors import RomanExplorerError, RomanExplorerWarning
 
 app = typer.Typer(
     name="roman",
-    help="Search, download, open, visualize and convert Roman WFI images.",
+    help="Search, download, open, visualize and convert Roman WFI images (and JWST/Hubble).",
     no_args_is_help=True,
     add_completion=False,
     # never print local variables in a traceback (they may hold the MAST token)
@@ -207,8 +207,18 @@ def search(
     radius: Annotated[
         str, typer.Option(help="Search radius, e.g. '3 arcmin' (at most 30 arcmin).")
     ] = "3 arcmin",
-    program: Annotated[int | None, typer.Option(help="Roman program number.")] = None,
-    filter: Annotated[str | None, typer.Option("--filter", help="WFI filter, e.g. F158.")] = None,
+    program: Annotated[
+        int | None, typer.Option(help="Program (proposal) number, e.g. 1006.")
+    ] = None,
+    filter: Annotated[
+        str | None, typer.Option("--filter", help="Filter, e.g. F158 (Roman), F200W (JWST).")
+    ] = None,
+    mission: Annotated[
+        str, typer.Option(help="Mission: roman, jwst or hst (see 'roman missions').")
+    ] = "roman",
+    instrument: Annotated[
+        str | None, typer.Option(help="Instrument, e.g. NIRCAM (JWST) or ACS (Hubble).")
+    ] = None,
     level: Annotated[Level, typer.Option(help="Product level.", case_sensitive=False)] = Level.L2,
     limit: Annotated[int, typer.Option(help="Maximum number of rows.")] = 5000,
     refresh: Annotated[
@@ -221,14 +231,19 @@ def search(
         bool, typer.Option("--overwrite", help="Replace an existing --output file.")
     ] = False,
 ) -> None:
-    """Search Roman WFI observations at MAST."""
-    from roman_explorer import archive
+    """Search observations at MAST (Roman WFI by default; --mission for JWST or Hubble)."""
+    from roman_explorer import archive, providers
 
-    if target is None and ra is None and program is None and filter is None:
-        raise typer.BadParameter("give at least one of --target, --ra/--dec, --program or --filter")
+    selected = providers.get_mission(mission)
+    if target is None and ra is None and program is None and filter is None and instrument is None:
+        raise typer.BadParameter(
+            "give at least one of --target, --ra/--dec, --program, --filter or --instrument"
+        )
     if output is not None and output.exists() and not overwrite:
         raise _error(f"{output} already exists; use --overwrite")
-    table = archive.search(
+    table = providers.search(
+        selected.name,
+        instrument=instrument,
         target=target,
         ra=ra,
         dec=dec,
@@ -247,7 +262,8 @@ def search(
     if len(table) == 0:
         typer.echo("no observations found", err=True)
         return
-    names = [archive._COLUMNS[name] for name in _SHOWN]
+    columns = archive._COLUMNS if selected.name == "roman" else selected.columns
+    names = [columns[name] for name in (*_SHOWN, "instrument") if name in columns]
     shown = [name for name in names if name in table.colnames] or table.colnames
     for line in table[shown].pformat(max_lines=-1, max_width=-1):
         typer.echo(line)
@@ -276,24 +292,41 @@ def download(
             show_default=False,
         ),
     ] = None,
+    mission: Annotated[
+        str | None,
+        typer.Option(
+            help="Mission of the IDs: roman, jwst or hst (default: the table's, else roman).",
+            show_default=False,
+        ),
+    ] = None,
 ) -> None:
-    """Download the science file (L2 _cal, L3 _coadd, L1 _uncal) of datasets."""
+    """Download the science file of datasets (Roman L2 _cal, L3 _coadd, L1 _uncal;
+    JWST _cal/_i2d/_uncal; Hubble _flc or _flt/_drc or _drz/_raw)."""
     from astropy.table import Table
 
-    from roman_explorer import archive
+    from roman_explorer import archive, providers
 
     if bool(ids) == (from_ is not None):
         raise typer.BadParameter("give dataset IDs or --from TABLE, not both or neither")
     products: Table | list[str] = list(ids or [])
+    chosen = mission
     if from_ is not None:
-        products = _read_search_table(from_, archive._COLUMNS["dataset"])
+        if chosen is None:
+            chosen = _table_mission(from_)
+        selected = providers.get_mission(chosen or "roman")
+        dataset_column = (
+            archive._COLUMNS["dataset"] if selected.name == "roman" else selected.columns["dataset"]
+        )
+        products = _read_search_table(from_, dataset_column)
+    selected = providers.get_mission(chosen or "roman")
     # one line per file on stderr, even without -v
     archive_logger = logging.getLogger("roman_explorer.archive")
     if archive_logger.getEffectiveLevel() > logging.INFO:
         archive_logger.setLevel(logging.INFO)
     # astroquery's progress bar goes to stdout: only on a terminal, so that the printed
     # paths stay clean when piped.
-    files = archive.download(
+    files = providers.download(
+        selected.name,
         products,
         dest,
         level=None if level is None else level.value,
@@ -306,7 +339,9 @@ def download(
 @app.command()
 @_handle_errors
 def info(
-    file: Annotated[Path, typer.Argument(help="Roman ASDF file (L1, L2 or L3).")],
+    file: Annotated[
+        Path, typer.Argument(help="Roman ASDF file (L1, L2 or L3) or JWST/Hubble FITS.")
+    ],
 ) -> None:
     """Show the level, filter, detector, exposure time, center and size of a file."""
     from roman_explorer.io import summary
@@ -317,7 +352,7 @@ def info(
 @app.command()
 @_handle_errors
 def preview(
-    file: Annotated[Path, typer.Argument(help="Roman L2 or L3 ASDF file.")],
+    file: Annotated[Path, typer.Argument(help="Roman L2/L3 ASDF file or JWST/Hubble FITS image.")],
     output: Annotated[Path, typer.Option("--output", "-o", help="PNG file to write.")],
     stretch: Annotated[str, typer.Option(help="Stretch: asinh, linear, log or sqrt.")] = "asinh",
     pmin: Annotated[float, typer.Option(help="Lower percentile of the scale.")] = 0.5,
@@ -372,6 +407,34 @@ def to_fits(
     from roman_explorer.convert import to_fits as convert
 
     typer.echo(str(convert(file, output, overwrite=overwrite)))
+
+
+@app.command()
+@_handle_errors
+def missions() -> None:
+    """List the telescopes (missions) and whether each one is available yet."""
+    from roman_explorer import providers
+
+    rows = [
+        (m.name, "available" if m.available else "planned", m.archive, m.title, m.description)
+        for m in providers.missions()
+    ]
+    widths = [max(len(row[i]) for row in rows) for i in range(4)]
+    for row in rows:
+        cells = [cell.ljust(width) for cell, width in zip(row[:4], widths, strict=True)]
+        typer.echo("  ".join([*cells, row[4]]))
+
+
+def _table_mission(path: Path) -> str | None:
+    """The mission recorded by ``roman search -o`` in an ECSV table, if any."""
+    from astropy.table import Table
+
+    try:
+        meta = Table.read(path, format="ascii.ecsv").meta
+    except Exception:
+        return None  # _read_search_table reports the problem
+    value = meta.get("roman_explorer", {}).get("mission")
+    return str(value) if value else None
 
 
 def _read_search_table(path: Path, dataset_column: str) -> Any:

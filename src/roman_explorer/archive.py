@@ -257,8 +257,9 @@ def download(
 # --- MAST access -------------------------------------------------------------------------
 
 
-def _client(settings: Settings) -> Any:
-    """The MAST client, configured with ``settings.timeout``.
+def _client(settings: Settings, mission: str = MISSION) -> Any:
+    """The MAST client for ``mission`` (default ``roman_wfi``), configured with
+    ``settings.timeout``.
 
     astroquery reads ``conf.timeout`` only when the client is built (and accepts whole
     seconds only), and checks it after the response arrives. The client is therefore
@@ -269,9 +270,9 @@ def _client(settings: Settings) -> Any:
     token = config.mast_token()
     with mast_conf.set_temp("timeout", math.ceil(settings.timeout)):
         if token is None:
-            client = MastMissions(mission=MISSION)
+            client = MastMissions(mission=mission)
         else:
-            client = MastMissions(mission=MISSION, mast_token=token)
+            client = MastMissions(mission=mission, mast_token=token)
     session = getattr(client, "_session", None)
     if isinstance(session, requests.Session):
         adapter = _TimeoutAdapter(settings.timeout)
