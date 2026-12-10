@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 21:14
-**Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
-**Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
-**Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
-**Current blocker:** release run 48629417696 failed at TestPyPI with `invalid-publisher` (nothing uploaded): the user must fix the pending publisher on test.pypi.org (repository `opentelescope`, workflow `release.yml`, environment `testpypi`) and check pypi.org (environment `pypi`); then `gh run rerun 48629417696 --failed`
-**On resume, read:** this SPEC's main.md + LOG 18:23 and the latest decision + .github/workflows/release.yml header. Do NOT run `close` before the rc1 run is green.
+**Last updated:** 2026-12-10 21:15
+**Where I am:** COMPLETE. 0.1.0rc2 published on PyPI (release run 48653072538 green: build → TestPyPI → install on 3 OS → PyPI; checked with uvx). rc1 burned on TestPyPI (dependency-confusion fix b0705ff). `__version__` back to 0.1.0.dev0. Gotchas TestPyPI dependency confusion and pip index cache added to cli.md (user 21:15).
+**Next step:** `specctl close` → push → PR to main (docs-gate passes once docs/active/ is empty).
+**Last decision:** user 21:13 — next version 0.1.0.dev0; 21:14 — close the SPEC
+**Current blocker:** none
+**On resume, read:** digest.md (archived).
 
 ### Phases
 | # | Description | Status | Updated |
@@ -173,3 +173,8 @@ Checked from here: https://pypi.org/pypi/roman-explorer/json lists 0.1.0rc2 with
 
 User 2026-12-10 21:13 picked "0.1.0.dev0 (Recomendado)" for the version after the rc2 release: `__version__` back to 0.1.0.dev0 (sorts before 0.1.0rc2; the next step is 0.1.0 final; CHANGELOG keeps `## [0.1.0] — unreleased`). Suite 460 passed, 1 skipped. User 21:14: "aproveita e fecha a spec".
 ⎿ commit 1af2fe8+dirty · 1 file changed, 1 insertion(+), 1 deletion(-)
+
+## 2026-12-10 21:15 — [completion] release-pypi delivered: 0.1.0rc2 on PyPI
+
+All five criteria delivered. (1) 0.1.0rc2 published on PyPI by release.yml with Trusted Publishing (run 48653072538; checked with uvx from pypi.org). (2) pipx install test green on ubuntu/macos/windows in CI and in the release install check. (3) public API frozen and documented (API.md, SemVer, CHANGELOG, snapshot test). (4) `since` filter, inclusive UTC, every mission, in cache keys. (5) product size on request (`with_size` / `--with-size`). Version back to 0.1.0.dev0. User 21:15 approved gotchas: TestPyPI dependency confusion, pip index cache (cli.md). Not recorded (user did not pick them): pending-publisher edits, burned versions.
+⎿ commit 0f34e27+dirty · 2 files changed, 8 insertions(+), 6 deletions(-)
