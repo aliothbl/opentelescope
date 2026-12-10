@@ -10,4 +10,4 @@
 - io — open Roman ASDF (L1/L2/L3) and other missions' FITS, and convert to FITS (forbidden aliases: asdf→io, convert→io, fits→io)
 - viz — stretch, normalization and PNG preview (forbidden aliases: preview→viz, png→viz)
 - cli — the `roman` command line (forbidden aliases: commands→cli)
-- docs — community-facing docs and the GitHub Pages site: READMEs, notebook tutorials, gallery, viewer, adoption signals (forbidden aliases: tutorials→docs, gallery→docs, site→docs)
+- docs — community-facing docs and the project site (opentelescope.click; gallery tiles may stay on GitHub Pages): READMEs, landing, notebook tutorials, gallery, viewer, adoption signals (forbidden aliases: tutorials→docs, gallery→docs, site→docs)
