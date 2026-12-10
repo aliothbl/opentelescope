@@ -122,6 +122,34 @@ roman preview <file>.asdf -o preview.png --axes
 roman to-fits <file>.asdf -o image.fits
 ```
 
+## Other telescopes (preview: JWST and Hubble)
+
+Phase 1.5 is under way: JWST and Hubble images from MAST already work with the same
+commands. Add `--mission jwst` or `--mission hst` (`roman missions` lists every mission
+and whether it is available yet):
+
+```bash
+roman missions
+roman search --mission jwst --program 1345 --instrument nircam --level L3 -o found.ecsv
+roman download --from found.ecsv              # the mission is read from the table
+roman info <file>_i2d.fits
+roman preview <file>_i2d.fits -o preview.png --axes
+```
+
+```python
+from roman_explorer import io, providers, viz
+
+found = providers.search("hst", program=12451, filter="F606W", level="L3", limit=5)
+paths = providers.download("hst", found[:1])  # _drc/_drz.fits
+viz.save_png(io.open_image(paths[0]), "hubble.png")
+```
+
+Levels mean the same for every mission: L1 raw exposure (JWST `_uncal`, Hubble `_raw`),
+L2 calibrated exposure (JWST `_cal`, Hubble `_flc`/`_flt`) and L3 combined image (JWST
+`_i2d`, Hubble `_drc`/`_drz`). JWST and Hubble files are already FITS, so `to-fits` is
+only for Roman. The JWST/Hubble column names were taken from the MAST documentation and
+are checked by `uv run pytest -m remote`.
+
 ## Cache and credentials
 
 - Search results and files are cached in `~/.cache/roman-explorer` (or

@@ -76,3 +76,7 @@ class AstrometryWarning(RomanExplorerWarning):
 
 class TruncatedSearchWarning(RomanExplorerWarning):
     """A search returned ``limit`` rows: MAST may have more matching observations."""
+
+
+class MissionNotAvailable(RomanExplorerError, ValueError):
+    """The mission is unknown, or planned but not supported yet (see ``roman missions``)."""

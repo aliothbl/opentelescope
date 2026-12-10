@@ -1,4 +1,7 @@
-"""Open Roman WFI ASDF files (FR-7 to FR-10).
+"""Open Roman WFI ASDF files (FR-7 to FR-10), and JWST/Hubble FITS images.
+
+FITS files (``.fits``) are read by :mod:`roman_explorer._fits` into the same
+:class:`RomanImage` / :class:`ImageSummary`, so ``viz`` and the CLI work for them too.
 
 * :func:`open_image` returns a :class:`RomanImage` for L2 (``ImageModel``, one detector) and
   L3 (``MosaicModel``) files: image, uncertainty, quality flags, WCS, metadata and unit.
@@ -36,6 +39,7 @@ from numpy.typing import NDArray
 from roman_datamodels import datamodels as dm
 from roman_datamodels.dqflags import pixel as dqflags
 
+from ._fits import fits_meta, fits_summary, is_fits, open_fits_image
 from ._meta import meta_number, meta_text
 from .errors import UnreadableFile, UnsupportedLevel
 
@@ -143,6 +147,9 @@ def open_image(
             image (catalog, reference file...).
     """
     path = Path(path)
+    if is_fits(path):
+        image: RomanImage = open_fits_image(path, apply_dq=apply_dq, bad_bits=bad_bits)
+        return image
     with _open(path) as model:
         level = _level(model, path)
         if level == "L1":
@@ -182,6 +189,8 @@ def read_meta(path: Path | str) -> dict[str, Any]:
         UnsupportedLevel: a Roman product without metadata.
     """
     path = Path(path)
+    if is_fits(path):
+        return fits_meta(path)
     with _open(path) as model:
         node = getattr(model, "meta", None)
         if not isinstance(node, Mapping):
@@ -201,6 +210,9 @@ def summary(path: Path | str) -> ImageSummary:
         UnsupportedLevel: a Roman product that is not a WFI image (catalog, reference...).
     """
     path = Path(path)
+    if is_fits(path):
+        fits_info: ImageSummary = fits_summary(path)
+        return fits_info
     with _open(path) as model:
         level = _level(model, path)
         meta = model.meta

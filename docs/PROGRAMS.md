@@ -3,7 +3,7 @@
 > GENERATED — specctl index — DO NOT EDIT
 
 ## multi-mission — open · 0/5 · owner @aliothbl
-- ready: SPEC-20261210-1711-mission-providers-mast
+- in progress: SPEC-20261210-1711-mission-providers-mast
 - blocked: SPEC-20261210-1713-tess-light-curves (waits on SPEC-20261210-1711-mission-providers-mast), SPEC-20261210-1714-esa-gaia-euclid (waits on SPEC-20261210-1711-mission-providers-mast), SPEC-20261210-1715-sdss-provider (waits on SPEC-20261210-1711-mission-providers-mast), SPEC-20261210-1716-rubin-provider (waits on SPEC-20261210-1714-esa-gaia-euclid)
 
 ## roman-community — open · 0/8 · owner @aliothbl

@@ -15,12 +15,15 @@
 | src/roman_explorer/_meta.py | io | placeholder-aware meta readers shared by io and convert |
 | src/roman_explorer/convert.py | io | ASDF → FITS (SCI/ERR/DQ) with SIP WCS and `WCSERRMX` |
 | src/roman_explorer/viz.py | viz | `preview` (figure, RA/Dec axes) and `save_png` (reduced PNG) |
-| src/roman_explorer/cli.py | cli | `roman` typer app: search, download, info, preview, to-fits |
+| src/roman_explorer/providers/ | archive | mission registry (available + planned), `Provider` protocol, `MastProvider` (Roman delegates to `archive`; JWST/HST reuse its client, retry, cache and `_fetch`) |
+| src/roman_explorer/_fits.py | io | JWST/HST FITS images into `RomanImage`/`ImageSummary` (SCI/ERR/DQ, DQ from WHT for combined products, astropy WCS) |
+| src/roman_explorer/cli.py | cli | `roman` typer app: search, download, info, preview, to-fits, missions; `--mission` on search/download |
 | src/roman_explorer/errors.py | (shared) | package errors and warnings used by every module |
 | tests/ | (all) | offline suite (synthetic ASDF in conftest, fake MAST in fakes.py); `tests/remote/` hits the real MAST and saves the `roman_wfi` column list to `tests/data/` |
 | scripts/, .claude/ | (no feature) | spec-system tooling (specctl, hooks, skills) |
 
 ## Cross-cutting flows
 
+- Multi-mission: cli `--mission` → providers.get_mission → provider (MAST: archive for Roman, generic MastMissions for JWST/HST) → io dispatches `.fits` to `_fits`.
 - Main flow: cli search → archive.search (MAST) → cli download → archive.download (file cache) → io.summary / viz / convert.to_fits → FITS for DS9.
 - Errors: every module raises `errors.*`; cli turns them into `error: ...` (exit 1) and warnings into `warning: ...`.
