@@ -99,6 +99,17 @@ Prices used: Lambda US$ 0.20/M requests, US$ 0.0000166667/GB-s x86 (arm64 ~20 % 
 
 **Cost and abuse safeguards (before opening to the public).** AWS Budgets with e-mail alerts at 50/80/100 % and forecast; reserved concurrency 5; per-IP rate limit in WAF (included in flat-rate plans) or API Gateway throttling (e.g. 20 req/s, burst 40); previews only for L2/L3 at a fixed maximum size, files above a configurable limit (e.g. 2 GB) refused with a friendly message; S3 lifecycle deleting previews not read for 180 days (or Intelligent-Tiering); 7-day log retention; a `User-Agent` naming the service on MAST calls.
 
+**Data model (from the draft).**
+
+| Entity | Fields |
+|---|---|
+| SearchResult (API JSON) | mission, dataset_id, target, instrument, filter, level, obs_date, size_bytes, mast_url |
+| Preview (S3 object) | key `previews/<mission>/<dataset>/<stretch>-<size>.webp` + metadata: data credit, generation date, roman_explorer version |
+
+`obs_date` and `size_bytes` come from the `since` filter and the on-request product size of SPEC-20261209-0845-release-pypi (`search(..., with_size=True)`), so the API adds no search logic of its own.
+
+**Alternatives rejected in the draft.** (1) Next.js with server-side rendering: needs a server or Lambda@Edge for pages that are static. (2) Mirroring FITS/ASDF files in a project bucket: expensive and redundant with `stpubdata`. (3) An EC2/Lightsail server always on: fixed cost above the expected use plus OS upkeep; re-evaluate if new previews stay above ~50 k/month. (4) Fargate: fixed cost close to EC2 without Lambda's simplicity.
+
 **Candidate criteria (from the draft).** `/api/search` returns the same JWST/Hubble results as `roman search`; `/api/preview` generates once and the second call shows `x-cache: Hit from cloudfront`; no `.fits`/`.asdf` object in any project bucket; reserved concurrency, throttling and log retention set; first month under US$ 5 at low traffic.
 
 Sources: [AWS Open Data: JWST](https://registry.opendata.aws/mast-jwst/), [Hubble](https://registry.opendata.aws/mast-hst/), [TESS](https://registry.opendata.aws/mast-tess/), [STScI](https://registry.opendata.aws/collab/stsci/); [Lambda pricing](https://aws.amazon.com/lambda/pricing/); [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/); [CloudFront pay-as-you-go](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go), [flat-rate plans](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html); [t4g.small us-east-1](https://calculator.holori.com/aws/ec2/t4g.small/us-east-1); [public IPv4 charge](https://aws.amazon.com/vpc/pricing/).
