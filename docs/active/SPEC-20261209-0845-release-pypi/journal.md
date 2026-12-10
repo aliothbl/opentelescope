@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:15
-**Where I am:** criteria 3 (public API, commit 0277185), 4 and 5 (b6931a5) done and verified; criteria 1–2 pending
-**Next step:** criterion 2 — `tests/test_install.py` (build the wheel with `uv build`, install it with pipx into a clean environment, `roman --help` exits 0) + CI job on ubuntu/macos/windows; then criterion 1 (`.github/workflows/release.yml`: needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
-**Last decision:** user 18:04 — `since` includes the day (LOG 18:04); public API = top-level names + module `__all__`, frozen by tests/data/public_api.json (LOG 18:08 completion)
+**Last updated:** 2026-12-10 18:14
+**Where I am:** criteria 3, 4, 5 done and verified; criterion 2 implemented (commit 0054686: tests/test_install.py + `install` CI job on ubuntu/macos/windows), local pipx run 4 passed — to be marked only after the CI matrix is green (LOG 18:13); criterion 1 pending
+**Next step:** push feat/release-pypi (user's OK) → check the `install` job on the three OS → `specctl verify` criterion 2; then criterion 1 (`.github/workflows/release.yml`: tag `v*` → uv build → TestPyPI → PyPI with Trusted Publishing; needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi`/`testpypi` environments)
+**Last decision:** user 18:08 — install test: offline uv mode in the default suite (skips without cache), pipx mode with network in a CI matrix (LOG 18:13)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04 and 18:08 + API.md. Open design point for criterion 2: the default suite is offline (conftest), while an install test needs packages — decide between installing from the uv cache offline and a marker run only by the verify/CI job.
+**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04, 18:08, 18:13 + API.md + tests/test_install.py docstring.
 
 ### Phases
 | # | Description | Status | Updated |
@@ -15,7 +15,7 @@
 | 1 | Public API `__all__` + docs + SemVer + changelog | done (0277185) | 2026-12-10 18:15 |
 | 2 | `since` filter (+ cache key) | done (b6931a5) | 2026-12-10 18:02 |
 | 3 | Product size in results | done (b6931a5) | 2026-12-10 18:02 |
-| 4 | Install test matrix (Linux/macOS/Windows) | pending | 2026-12-10 18:15 |
+| 4 | Install test matrix (Linux/macOS/Windows) | implemented, CI pending (0054686) | 2026-12-10 18:14 |
 | 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | pending | 2026-12-10 18:15 |
 
 ### Confirmed facts / Likely inferences / Open questions
@@ -107,3 +107,12 @@ User 2026-12-10 18:04: "sim, inclui o dia, segue pro critério 3" — `since` is
 Criterion 3 done (commit 0277185, verify PASS). Public API = `roman_explorer.__all__` (search, download, missions, open_image, preview, save_png, to_fits, Settings, __version__ + modules archive, config, convert, errors, ids, io, providers, viz) and each public module's `__all__` (errors and config gained one; archive adds Since, OBS_DATE_COLUMN, SIZE_COLUMN). Top-level search/download are the multi-mission `providers` functions (mission first: `rx.search("roman", ...)`); `archive.search` stays the Roman-only API. Names are imported lazily (PEP 562 `__getattr__`), so `import roman_explorer` loads no roman_datamodels/astroquery/matplotlib/asdf (tested in a subprocess) and `roman --help` start-up is unchanged. `__all__` is a literal list (ruff cannot read a computed one), checked against `_EXPORTS` + `_MODULES` by the test.
 API.md (root) documents every public name, search-result columns and the versioning policy: SemVer; 1.0+ breaks only in a major; 0.x may break in a minor, never in a patch, always under **Breaking** in CHANGELOG.md; deprecate first with DeprecationWarning when possible; CLI follows the same rules; not covered: `_` names, message wording, MAST's own columns, cache layout. CHANGELOG.md (Keep a Changelog) starts at `## [0.1.0] — unreleased`. tests/test_public_api.py (19 tests) freezes the names in tests/data/public_api.json: removing a name fails until CHANGELOG + snapshot are updated (enforces the SPEC invariant); adding one fails until API.md documents it. README links API.md/CHANGELOG and lists --since/--with-size. Suite 456 passed, ruff/mypy clean.
 ⎿ commit 0277185+dirty · 2 files changed, 13 insertions(+), 2 deletions(-)
+
+## 2026-12-10 18:13 — [note] Criterion 2: install test and CI matrix implemented; mark after CI
+
+Criterion 2 implemented (commit after 73961e1, "test: install test ..."), not yet marked: its evidence is the new `install` CI job (ubuntu/macos/windows, Python 3.11, pipx mode), which needs a push.
+Design (user 18:08: "sim, segue assim pro critério 2"): tests/test_install.py builds the wheel (`uv build --wheel`), checks its contents (package, py.typed, `roman = roman_explorer.cli:app`, Name/Version/Requires-Python/License-Expression, no tests/docs/scripts), installs it into a throwaway tool dir and runs `roman --help`, `--version`, `missions` from outside the checkout with a private cache. Mode by ROMAN_EXPLORER_INSTALL_TEST: `uv-offline` (default suite; `uv tool install --offline`; skip when the uv cache lacks packages) or `pipx` (CI; pipx, else `uvx pipx`; network; never skips). ROMAN_EXPLORER_INSTALL_TARGET can point at `roman-explorer==X` after the PyPI release.
+Findings: (1) no pipx on this machine → `uvx pipx` fallback; (2) pipx refuses a PIPX_HOME that others can write — with umask 002 its venvs/ is group-writable — so the test runs subprocesses with umask 022 (POSIX); (3) the first offline run skipped (uv cache lacked asdf-astropy index data); after the networked pipx run the offline mode installs in ~2 s; (4) `py.typed` was missing (package is mypy-strict) → added (PEP 561).
+Local evidence 18:2x: `ROMAN_EXPLORER_INSTALL_TEST=pipx uv run pytest tests/test_install.py` → 4 passed in 97 s (real pipx install with downloads); default suite 460 passed, ruff/mypy clean.
+Why not marked now: a skipped run exits 0, so `specctl verify` could mark the criterion without any install; it will be marked after the CI matrix is green.
+⎿ commit 0054686
