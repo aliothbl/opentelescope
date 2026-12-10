@@ -62,7 +62,7 @@ The manual tests of SPEC-20261210-1711 showed three details in what users see: `
 
 ## Acceptance criteria
 
-- [ ] Counts read `1 row`/`2 rows` and `1 observation`/`2 observations` in the truncation warning (Roman and other MAST missions), `wrote … to` and the search summary | verify: `uv run pytest tests/test_archive.py tests/test_providers.py tests/test_cli.py -k "plural or truncat or observation"`
-- [ ] With the progress bar shown, a download prints one line per file (our label in the bar, no astroquery `Downloading URL` header, no separate `downloading` log line); without it, the `downloading` log line is unchanged; astroquery's class is restored after each download | verify: `uv run pytest tests/test_archive.py -k "progress"`
-- [ ] The viz and FITS tests raise no `PendingDeprecationWarning` from matplotlib and the PNGs are unchanged | verify: `uv run pytest tests/test_viz.py tests/test_fits_io.py -W error::PendingDeprecationWarning`
-- [ ] The whole offline suite, lint and types pass | verify: `uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src`
+- [x] Counts read `1 row`/`2 rows` and `1 observation`/`2 observations` in the truncation warning (Roman and other MAST missions), `wrote … to` and the search summary (2026-12-10 17:17, commit `1782431`, verify: exit 0) | verify: `uv run pytest tests/test_archive.py tests/test_providers.py tests/test_cli.py -k "plural or truncat or observation"`
+- [x] With the progress bar shown, a download prints one line per file (our label in the bar, no astroquery `Downloading URL` header, no separate `downloading` log line); without it, the `downloading` log line is unchanged; astroquery's class is restored after each download (2026-12-10 17:17, commit `1782431`, verify: exit 0) | verify: `uv run pytest tests/test_archive.py -k "progress"`
+- [x] The viz and FITS tests raise no `PendingDeprecationWarning` from matplotlib and the PNGs are unchanged (2026-12-10 17:17, commit `1782431`, verify: exit 0) | verify: `uv run pytest tests/test_viz.py tests/test_fits_io.py -W error::PendingDeprecationWarning`
+- [x] The whole offline suite, lint and types pass (2026-12-10 17:17, commit `1782431`, verify: exit 0) | verify: `uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src`
