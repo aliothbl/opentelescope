@@ -1,13 +1,13 @@
 # SPEC-20261210-1713: output polish
 
-**Status:** active
+**Status:** done
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-10 17:13
 **Activated:** 2026-12-10 17:13
-**Completed:** —
+**Completed:** 2026-12-10 17:18
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `6dc6b3e`
 **Keywords:** plural, progress-bar, astroquery, matplotlib, set_bad, with_extremes, output
 **Features:** archive, viz, cli
 **Branch:** fix/output-polish

@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 17:17
-**Where I am:** all 4 criteria [x] (commit `1782431`); live terminal/piped checks done (LOG 17:17)
-**Next step:** user decides the close; then R.7 Completed in features archive/viz/cli and the PR (base: feat/mission-providers, or main once PR #3 is merged)
+**Last updated:** 2026-12-10 17:18
+**Where I am:** COMPLETE — 4/4 criteria [x] (`1782431`); completion logged; R.7 done in features archive/viz/cli; user authorized close + PR (17:18)
+**Next step:** `specctl close`, then push fix/output-polish and open the PR to main (PR #3 already merged)
 **Last decision:** label astroquery's progress bar with our text (LOG 17:17)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG 17:17 entries
+**On resume, read:** digest.md (after close)
 
 ### Phases
 | # | Description | Status | Updated |
@@ -61,3 +61,8 @@ Commit 1782431. Criteria 4/4 [x] via specctl verify. Suite 398 passed (was 388),
 
 session-close hook check: the only code commit of this SPEC is 1782431; its journal entries (decision + note at 17:17) and SNAPSHOT were written and committed afterwards in ebef440. Nothing changed in src/ or tests/ since. State: 4/4 criteria [x], waiting for the user to decide close + push/PR.
 ⎿ commit ebef440
+
+## 2026-12-10 17:18 — [completion] Output polish delivered: plurals, one line per download, matplotlib with_extremes
+
+Delivered in 1782431: archive._count plurals (truncation warning in archive and providers/mast, CLI "wrote … to" and search summary); progress bar headed by our label with the duplicate log line skipped (archive._progress_label); viz with_extremes instead of set_bad. Criteria 4/4 [x]. Suite 398 passed, warnings 77 → 9, lint/format/mypy clean; PNGs pixel-identical; live terminal and piped checks OK (LOG 17:17). R.7: Completed in features archive/viz/cli; DEC-20261210-1717-label-astroquery-progress-bar; gotchas in archive (bar header not a log record) and viz (set_bad) — user-approved 17:19. User authorized close + PR ("pode fechar a spec e abrir o PR", 17:18).
+⎿ commit 6dc6b3e+dirty · 3 files changed, 6 insertions(+)
