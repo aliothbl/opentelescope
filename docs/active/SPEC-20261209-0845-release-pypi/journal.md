@@ -2,21 +2,21 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:03
-**Where I am:** criteria 4 (`since`) and 5 (`with_size`) done and verified (commit b6931a5); criteria 1–3 pending
-**Next step:** criterion 3 — public API `__all__` in `roman_explorer/__init__.py` (search, download, open, preview, to-fits), docs page, SemVer policy, CHANGELOG, `tests/test_public_api.py`; then 2 (install matrix), then 1 (release workflow: needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
-**Last decision:** `since` inclusive (>=) in UTC; date column per mission; `obs_date` on every result; `size_bytes` on request (LOG 18:02 — semantics to confirm with the user)
+**Last updated:** 2026-12-10 18:15
+**Where I am:** criteria 3 (public API, commit 0277185), 4 and 5 (b6931a5) done and verified; criteria 1–2 pending
+**Next step:** criterion 2 — `tests/test_install.py` (build the wheel with `uv build`, install it with pipx into a clean environment, `roman --help` exits 0) + CI job on ubuntu/macos/windows; then criterion 1 (`.github/workflows/release.yml`: needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
+**Last decision:** user 18:04 — `since` includes the day (LOG 18:04); public API = top-level names + module `__all__`, frozen by tests/data/public_api.json (LOG 18:1x completion)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG 17:34, 18:02 + docs/features/archive.md (providers, CAOM fallback). Keep MAST probes small (program filter, limit ≤ 3, socket timeout): an unfiltered count query hung > 300 s.
+**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04 and the criterion-3 completion + API.md. Open design point for criterion 2: the default suite is offline (conftest), while an install test needs packages — decide between installing from the uv cache offline and a marker run only by the verify/CI job.
 
 ### Phases
 | # | Description | Status | Updated |
 |---|---|---|---|
-| 1 | Public API `__all__` + docs + SemVer + changelog | pending | 2026-12-10 18:02 |
+| 1 | Public API `__all__` + docs + SemVer + changelog | done (0277185) | 2026-12-10 18:15 |
 | 2 | `since` filter (+ cache key) | done (b6931a5) | 2026-12-10 18:02 |
 | 3 | Product size in results | done (b6931a5) | 2026-12-10 18:02 |
-| 4 | Install test matrix (Linux/macOS/Windows) | pending | 2026-12-10 18:02 |
-| 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | pending | 2026-12-10 18:02 |
+| 4 | Install test matrix (Linux/macOS/Windows) | pending | 2026-12-10 18:15 |
+| 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | pending | 2026-12-10 18:15 |
 
 ### Confirmed facts / Likely inferences / Open questions
 <!-- anti-hallucination by structure: separate what is KNOWN (verified in code/tests) from what is a GUESS (inferred) from what is OPEN. Never treat an inference as a fact. -->
@@ -90,3 +90,20 @@ Criteria 4 and 5 done (commit b6931a5, verify PASS 18:02). Choices made while im
 - CLI: `roman search --since DATE --with-size`; the printed table shows `obs_date`/`size_bytes` only when asked. `--since` alone does not count as a search criterion (a whole-archive date query hung > 300 s in the probe).
 Live check 18:00 (real MAST, --refresh): Roman program 1006 L2 since 2026-11-09T12:00 → 3 rows from 12:01:47, ~207 MB each; JWST 2731 L3 since 2022-06-05 → only the MIRI mosaic (2022-06-11), 130.8 MB; Hubble M51 WFC3 F160W since 2015 → 3 rows 2021–2026, ~16.6 MB, no CatalogFallbackWarning (the HST mission index answered again). Suite 437 passed (was 398), ruff/mypy clean.
 ⎿ commit b6931a5+dirty · 2 files changed, 11 insertions(+), 3 deletions(-)
+
+## 2026-12-10 18:05 — [decision] User confirms since includes the day
+
+User 2026-12-10 18:04: "sim, inclui o dia, segue pro critério 3" — `since` is inclusive (on or after the date, UTC), as implemented in b6931a5; criterion 4's wording "after the date" is read as "on or after".
+⎿ commit b2a892d
+
+## 2026-12-10 18:07 — [note] verify: 1/3 criteria passed (commit `0277185`)
+
+- FAIL: Tag `v*` publishes sdist and wheel to PyPI through Trusted …
+- FAIL: `pipx install roman-explorer` on a clean environment instal…
+- PASS: The public API (search, download, open, preview, to-fits) i…
+
+## 2026-12-10 18:08 — [completion] Criterion 3: public API, API.md, SemVer policy, CHANGELOG
+
+Criterion 3 done (commit 0277185, verify PASS). Public API = `roman_explorer.__all__` (search, download, missions, open_image, preview, save_png, to_fits, Settings, __version__ + modules archive, config, convert, errors, ids, io, providers, viz) and each public module's `__all__` (errors and config gained one; archive adds Since, OBS_DATE_COLUMN, SIZE_COLUMN). Top-level search/download are the multi-mission `providers` functions (mission first: `rx.search("roman", ...)`); `archive.search` stays the Roman-only API. Names are imported lazily (PEP 562 `__getattr__`), so `import roman_explorer` loads no roman_datamodels/astroquery/matplotlib/asdf (tested in a subprocess) and `roman --help` start-up is unchanged. `__all__` is a literal list (ruff cannot read a computed one), checked against `_EXPORTS` + `_MODULES` by the test.
+API.md (root) documents every public name, search-result columns and the versioning policy: SemVer; 1.0+ breaks only in a major; 0.x may break in a minor, never in a patch, always under **Breaking** in CHANGELOG.md; deprecate first with DeprecationWarning when possible; CLI follows the same rules; not covered: `_` names, message wording, MAST's own columns, cache layout. CHANGELOG.md (Keep a Changelog) starts at `## [0.1.0] — unreleased`. tests/test_public_api.py (19 tests) freezes the names in tests/data/public_api.json: removing a name fails until CHANGELOG + snapshot are updated (enforces the SPEC invariant); adding one fails until API.md documents it. README links API.md/CHANGELOG and lists --since/--with-size. Suite 456 passed, ruff/mypy clean.
+⎿ commit 0277185+dirty · 2 files changed, 13 insertions(+), 2 deletions(-)
