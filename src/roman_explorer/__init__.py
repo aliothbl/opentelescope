@@ -20,7 +20,7 @@ import importlib
 import logging
 from typing import TYPE_CHECKING, Any
 
-__version__ = "0.1.0rc2"
+__version__ = "0.1.0.dev0"
 
 # A library does not configure handlers: the application (e.g. the CLI) configures logging.
 logging.getLogger(__name__).addHandler(logging.NullHandler())

@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 21:13
+**Last updated:** 2026-12-10 21:14
 **Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
 **Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
 **Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
@@ -168,3 +168,8 @@ The PyPI pending publisher had the workflow typed as `elease.yml` (user pasted t
 
 Checked from here: https://pypi.org/pypi/roman-explorer/json lists 0.1.0rc2 with roman_explorer-0.1.0rc2-py3-none-any.whl and roman_explorer-0.1.0rc2.tar.gz; `uvx --refresh --from roman-explorer==0.1.0rc2 --index-url https://pypi.org/simple/ roman --version` → `roman-explorer 0.1.0rc2`. Criterion 1 proven by a real publication (user's 18:23 choice). Next: the user picks the next dev version, then close.
 ⎿ commit f377401
+
+## 2026-12-10 21:14 — [decision] Next version 0.1.0.dev0; close the SPEC
+
+User 2026-12-10 21:13 picked "0.1.0.dev0 (Recomendado)" for the version after the rc2 release: `__version__` back to 0.1.0.dev0 (sorts before 0.1.0rc2; the next step is 0.1.0 final; CHANGELOG keeps `## [0.1.0] — unreleased`). Suite 460 passed, 1 skipped. User 21:14: "aproveita e fecha a spec".
+⎿ commit 1af2fe8+dirty · 1 file changed, 1 insertion(+), 1 deletion(-)
