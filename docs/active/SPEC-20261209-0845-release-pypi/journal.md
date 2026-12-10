@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:22
-**Where I am:** criteria 3, 4, 5 verified; criterion 2 (0054686) waiting for the `install` CI job (run 48626114558, pushed 18:16); criterion 1 implemented (efd3485: release.yml, sdist trimmed), not marked — real publication needs the owner's setup (LOG 18:18 note)
-**Next step:** CI result → `specctl verify` criterion 2; ask the user how to close criterion 1 (first real release now vs. file check + release after merge); push efd3485; then `/spec close`
-**Last decision:** user 18:08 — install test design (LOG 18:13)
-**Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04, 18:08, 18:13 18:18 + .github/workflows/release.yml header + README "Releasing".
+**Last updated:** 2026-12-10 18:25
+**Where I am:** criteria 3–5 verified; criterion 2 green in CI (run 48626114558, three OS) — marked by the next `verify`; criterion 1: version 0.1.0rc1 committed, release.yml accepts pre-releases; waiting for the owner's one-time setup, then the tag `v0.1.0rc1`
+**Next step:** owner: trusted publishers on pypi.org and test.pypi.org (aliothbl/opentelescope, release.yml, environments pypi/testpypi) + GitHub environments testpypi and pypi → push tag v0.1.0rc1 (asked to the user; publishing is irreversible) → watch the release run → `specctl verify` (criteria 1, 2) → after rc: set the next dev version → `/spec close`
+**Last decision:** user 18:23 — prove criterion 1 with a 0.1.0rc1 release from the branch (LOG 18:23)
+**Current blocker:** owner setup on PyPI/TestPyPI/GitHub (only the user can do it)
+**On resume, read:** this SPEC's main.md + LOG 18:13, 18:18, 18:23 + .github/workflows/release.yml header + README "Releasing".
 
 ### Phases
 | # | Description | Status | Updated |
@@ -123,3 +123,8 @@ Criterion 1 implemented in commit efd3485, not marked. `.github/workflows/releas
 Found: the sdist carried docs/ (SPEC evidence), .claude/, CI files: 9.5 MB → restricted with `[tool.hatch.build.targets.sdist] include` to src, tests, API.md, CHANGELOG.md, README.md, LICENSE, pyproject.toml (98 KB; hatchling always adds .gitignore); `test_sdist_contents` guards it (skips offline: hatchling not in the uv cache; passes with network). twine check --strict PASSED on both files locally.
 Open for the user: the criterion's verify only checks the file; the real proof (a tag publishing to TestPyPI then PyPI) needs the owner's one-time setup and a release decision.
 ⎿ commit efd3485
+
+## 2026-12-10 18:24 — [decision] Criterion 1 proven by a 0.1.0rc1 release from the branch
+
+User 2026-12-10 18:23: "1" — option 1 of the 18:22 question: prove criterion 1 before close with a release candidate published from the branch: `__version__ = "0.1.0rc1"`, tag `v0.1.0rc1` → TestPyPI → install check on three OS → PyPI (a pre-release, not installed by default). Needs the owner's one-time setup (trusted publishers on PyPI/TestPyPI, GitHub environments testpypi/pypi). The workflow accepts, for a pre-release (aN/bN/rcN), the base version's changelog section still marked unreleased. Criterion 2 is marked by verify in the same run (CI 48626114558 green on three OS).
+⎿ commit 560be4c
