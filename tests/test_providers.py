@@ -301,6 +301,11 @@ class TestSearch:
         assert len(table) == 1
         assert len(caom.queries) == 2
 
+    def test_search_truncation_plural_one_row(self, settings: Settings) -> None:
+        FakeMast.outcomes = [hst_table(1)]
+        with pytest.warns(TruncatedSearchWarning, match=r"returned 1 row, the limit"):
+            providers.search("hst", program=12451, limit=1, settings=settings)
+
     def test_search_validates_arguments(self, settings: Settings) -> None:
         with pytest.raises(ValueError, match="level"):
             providers.search("jwst", program=1, level="L9", settings=settings)

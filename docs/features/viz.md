@@ -9,6 +9,7 @@
 ## Specs for this feature
 ### Completed
 - SPEC-20261208-1848-roman-explorer-nucleo | 2026-12-09 | `12c2cef` | roman-explorer core
+- SPEC-20261210-1713-output-polish | 2026-12-10 | `1782431` | output polish: plurals, one line per download, matplotlib with_extremes
 ### Planned (future/)
 - (none in `future/` on this branch; a color-composite module is a phase-2 draft on branch `docs/phase2-specs`)
 
@@ -29,3 +30,4 @@ Normalization: `ImageNormalize(interval=AsymmetricPercentileInterval(pmin, pmax)
 ## Gotchas
 - SPEC-20261208-1848-roman-explorer-nucleo | synthetic fixtures have only isolated bad pixels (2026-12-09 19:45) — any reduction over a quality mask must be tested with a real-like bad-pixel density (~1% scattered), not only isolated pixels.
 - SPEC-20261208-1848-roman-explorer-nucleo | with log/sqrt stretch, values below the lower percentile take the colormap's lowest color, not `bad_color` (2026-12-09 19:57) — only flagged/non-finite pixels are "bad".
+- SPEC-20261210-1713-output-polish | matplotlib 3.11 marks `Colormap.set_bad` PendingDeprecation (2026-12-10 17:17) — use `cmap.with_extremes(bad=...)` (returns a copy); the default bad color is transparent black, so `with_extremes(bad=(0, 0, 0, 0))` equals `set_bad(alpha=0.0)` (PNGs checked pixel-identical).

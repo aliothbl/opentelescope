@@ -112,6 +112,15 @@ class TestFilters:
                 archive.search(program=1, limit=2, settings=settings)
         assert len(FakeMast.queries) == 1
 
+    @pytest.mark.parametrize(("n", "text"), [(0, "0 rows"), (1, "1 row"), (2, "2 rows")])
+    def test_count_plural(self, n: int, text: str) -> None:
+        assert archive._count(n, "row") == text
+
+    def test_truncation_plural_one_row(self, settings: Settings) -> None:
+        FakeMast.reset([default_table(1)])
+        with pytest.warns(TruncatedSearchWarning, match=r"returned 1 row, the limit"):
+            archive.search(program=1, limit=1, settings=settings)
+
     def test_result_under_the_limit_does_not_warn(
         self, settings: Settings, recwarn: pytest.WarningsRecorder
     ) -> None:
@@ -637,6 +646,65 @@ class TestDownloadInput:
         paths = archive.download([DATASET, DATASET_2], tmp_path / "out", settings=settings)
         assert {p.parent for p in paths} == {tmp_path / "out"}
         assert all(p.is_file() for p in paths)
+
+    @pytest.mark.parametrize("progress", [True, False])
+    def test_progress_one_line_per_file(
+        self,
+        settings: Settings,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        progress: bool,
+    ) -> None:
+        import io as stdio
+
+        from astroquery import query as astroquery_query
+
+        class _Tty(stdio.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        original_bar = astroquery_query.ProgressBarOrSpinner
+        headers: list[str] = []
+        original = FakeMast.download_file
+
+        def spy(self: FakeMast, uri: str, **kwargs: Any) -> Any:
+            # what astroquery's _download_file does with verbose=True
+            stream = _Tty()  # on a terminal the bar prints its header, then the bar
+            with astroquery_query.ProgressBarOrSpinner(
+                10, f"Downloading URL https://mast/{uri} to /tmp/.download-x/f ...", file=stream
+            ):
+                pass
+            headers.append(stream.getvalue())
+            return original(self, uri, **kwargs)
+
+        monkeypatch.setattr(FakeMast, "download_file", spy)
+        with caplog.at_level(logging.INFO, logger="roman_explorer.archive"):
+            archive.download(DATASET, settings=settings, progress=progress)
+        logged = [r.getMessage() for r in caplog.records if "downloading" in r.getMessage()]
+        (header,) = headers
+        if progress:
+            assert "Downloading URL" not in header
+            assert f"downloading {DATASET}_cal.asdf (1024 B)" in header  # after color codes
+            assert logged == []
+        else:
+            assert len(logged) == 1
+            assert logged[0].startswith(f"downloading {DATASET}_cal.asdf (")
+        assert astroquery_query.ProgressBarOrSpinner is original_bar
+
+    def test_progress_label_restored_on_error(self) -> None:
+        from astroquery import query as astroquery_query
+
+        original_bar = astroquery_query.ProgressBarOrSpinner
+        with pytest.raises(RuntimeError), archive._astroquery_progress(True, "downloading f"):
+            assert astroquery_query.ProgressBarOrSpinner is not original_bar
+            raise RuntimeError("interrupted")
+        assert astroquery_query.ProgressBarOrSpinner is original_bar
+
+    def test_progress_astroquery_still_builds_its_bar_by_name(self) -> None:
+        # If astroquery renames this, the label patch silently stops working.
+        from astroquery import query as astroquery_query
+
+        assert hasattr(astroquery_query, "ProgressBarOrSpinner")
 
     @pytest.mark.parametrize("progress", [True, False])
     def test_always_streams_progress_via_log_level(

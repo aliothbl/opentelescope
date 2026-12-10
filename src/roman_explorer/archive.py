@@ -41,6 +41,7 @@ import requests
 from astropy.coordinates import Angle, SkyCoord
 from astropy.table import Table
 from astroquery import log as astroquery_log
+from astroquery import query as astroquery_query
 from astroquery.exceptions import (
     AuthenticationWarning,
     InvalidQueryError,
@@ -193,8 +194,8 @@ def _warn_if_truncated(table: Table, limit: int) -> None:
     """MAST returns at most ``limit`` rows and does not say whether there were more."""
     if len(table) >= limit:
         warnings.warn(
-            f"the search returned {len(table)} rows, the limit: MAST may have more matching "
-            "observations; raise the limit or narrow the search",
+            f"the search returned {_count(len(table), 'row')}, the limit: MAST may have more "
+            "matching observations; raise the limit or narrow the search",
             TruncatedSearchWarning,
             stacklevel=3,
         )
@@ -560,10 +561,15 @@ def _fetch(
         return target
     if size is None and target.is_file():
         logger.warning("MAST gives no size for %s: downloading it again", filename)
-    logger.info("downloading %s%s", filename, f" ({_human(size)})" if size else "")
+    label = f"downloading {filename}" + (f" ({_human(size)})" if size else "")
+    if not progress:  # with the bar shown, the label is the bar's header instead
+        logger.info("%s", label)
     target_dir.mkdir(parents=True, exist_ok=True)
     _remove_stale_workdirs(target_dir)
-    _with_retry(lambda: _download_once(client, uri, target, size, progress=progress), settings)
+    _with_retry(
+        lambda: _download_once(client, uri, target, size, progress=progress, label=label),
+        settings,
+    )
     return target
 
 
@@ -584,15 +590,24 @@ def _remove_stale_workdirs(directory: Path) -> None:
 
 
 @contextlib.contextmanager
-def _astroquery_progress(show: bool) -> Iterator[None]:
-    """Hide astroquery's progress bar by raising its log level (never lowering it).
+def _astroquery_progress(show: bool, label: str | None = None) -> Iterator[None]:
+    """Hide astroquery's progress bar by raising its log level (never lowering it), or
+    show it with ``label`` as its header.
 
     ``download_file(verbose=False)`` would read the whole file into memory, so files are
     always streamed with ``verbose=True`` and the bar is hidden this way instead. The
     astroquery logger is process-wide: while a download runs with ``progress=False``,
     other astroquery INFO messages in the process are hidden too.
+
+    astroquery heads its bar with ``Downloading URL <url> to <private .download-* path>``;
+    when the bar is shown, ``astroquery.query.ProgressBarOrSpinner`` is replaced for the
+    duration of the download (process-wide too) by one that prints ``label`` instead.
     """
-    if show or astroquery_log.getEffectiveLevel() > logging.INFO:
+    if show:
+        with _progress_label(label):
+            yield
+        return
+    if astroquery_log.getEffectiveLevel() > logging.INFO:
         yield
         return
     previous = astroquery_log.level
@@ -603,14 +618,40 @@ def _astroquery_progress(show: bool) -> Iterator[None]:
         astroquery_log.setLevel(previous)
 
 
+@contextlib.contextmanager
+def _progress_label(label: str | None) -> Iterator[None]:
+    """Give astroquery's progress bar the header ``label`` (no-op without one, or if
+    astroquery no longer builds its bar through ``query.ProgressBarOrSpinner``)."""
+    original = getattr(astroquery_query, "ProgressBarOrSpinner", None)
+    if label is None or original is None:
+        yield
+        return
+
+    class _Labeled(original):  # type: ignore[misc,valid-type]
+        def __init__(self, total: Any, msg: str, *args: Any, **kwargs: Any) -> None:
+            super().__init__(total, label, *args, **kwargs)
+
+    astroquery_query.ProgressBarOrSpinner = _Labeled
+    try:
+        yield
+    finally:
+        astroquery_query.ProgressBarOrSpinner = original
+
+
 def _download_once(
-    client: Any, uri: str, target: Path, size: int | None, *, progress: bool
+    client: Any,
+    uri: str,
+    target: Path,
+    size: int | None,
+    *,
+    progress: bool,
+    label: str | None = None,
 ) -> None:
     """One attempt: download into a private directory next to ``target``, then move."""
     workdir = Path(tempfile.mkdtemp(prefix=".download-", dir=target.parent))
     try:
         partial = workdir / target.name
-        with warnings.catch_warnings(), _astroquery_progress(progress):
+        with warnings.catch_warnings(), _astroquery_progress(progress, label):
             # astroquery warns on HTTP 401 before returning an error status; the
             # status is turned into AuthRequired below, with our own guidance.
             warnings.simplefilter("ignore", AuthenticationWarning)
@@ -651,6 +692,11 @@ def _expected_size(row: dict[str, Any]) -> int | None:
     except (TypeError, ValueError):
         return None
     return size if size > 0 else None
+
+
+def _count(n: int, noun: str) -> str:
+    """``n`` and ``noun`` with a regular English plural: ``1 row``, ``2 rows``."""
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
 
 
 def _human(size: int) -> str:
