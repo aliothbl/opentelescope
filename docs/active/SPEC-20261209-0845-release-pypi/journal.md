@@ -5,9 +5,9 @@
 **Last updated:** 2026-12-10 18:15
 **Where I am:** criteria 3 (public API, commit 0277185), 4 and 5 (b6931a5) done and verified; criteria 1–2 pending
 **Next step:** criterion 2 — `tests/test_install.py` (build the wheel with `uv build`, install it with pipx into a clean environment, `roman --help` exits 0) + CI job on ubuntu/macos/windows; then criterion 1 (`.github/workflows/release.yml`: needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi` environment)
-**Last decision:** user 18:04 — `since` includes the day (LOG 18:04); public API = top-level names + module `__all__`, frozen by tests/data/public_api.json (LOG 18:1x completion)
+**Last decision:** user 18:04 — `since` includes the day (LOG 18:04); public API = top-level names + module `__all__`, frozen by tests/data/public_api.json (LOG 18:08 completion)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04 and the criterion-3 completion + API.md. Open design point for criterion 2: the default suite is offline (conftest), while an install test needs packages — decide between installing from the uv cache offline and a marker run only by the verify/CI job.
+**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04 and 18:08 + API.md. Open design point for criterion 2: the default suite is offline (conftest), while an install test needs packages — decide between installing from the uv cache offline and a marker run only by the verify/CI job.
 
 ### Phases
 | # | Description | Status | Updated |
