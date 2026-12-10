@@ -124,10 +124,11 @@ jobs:
         # TestPyPI whose setup.py ran on the runner. So: our wheel alone (--no-deps,
         # binary only: no code runs), checked byte for byte against the build artifact;
         # dependencies then come from PyPI only. The new version can take a minute to
-        # appear in the index: retry.
+        # appear in the index: retry, with --no-cache-dir (pip caches the index page for
+        # its max-age, so without it every retry re-reads the first, stale answer).
         run: |
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if python -m pip download --no-deps --only-binary=:all: \
+            if python -m pip download --no-cache-dir --no-deps --only-binary=:all: \
                 --index-url https://test.pypi.org/simple/ \
                 --dest testpypi/ "roman-explorer==${VERSION}"; then
               break
