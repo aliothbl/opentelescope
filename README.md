@@ -98,6 +98,10 @@ viz.save_png(image, "preview.png", size=1024)
 convert.to_fits(paths[0], "image.fits")  # SCI/ERR/DQ with a SIP WCS
 ```
 
+The public API (top-level `search`, `download`, `open_image`, `preview`, `save_png`,
+`to_fits`, and the modules above) and its versioning policy are in [API.md](API.md);
+changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Command line
 
 Every command has its own `--help`. Errors are printed as `error: ...` (exit code 1);
@@ -106,7 +110,7 @@ tracebacks.
 
 | Command | What it does |
 |---|---|
-| `roman search --program 1006 --filter F213 -o found.ecsv` | Search MAST (`--target`, `--ra/--dec/--radius`, `--program`, `--filter`, `--level`, `--limit`, `--refresh`); `-o` saves the full table (`--overwrite` to replace an existing file) |
+| `roman search --program 1006 --filter F213 -o found.ecsv` | Search MAST (`--target`, `--ra/--dec/--radius`, `--program`, `--filter`, `--level`, `--limit`, `--since DATE` for observations on or after a date in UTC, `--with-size` for the file size, `--refresh`); `-o` saves the full table (`--overwrite` to replace an existing file) |
 | `roman download DATASET_ID ...` or `roman download --from found.ecsv` | Download one science file per dataset (`--dest DIR`; `--level` to choose L1/L2/L3, otherwise the search's level, or L2 for exposure IDs and L3 for skycell IDs); prints their paths |
 | `roman info FILE` | Level, filter, detector, exposure time, center and size |
 | `roman preview FILE -o out.png` | PNG preview (`--stretch`, `--pmin/--pmax`, `--cmap`, `--size`, `--axes` for RA/Dec axes) |

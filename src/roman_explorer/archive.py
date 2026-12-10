@@ -80,7 +80,7 @@ from .errors import (
 )
 from .ids import WFI_FILTERS, parse_id
 
-__all__ = ["LEVELS", "download", "search"]
+__all__ = ["LEVELS", "OBS_DATE_COLUMN", "SIZE_COLUMN", "Since", "download", "search"]
 
 logger = logging.getLogger(__name__)
 

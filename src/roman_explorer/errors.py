@@ -7,6 +7,25 @@ message and a non-zero exit code, without a stack trace (see ``cli.py``).
 
 from __future__ import annotations
 
+__all__ = [
+    "AstrometryWarning",
+    "AuthRequired",
+    "CatalogFallbackWarning",
+    "InvalidDatasetId",
+    "MastQueryError",
+    "MastUnavailable",
+    "MissionNotAvailable",
+    "NoValidPixelsWarning",
+    "NoWcsWarning",
+    "OutputExists",
+    "RomanExplorerError",
+    "RomanExplorerWarning",
+    "TruncatedSearchWarning",
+    "UnexpectedMastResponse",
+    "UnreadableFile",
+    "UnsupportedLevel",
+]
+
 
 class RomanExplorerError(Exception):
     """Base class for all expected errors of the package."""
