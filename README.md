@@ -1,8 +1,19 @@
 # roman-explorer
 
-Search MAST for Nancy Grace Roman Space Telescope WFI images, download them, open them,
-make quick-look previews and convert them from ASDF to FITS, from Python or from the
-`roman` command line.
+> **Work in progress.** This project is under active development: the Roman core works
+> today, the other telescopes are being added in phases (see [Roadmap](#roadmap)), and
+> names, commands and options may still change before the first release on PyPI.
+
+Space-telescope images without having to learn Python. `roman-explorer` gives you a few
+simple commands (and a small Python API) to **search** public archives, **download** the
+right file, **open** it, make a **preview** PNG and **convert** it to FITS, all running
+locally on your computer. It started with the Nancy Grace Roman Space Telescope and is
+growing to the other telescopes people use the most: the same commands, you only pick
+the mission.
+
+## What works today
+
+Roman WFI images from MAST:
 
 - **Search** the `roman_wfi` archive by target name, coordinates, program, filter and
   product level (L1/L2/L3), with an on-disk cache of identical searches (24 h).
@@ -17,7 +28,41 @@ make quick-look previews and convert them from ASDF to FITS, from Python or from
   that DS9, Aladin and astropy read.
 
 Requests to MAST are retried with backoff when the archive is slow or temporarily
-unavailable. Reduction from L1 data, spectroscopy and a web interface are out of scope.
+unavailable. Reduction from L1 data and a web interface are out of scope.
+
+## Roadmap
+
+The project grows in phases. Each phase is a set of specs in [`docs/`](docs/PROGRAMS.md);
+the status below is updated as they land.
+
+| Phase | What it brings | Status |
+|---|---|---|
+| **1 — Roman core** | Search, download, open, preview and FITS conversion for Roman WFI, from Python and the `roman` command line | ✅ done |
+| **1.5 — More telescopes** | A *provider* per data archive behind the same commands (`--mission`): | 🚧 in progress |
+| | • MAST provider: **JWST** and **Hubble** images | 🚧 in progress |
+| | • **TESS** light curves and image cutouts (MAST) | 📋 planned |
+| | • ESA provider: **Gaia** star catalogs and **Euclid** images | 📋 planned |
+| | • **SDSS** images and spectra (great for teaching) | 📋 planned |
+| | • **Rubin/LSST**, once its data is publicly reachable | 📋 later |
+| **2 — Community** | PyPI release, a beginner-friendly CLI, notebook tutorials (EN/PT/ES), an automatic gallery and a static viewer, all free on GitHub | 📋 planned |
+| **2+ — AWS (optional)** | A hosted on-demand service, only if adoption justifies it (paid by the maintainer; contributions welcome) | 📋 last |
+
+### How the providers work
+
+Every telescope is described once (its archive, column names, product files and file
+format) and served by the provider of its archive:
+
+```
+roman search / download / info / preview / to-fits      <- same commands for everyone
+                    |
+          --mission roman | jwst | hst | tess | gaia | euclid | sdss | rubin
+                    |
+   MAST provider (Roman, JWST, Hubble, TESS)   ESA provider (Gaia, Euclid)   SDSS   Rubin
+```
+
+So adding a telescope means describing it and, if its archive is new, writing one
+provider; the commands you learned stay the same. `roman missions` lists the missions and
+whether each one is available yet.
 
 ## Install
 
@@ -99,6 +144,11 @@ the `SCI` header as `WCSERRMX` (arcseconds), and a warning is shown when it exce
 Measured on real data (2026-12-09, program 1006, detector WFI01, F213 exposure
 `r0100601001001001001_0001_wfi01_f213_cal.asdf`): `WCSERRMX` = 0.0057″, about 5% of a
 WFI pixel (0.11″).
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome, especially from people who use these
+telescopes' data: open an issue describing what you would like to do with which mission.
 
 ## Development
 

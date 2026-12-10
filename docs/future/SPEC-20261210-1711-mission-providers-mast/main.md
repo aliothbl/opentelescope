@@ -1,0 +1,79 @@
+# SPEC-20261210-1711: Mission providers and JWST/Hubble through MAST
+
+**Status:** draft
+**Size:** M
+**Owner:** @aliothbl
+**Created:** 2026-12-10 17:11
+**Activated:** —
+**Completed:** —
+**Paused at:** —
+**Final commit:** —
+**Keywords:** providers, mission, mast, jwst, hst, hubble, fits, phase-1.5
+**Features:** archive, io, cli
+**Branch:** —
+**Program:** multi-mission
+**Workspace:** —
+**Origin:** user on 2026-12-10 17:09 — "fizesse tipo fase 1.5 ou fase complementar da fase 1. A gente inclui de fato os outros lá, um James Webb [...] falar dos providers e implementar isso"; telescope list from the project chat 2026-12-10 17:08 (Roman, JWST, Hubble, TESS first; Gaia, Euclid, SDSS next; Rubin later)
+**Summary:** A provider layer that lets the same search/download/open/preview/convert commands work for several telescopes, starting with JWST and Hubble through MAST, without changing Roman behavior.
+
+## Goal
+
+People who struggle with Python mostly use a handful of public archives. Roman, JWST and Hubble all live in MAST and differ only in column names, product suffixes and file format (ASDF for Roman, FITS for JWST/HST). A provider layer (one provider per archive, one mission description per telescope) lets the user keep the same few commands and just pick `--mission`, and lets later SPECs add TESS, ESA (Gaia, Euclid), SDSS and Rubin without touching the user-facing interface. The local tool is the base the phase-2 community/AWS work reuses.
+
+## Scope
+
+**IN:**
+- `roman_explorer.providers`: `Mission` (name, title, archive, provider, status available/planned, file format, column map, level → science-suffix map), a `Provider` protocol (`search`, `download`) and a registry (`missions()`, `get_mission(name)`, `get_provider(name)`), with planned missions listed (TESS, Gaia, Euclid, SDSS, Rubin) and a clear error when one is used.
+- `MastProvider`: Roman delegates to the unchanged `archive` module; JWST (`jwst`) and Hubble (`hst`) use `astroquery.mast.MastMissions` with the same retry, timeout, error mapping and 24 h search cache as Roman.
+- Common search arguments for every MAST mission: target / ra+dec+radius, program, filter, instrument, level (L1 raw, L2 calibrated exposure, L3 combined/mosaic), limit, refresh.
+- Download of one science file per dataset: JWST `_uncal`/`_cal`/`_i2d` `.fits`; HST `_raw`/`_flt`/`_drz` `.fits`.
+- `io.open_image` / `io.summary` open JWST and HST FITS images (SCI/ERR/DQ, WCS from the header); missing DQ derived from WHT like Roman L3; so `preview` and `info` work for them.
+- CLI: `roman missions` (table of missions and status) and `--mission` on `search`/`download` (default `roman`, so existing usage is unchanged).
+- Offline tests with a fake MAST for JWST and HST and synthetic FITS files; `remote` tests that check the JWST/HST column names against the real MAST.
+
+**OUT:**
+- TESS (light curves and FFI cutouts: different data shape; SPEC-tess-light-curves).
+- Non-MAST archives (ESA, SDSS, Rubin: their own SPECs).
+- `to-fits` for JWST/HST (already FITS; the command says so).
+- Renaming the package or the `roman` command (open question for the user).
+
+## Invariants
+
+- NEVER change the behavior, signatures or cache keys of `archive.search`/`archive.download` for Roman.
+- ALWAYS keep the user-facing interface identical across missions: same commands, same options, `--mission` is the only switch.
+- NEVER let the default test suite access the network.
+- NEVER store or log the MAST token (same rule as Roman).
+
+## Implementation
+
+`providers/base.py` holds `Mission`, `Provider` and `MissionNotAvailable`. `providers/mast.py` builds a `MastMissions(mission=<mast name>)` client through `archive._client` (parameterized by mission name, default `roman_wfi`), runs `query_criteria` through `archive._with_retry`, caches searches under `<cache>/searches/` with the mission in the key, and downloads by filtering `get_product_list` by `file_suffix`/file name and calling `download_file`. Column maps: JWST `fileSetName`, `program`, `instrume`, `opticalElements`, `productLevel`; HST `sci_data_set_name`, `sci_pep_id`, `sci_instrume`, `sci_spec_1234` (from the astroquery and MAST notebook docs, 2026-12-10; to be confirmed by the `remote` test). `io` dispatches by extension: `.asdf` → Roman path, `.fits` → `_fits.py`.
+
+### Data model
+
+| Entity | Fields / change |
+|---|---|
+| Mission | name, title, archive, provider, status, file_format, mast_name, columns, level_suffixes, notes |
+| search result Table | + `meta["roman_explorer"]["mission"]` |
+| RomanImage | unchanged fields; `meta["mission"]` set for FITS images |
+
+<!-- Alternatives: one module per telescope copying archive.py — rejected: triples the retry/cache code. Observations (CAOM) API for every mission — rejected: Roman already uses MastMissions and its search API exposes the mission-specific columns users know. -->
+
+## Risks
+
+- JWST/HST column names or product suffixes differ from the docs — mitigation: `remote` tests save the column lists to `tests/data/` as was done for Roman; maps live in one place.
+- HST DQ bits differ from Roman/JWST — mitigation: default bad bits documented per mission; preview masks only non-finite pixels when unsure.
+- Package name says "roman" while it serves other telescopes — mitigation: keep the name for now, ask the user before any rename.
+
+## Success signals
+
+- A user runs `roman search --mission jwst --target "M16" --level L3` then `roman download --mission jwst --from found.ecsv` and `roman preview` and gets a PNG, without writing Python.
+
+## Acceptance criteria
+
+- [ ] `providers.missions()` lists Roman, JWST and Hubble as available and TESS, Gaia, Euclid, SDSS, Rubin as planned; using a planned mission raises `MissionNotAvailable` | verify: `uv run pytest tests/test_providers.py -k registry`
+- [ ] JWST and HST search map the common arguments to the mission columns, retry, cache per mission and do not change Roman cache keys (fake MAST) | verify: `uv run pytest tests/test_providers.py -k search`
+- [ ] JWST and HST download fetch only the science file of the level (fake MAST) | verify: `uv run pytest tests/test_providers.py -k download`
+- [ ] `io.open_image`/`summary` open synthetic JWST and HST FITS (with and without DQ) and `viz.save_png` renders them | verify: `uv run pytest tests/test_fits_io.py`
+- [ ] CLI `roman missions` and `--mission` on search/download work; default stays Roman | verify: `uv run pytest tests/test_cli.py -k mission`
+- [ ] Remote tests for JWST/HST column names exist and are marked `remote` | verify: `uv run pytest -m remote --collect-only -q tests/remote/test_missions_live.py`
+- [ ] The whole offline suite, lint and types pass | verify: `uv run pytest && uv run ruff check . && uv run mypy src`
