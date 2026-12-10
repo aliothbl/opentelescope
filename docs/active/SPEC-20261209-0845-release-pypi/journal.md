@@ -2,12 +2,12 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:14
-**Where I am:** criteria 3, 4, 5 done and verified; criterion 2 implemented (commit 0054686: tests/test_install.py + `install` CI job on ubuntu/macos/windows), local pipx run 4 passed — to be marked only after the CI matrix is green (LOG 18:13); criterion 1 pending
-**Next step:** push feat/release-pypi (user's OK) → check the `install` job on the three OS → `specctl verify` criterion 2; then criterion 1 (`.github/workflows/release.yml`: tag `v*` → uv build → TestPyPI → PyPI with Trusted Publishing; needs the user's PyPI/TestPyPI Trusted Publisher and the GitHub `pypi`/`testpypi` environments)
-**Last decision:** user 18:08 — install test: offline uv mode in the default suite (skips without cache), pipx mode with network in a CI matrix (LOG 18:13)
+**Last updated:** 2026-12-10 18:22
+**Where I am:** criteria 3, 4, 5 verified; criterion 2 (0054686) waiting for the `install` CI job (run 48626114558, pushed 18:16); criterion 1 implemented (efd3485: release.yml, sdist trimmed), not marked — real publication needs the owner's setup (LOG 18:18 note)
+**Next step:** CI result → `specctl verify` criterion 2; ask the user how to close criterion 1 (first real release now vs. file check + release after merge); push efd3485; then `/spec close`
+**Last decision:** user 18:08 — install test design (LOG 18:13)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04, 18:08, 18:13 + API.md + tests/test_install.py docstring.
+**On resume, read:** this SPEC's main.md + LOG 18:02, 18:04, 18:08, 18:13 18:18 + .github/workflows/release.yml header + README "Releasing".
 
 ### Phases
 | # | Description | Status | Updated |
@@ -16,7 +16,7 @@
 | 2 | `since` filter (+ cache key) | done (b6931a5) | 2026-12-10 18:02 |
 | 3 | Product size in results | done (b6931a5) | 2026-12-10 18:02 |
 | 4 | Install test matrix (Linux/macOS/Windows) | implemented, CI pending (0054686) | 2026-12-10 18:14 |
-| 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | pending | 2026-12-10 18:15 |
+| 5 | Release workflow (TestPyPI → PyPI, Trusted Publishing) | implemented (efd3485), owner setup pending | 2026-12-10 18:22 |
 
 ### Confirmed facts / Likely inferences / Open questions
 <!-- anti-hallucination by structure: separate what is KNOWN (verified in code/tests) from what is a GUESS (inferred) from what is OPEN. Never treat an inference as a fact. -->
@@ -116,3 +116,10 @@ Findings: (1) no pipx on this machine → `uvx pipx` fallback; (2) pipx refuses 
 Local evidence 18:2x: `ROMAN_EXPLORER_INSTALL_TEST=pipx uv run pytest tests/test_install.py` → 4 passed in 97 s (real pipx install with downloads); default suite 460 passed, ruff/mypy clean.
 Why not marked now: a skipped run exits 0, so `specctl verify` could mark the criterion without any install; it will be marked after the CI matrix is green.
 ⎿ commit 0054686
+
+## 2026-12-10 18:18 — [note] Criterion 1: release workflow implemented; real publication needs owner setup
+
+Criterion 1 implemented in commit efd3485, not marked. `.github/workflows/release.yml` on tag `v*`: (1) build job: tag == `v` + `__version__`, no `.dev` version, CHANGELOG has `## [version]` not marked unreleased; offline tests; `uv build`; `twine check --strict`; artifact; (2) testpypi: pypa/gh-action-pypi-publish@release/v1 to test.pypi.org/legacy, environment `testpypi`, `id-token: write`; (3) testpypi-install: setup-python 3.11 + pipx install `roman-explorer==version` from TestPyPI (deps from PyPI), 10 retries × 30 s for index lag, `roman --help` and `--version`, on ubuntu/macos/windows; (4) pypi: same publish action, environment `pypi`, `id-token: write`, only after (3). No token anywhere (invariant). One-time owner setup documented at the top of the workflow and in README "Releasing" (trusted publishers on PyPI/TestPyPI for aliothbl/opentelescope, workflow release.yml, environments testpypi/pypi).
+Found: the sdist carried docs/ (SPEC evidence), .claude/, CI files: 9.5 MB → restricted with `[tool.hatch.build.targets.sdist] include` to src, tests, API.md, CHANGELOG.md, README.md, LICENSE, pyproject.toml (98 KB; hatchling always adds .gitignore); `test_sdist_contents` guards it (skips offline: hatchling not in the uv cache; passes with network). twine check --strict PASSED on both files locally.
+Open for the user: the criterion's verify only checks the file; the real proof (a tag publishing to TestPyPI then PyPI) needs the owner's one-time setup and a release decision.
+⎿ commit efd3485
