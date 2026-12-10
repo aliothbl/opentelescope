@@ -64,6 +64,23 @@ HST = Mission(
     # HST DQ bits differ per instrument; previews only mask non-finite pixels and
     # pixels without coverage.
     dq_bad_bits=0,
+    # On 2026-12-10 MAST's Hubble mission index answered 0 rows to every query (even
+    # with no criteria) while the Observations catalog still had the data: an empty
+    # mission search is retried there. Only classic 9-character dataset names are kept
+    # (the HAP ``hst_...`` rows are not in the mission product list used to download).
+    caom_collection="HST",
+    caom_columns={
+        "sci_data_set_name": "obs_id",
+        "sci_targname": "target_name",
+        "sci_instrume": "instrument_name",
+        "sci_spec_1234": "filters",
+        "sci_pep_id": "proposal_id",
+        "sci_ra": "s_ra",
+        "sci_dec": "s_dec",
+        "sci_start_time": "t_min",
+        "sci_actual_duration": "t_exptime",
+    },
+    caom_dataset_pattern=r"[a-z0-9]{9}",
 )
 
 _PLANNED = (

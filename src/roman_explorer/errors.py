@@ -78,5 +78,10 @@ class TruncatedSearchWarning(RomanExplorerWarning):
     """A search returned ``limit`` rows: MAST may have more matching observations."""
 
 
+class CatalogFallbackWarning(RomanExplorerWarning):
+    """The mission search returned nothing: the results come from the MAST Observations
+    catalog (CAOM) instead."""
+
+
 class MissionNotAvailable(RomanExplorerError, ValueError):
     """The mission is unknown, or planned but not supported yet (see ``roman missions``)."""

@@ -27,6 +27,7 @@ People who struggle with Python mostly use a handful of public archives. Roman, 
 **IN:**
 - `roman_explorer.providers`: `Mission` (name, title, archive, provider, status available/planned, file format, column map, level → science-suffix map), a `Provider` protocol (`search`, `download`) and a registry (`missions()`, `get_mission(name)`, `get_provider(name)`), with planned missions listed (TESS, Gaia, Euclid, SDSS, Rubin) and a clear error when one is used.
 - `MastProvider`: Roman delegates to the unchanged `archive` module; JWST (`jwst`) and Hubble (`hst`) use `astroquery.mast.MastMissions` with the same retry, timeout, error mapping and 24 h search cache as Roman.
+- Hubble fallback (added 2026-12-10 16:55, user's choice "CAOM as fallback (Recommended)"): when the `hst` mission search returns no rows, the same criteria are searched in the MAST Observations catalog (CAOM, `obs_collection=HST`, images, science), the rows are renamed to the `hst` columns, only classic 9-character datasets are kept, and a `CatalogFallbackWarning` says so; downloads still use the `hst` mission product list.
 - Common search arguments for every MAST mission: target / ra+dec+radius, program, filter, instrument, level (L1 raw, L2 calibrated exposure, L3 combined/mosaic), limit, refresh.
 - Download of one science file per dataset: JWST `_uncal`/`_cal`/`_i2d` `.fits`; HST `_raw`/`_flt`/`_drz` `.fits`.
 - `io.open_image` / `io.summary` open JWST and HST FITS images (SCI/ERR/DQ, WCS from the header); missing DQ derived from WHT like Roman L3; so `preview` and `info` work for them.
@@ -48,7 +49,7 @@ People who struggle with Python mostly use a handful of public archives. Roman, 
 
 ## Implementation
 
-`providers/base.py` holds `Mission`, `Provider` and `MissionNotAvailable`. `providers/mast.py` builds a `MastMissions(mission=<mast name>)` client through `archive._client` (parameterized by mission name, default `roman_wfi`), runs `query_criteria` through `archive._with_retry`, caches searches under `<cache>/searches/` with the mission in the key, and downloads by filtering `get_product_list` by `file_suffix`/file name and calling `download_file`. Column maps: JWST `fileSetName`, `program`, `instrume`, `opticalElements`, `productLevel`; HST `sci_data_set_name`, `sci_pep_id`, `sci_instrume`, `sci_spec_1234` (from the astroquery and MAST notebook docs, 2026-12-10; to be confirmed by the `remote` test). `io` dispatches by extension: `.asdf` → Roman path, `.fits` → `_fits.py`.
+`providers/base.py` holds `Mission`, `Provider` and `MissionNotAvailable`. `providers/mast.py` builds a `MastMissions(mission=<mast name>)` client through `archive._client` (parameterized by mission name, default `roman_wfi`), runs `query_criteria` through `archive._with_retry`, caches searches under `<cache>/searches/` with the mission in the key, and downloads by filtering `get_product_list` by `file_suffix`/file name and calling `download_file`. Column maps: JWST `fileSetName`, `program`, `instrume`, `opticalElements`, `productLevel`; HST `sci_data_set_name`, `sci_pep_id`, `sci_instrume`, `sci_spec_1234` (from the astroquery and MAST notebook docs, 2026-12-10; to be confirmed by the `remote` test). `io` dispatches by extension: `.asdf` → Roman path, `.fits` → `_fits.py`. On 2026-12-10 MAST's `search/hst` API answered `totalResults=0` to every query (even with no criteria) while `roman_wfi`, `hsla` and `ullyses` answered and CAOM had the Hubble data (209 observations for program 12451); hence the CAOM fallback for missions with `Mission.caom_collection` (`_query_caom`/`_caom_to_mission` in `providers/mast.py`; `obs_id` → upper-case dataset, `proposal_id` → int, `t_min` MJD → ISO). It recovers on its own when the mission index answers again.
 
 ### Data model
 
@@ -62,6 +63,7 @@ People who struggle with Python mostly use a handful of public archives. Roman, 
 
 ## Risks
 
+- MAST's Hubble mission index returns no rows (seen 2026-12-10) — mitigation: CAOM fallback with the same criteria; HAP-only data (no classic dataset) is not offered by the fallback.
 - JWST/HST column names or product suffixes differ from the docs — mitigation: `remote` tests save the column lists to `tests/data/` as was done for Roman; maps live in one place.
 - HST DQ bits differ from Roman/JWST — mitigation: default bad bits documented per mission; preview masks only non-finite pixels when unsure.
 - Package name says "roman" while it serves other telescopes — mitigation: keep the name for now, ask the user before any rename.
@@ -77,5 +79,6 @@ People who struggle with Python mostly use a handful of public archives. Roman, 
 - [x] JWST and HST download fetch only the science file of the level (fake MAST) (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_providers.py -k download`
 - [x] `io.open_image`/`summary` open synthetic JWST and HST FITS (with and without DQ) and `viz.save_png` renders them (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_fits_io.py`
 - [x] CLI `roman missions` and `--mission` on search/download work; default stays Roman (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest tests/test_cli.py -k mission`
+- [ ] An empty Hubble mission search falls back to the MAST Observations catalog with the same criteria, returns `hst` columns (classic datasets only, `limit` kept), warns, is cached, and its table downloads through the `hst` product list; JWST has no fallback (fake MAST) | verify: `uv run pytest tests/test_providers.py -k "fallback or caom"`
 - [x] Remote tests for JWST/HST column names exist and are marked `remote` (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest -m remote --collect-only -q tests/remote/test_missions_live.py`
 - [x] The whole offline suite, lint and types pass (2026-12-10 17:23, commit `27e7ad3`, verify: exit 0) | verify: `uv run pytest && uv run ruff check . && uv run mypy src`

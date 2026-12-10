@@ -3,6 +3,10 @@
 Roman is served by :mod:`roman_explorer.archive`, unchanged. The other MAST missions
 share its client, retry, timeout, error mapping, search cache and file download; only
 the column names and the science file suffixes come from the :class:`Mission`.
+
+A mission with ``caom_collection`` (Hubble) whose search returns no rows is searched
+again in the MAST Observations catalog (CAOM), with the same criteria, and the rows are
+renamed to the mission's columns; downloads still go through the mission product list.
 """
 
 from __future__ import annotations
@@ -10,6 +14,7 @@ from __future__ import annotations
 import functools
 import json
 import logging
+import re
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
@@ -18,10 +23,17 @@ from typing import Any
 import astropy.units as u
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
+from astropy.time import Time
+from astroquery.mast import Observations
 
 from .. import archive
 from ..config import Settings
-from ..errors import MastQueryError, TruncatedSearchWarning, UnexpectedMastResponse
+from ..errors import (
+    CatalogFallbackWarning,
+    MastQueryError,
+    TruncatedSearchWarning,
+    UnexpectedMastResponse,
+)
 from .base import Mission
 
 __all__ = ["MastProvider"]
@@ -96,6 +108,16 @@ class MastProvider:
                 _warn_if_truncated(cached, limit)
                 return cached
         table = archive._with_retry(lambda: _query(mission, params, settings), settings)
+        source = "mission"
+        if len(table) == 0 and mission.caom_collection is not None:
+            table = archive._with_retry(lambda: _query_caom(mission, params, settings), settings)
+            source = "caom"
+            warnings.warn(
+                f"the MAST {mission.title} search returned no rows; the results come from "
+                "the MAST Observations catalog instead",
+                CatalogFallbackWarning,
+                stacklevel=3,
+            )
         dataset = mission.columns["dataset"]
         if len(table) > 0 and dataset not in table.colnames:
             raise UnexpectedMastResponse(
@@ -105,6 +127,7 @@ class MastProvider:
         table.meta["roman_explorer"] = {
             "query": params,
             "mission": mission.name,
+            "source": source,
             "created_at": archive._now().isoformat(),
         }
         archive._write_cache(cache_file, table)
@@ -231,6 +254,81 @@ def _query(mission: Mission, params: dict[str, Any], settings: Settings) -> Tabl
                 f"MAST sent an answer that could not be read ({archive._describe(exc)})"
             ) from exc
     return Table(result)
+
+
+#: CAOM rows fetched per wanted row: rows that are not datasets of the mission (HAP
+#: products, spectra...) are dropped after the query.
+_CAOM_OVERFETCH = 3
+
+
+def _query_caom(mission: Mission, params: dict[str, Any], settings: Settings) -> Table:
+    """The search in the MAST Observations catalog (CAOM), with the mission's columns."""
+    criteria: dict[str, Any] = {
+        "obs_collection": mission.caom_collection,
+        "dataproduct_type": "image",
+        "intentType": "science",
+    }
+    if params["program"] is not None:
+        criteria["proposal_id"] = str(params["program"])
+    if params["instrument"] is not None:
+        criteria["instrument_name"] = f"*{params['instrument']}*"
+    if params["filter"] is not None:
+        criteria["filters"] = f"*{params['filter']}*"
+    if params["target"] is not None:
+        criteria["objectname"] = params["target"]
+    elif params["ra"] is not None:
+        criteria["coordinates"] = SkyCoord(params["ra"] * u.deg, params["dec"] * u.deg)
+    if "objectname" in criteria or "coordinates" in criteria:
+        criteria["radius"] = params["radius_arcsec"] * u.arcsec
+
+    with archive._socket_timeout(settings.timeout):
+        try:
+            result = Observations.query_criteria(
+                pagesize=params["limit"] * _CAOM_OVERFETCH, page=1, **criteria
+            )
+        except (json.JSONDecodeError, KeyError, TypeError, RuntimeError) as exc:
+            raise UnexpectedMastResponse(
+                f"the MAST Observations catalog sent an answer that could not be read "
+                f"({archive._describe(exc)})"
+            ) from exc
+    return _caom_to_mission(mission, Table(result), params["limit"])
+
+
+def _caom_to_mission(mission: Mission, caom: Table, limit: int) -> Table:
+    """CAOM rows that are datasets of ``mission``, renamed to the mission's columns."""
+    wanted = mission.caom_columns
+    dataset_column = mission.columns["dataset"]
+    source = wanted[dataset_column]
+    if len(caom) > 0 and source not in caom.colnames:
+        raise UnexpectedMastResponse(
+            f"the MAST Observations result has no column {source}; "
+            f"available columns: {', '.join(caom.colnames)}"
+        )
+    pattern = re.compile(mission.caom_dataset_pattern)
+    rows = [row for row in caom if pattern.fullmatch(str(row[source]))][:limit]
+    columns: dict[str, list[Any]] = {}
+    for column, caom_column in wanted.items():
+        if caom_column not in caom.colnames:
+            continue
+        columns[column] = [_caom_value(caom_column, row[caom_column]) for row in rows]
+    if not rows:
+        return Table(names=list(columns), dtype=[str] * len(columns))
+    return Table(columns)
+
+
+def _caom_value(column: str, value: Any) -> Any:
+    """A CAOM value in the form a mission search gives it."""
+    if column == "obs_id":
+        return str(value).upper()
+    if column == "proposal_id":
+        text = str(value).strip()
+        return int(text) if text.isdigit() else -1
+    if column in ("t_min", "t_max"):
+        try:
+            return str(Time(float(value), format="mjd").isot)
+        except (TypeError, ValueError):
+            return ""
+    return value.item() if hasattr(value, "item") else value
 
 
 def _warn_if_truncated(table: Table, limit: int) -> None:

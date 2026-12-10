@@ -2,29 +2,36 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 17:23
-**Where I am:** start — nothing done yet
-**Next step:** <first concrete step>
-**Last decision:** —
+**Last updated:** 2026-12-10 16:55
+**Where I am:** HST fixed with a CAOM fallback; offline 388 passed, lint/types clean, remote 7 passed, CLI e2e for HST works
+**Next step:** commit the fallback, then `specctl verify` to stamp all 8 criteria on the new commit (old stamps cite `27e7ad3`), then `close --dry`
+**Last decision:** CAOM fallback for an empty HST mission search (LOG 16:55)
 **Current blocker:** none
-**On resume, read:** this SPEC's main.md
+**On resume, read:** this SPEC's main.md + LOG entries 16:43 and 16:55 + evidence/hst-fallback-live.md
 
 ### Phases
 | # | Description | Status | Updated |
 |---|---|---|---|
-| 1 | <phase> | pending | 2026-12-10 17:18 |
+| 1 | Providers, MastProvider, FITS io, CLI, offline tests | done | 2026-12-10 16:43 |
+| 2 | Live MAST confirmation (remote tests) | done | 2026-12-10 16:55 |
+| 3 | HST CAOM fallback + live e2e | done | 2026-12-10 16:55 |
 
 ### Confirmed facts / Likely inferences / Open questions
 <!-- anti-hallucination by structure: separate what is KNOWN (verified in code/tests) from what is a GUESS (inferred) from what is OPEN. Never treat an inference as a fact. -->
-- fact:
-- inference:
-- question:
+- fact: MAST `search/hst` API returns totalResults=0 for every query (2026-12-10); other missions answer; CAOM has the HST data; HST mission product list works.
+- fact: JWST L3 and HST L2/L3 datasets found by search list their science files live (remote test).
+- fact: Roman `archive` change is only an extra `mission` arg with default `roman_wfi`; Roman cache keys unchanged.
+- inference: the HST index outage may be temporary; the fallback steps aside when it answers again.
+- question: none open.
 
 ### Key user answers
+- 2026-12-10 16:46 — HST fix: "CAOM as fallback (Recommended)".
 
 ### Failed attempts
 
 ### Files touched
+- src/roman_explorer/providers/{base,registry,mast}.py, src/roman_explorer/errors.py
+- tests/test_providers.py, tests/remote/test_missions_live.py, tests/data/{jwst,hst}_columns.json
 
 ### Where I stopped
 
@@ -49,3 +56,13 @@ Roman keeps going through `archive` unchanged (same signatures and cache keys); 
 - PASS: CLI `roman missions` and `--mission` on search/download wor…
 - PASS: Remote tests for JWST/HST column names exist and are marked…
 - PASS: The whole offline suite, lint and types pass | verify: `uv …
+
+## 2026-12-10 16:43 — [discovery] Live MAST run: JWST passes, HST search returns 0 rows
+
+MAST reachable from this session. `uv run pytest -m remote tests/remote/test_missions_live.py`: 3 passed, 1 failed. JWST/HST column names exist; JWST real search (program 1345, L3) returns rows. HST `test_real_search` (program 12451) returns 0 rows. Probing astroquery 0.4.12 `MastMissions(mission="hst")` directly also returns 0 rows for `sci_pep_id`, `sci_instrume="WFC3"`, `object_names="M51"` + 3 arcmin and `query_region` at M51 with 10 arcmin: the empty result does not come from our criteria (e.g. `sci_obs_type`). Cause not diagnosed (MAST HST search service or astroquery). Fake-MAST criteria still pass; the HST half of the success signal is unverified. Also found: criteria evidence cites `27e7ad3` (docs commit, dirty) instead of the implementation commit `735c3a7`. Decision on HST (fix now / new SPEC / accept gap) is pending with the user (R.6.2).
+⎿ commit 735c3a7
+
+## 2026-12-10 16:55 — [decision] Hubble: CAOM fallback when the HST mission index is empty
+
+User chose "CAOM as fallback (Recommended)" (2026-12-10 16:46) after the diagnosis: MAST `search/hst` API answers totalResults=0 to every query (even no conditions) while roman_wfi/hsla/ullyses/jwst answer and CAOM has the Hubble data; the HST mission product list still works with CAOM obs_ids. Implemented: `Mission.caom_collection/caom_columns/caom_dataset_pattern` (set for hst), `_query_caom`/`_caom_to_mission` in providers/mast.py (same criteria, pagesize = 3 x limit, classic 9-char datasets only, obs_id upper, proposal_id int, t_min MJD → ISO, retry via archive._with_retry), `CatalogFallbackWarning`, `meta["roman_explorer"]["source"]` = mission|caom. 8 offline tests (fake CAOM); remote test now also checks the science file is listed (JWST L3, HST L2/L3). Results: offline 388 passed, ruff/format/mypy clean; remote 7 passed; CLI search → download → info → preview of HST WFC3/IR M51 works (evidence/hst-fallback-live.md). main.md: IN/Implementation/Risks updated and criterion 6 added.
+⎿ commit 735c3a7+dirty · 8 files changed, 338 insertions(+), 13 deletions(-)

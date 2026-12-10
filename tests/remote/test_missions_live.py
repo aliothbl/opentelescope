@@ -34,9 +34,40 @@ def test_columns_exist(name: str) -> None:
     ("name", "kwargs"),
     [("jwst", {"program": 1345, "level": "L3"}), ("hst", {"program": 12451})],
 )
+@pytest.mark.filterwarnings("ignore::roman_explorer.errors.CatalogFallbackWarning")
 def test_real_search(name: str, kwargs: dict[str, object], tmp_path: Path) -> None:
     table = providers.search(
         name, limit=5, refresh=True, settings=Settings(cache_dir=tmp_path), **kwargs
     )
     assert len(table) > 0
     assert providers.get_mission(name).columns["dataset"] in table.colnames
+
+
+@pytest.mark.parametrize(
+    ("name", "kwargs", "level"),
+    [
+        ("jwst", {"program": 1345, "level": "L3"}, "L3"),
+        ("hst", {"program": 12451}, "L2"),
+        ("hst", {"program": 12451}, "L3"),
+    ],
+)
+@pytest.mark.filterwarnings("ignore::roman_explorer.errors.CatalogFallbackWarning")
+def test_real_science_file_listed(
+    name: str, kwargs: dict[str, object], level: str, tmp_path: Path
+) -> None:
+    """A dataset found by search lists the science file of the level (nothing downloaded)."""
+    from roman_explorer import archive
+    from roman_explorer.providers import mast as mast_provider
+
+    mission = providers.get_mission(name)
+    settings = Settings(cache_dir=tmp_path)
+    table = providers.search(name, limit=20, refresh=True, settings=settings, **kwargs)
+    client = archive._client(settings, mission.mast_name or "")
+    found = []
+    for dataset in table[mission.columns["dataset"]][:5]:
+        try:
+            row = mast_provider._science_product(client, mission, str(dataset), level)
+        except Exception:  # some datasets lack a level (e.g. no drizzled product)
+            continue
+        found.append(row["filename"])
+    assert found, f"{name}: no {level} science file listed for the first datasets"

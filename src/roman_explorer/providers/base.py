@@ -53,6 +53,14 @@ class Mission:
         filter_wildcard: the filter column holds several elements (``F200W;CLEAR``),
             so filters are matched with ``*F200W*``.
         dq_bad_bits: DQ bits that make a pixel bad when opening its images.
+        caom_collection: the MAST Observations (CAOM) collection searched when the
+            mission search returns no rows (``None``: no fallback). MAST's Hubble mission
+            index returned nothing for every query on 2026-12-10 while CAOM still had
+            the data.
+        caom_columns: mission column -> CAOM column, to give fallback results the
+            columns of a mission search.
+        caom_dataset_pattern: regular expression a CAOM ``obs_id`` must match to be a
+            dataset the mission's product list knows (other rows are dropped).
     """
 
     name: str
@@ -69,6 +77,9 @@ class Mission:
     fixed_criteria: Mapping[str, Any] = field(default_factory=dict)
     filter_wildcard: bool = False
     dq_bad_bits: int = 1
+    caom_collection: str | None = None
+    caom_columns: Mapping[str, str] = field(default_factory=dict)
+    caom_dataset_pattern: str = r".+"
 
     @property
     def available(self) -> bool:

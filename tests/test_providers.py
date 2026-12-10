@@ -12,12 +12,36 @@ from tenacity import wait_none
 
 from roman_explorer import archive, providers
 from roman_explorer.config import Settings
-from roman_explorer.errors import MastQueryError, MastUnavailable, MissionNotAvailable
+from roman_explorer.errors import (
+    CatalogFallbackWarning,
+    MastQueryError,
+    MastUnavailable,
+    MissionNotAvailable,
+    TruncatedSearchWarning,
+)
+from roman_explorer.providers import mast as mast_provider
 
 from .fakes import FakeMast, http_error
 
 JWST_DATASET = "jw01345-o001_t021_nircam_clear-f200w"
 HST_DATASET = "jbtaa0010"
+
+
+class FakeObservations:
+    """Stands in for ``astroquery.mast.Observations`` (the CAOM catalog)."""
+
+    def __init__(self) -> None:
+        self.queries: list[dict[str, Any]] = []
+        self.outcomes: list[Table | BaseException] = []
+
+    def query_criteria(self, **kwargs: Any) -> Table:
+        self.queries.append(kwargs)
+        if self.outcomes:
+            outcome = self.outcomes.pop(0)
+            if isinstance(outcome, BaseException):
+                raise outcome
+            return outcome
+        return caom_table(0)
 
 
 @pytest.fixture(autouse=True)
@@ -26,6 +50,39 @@ def fake_mast(monkeypatch: pytest.MonkeyPatch) -> Iterator[type[FakeMast]]:
     monkeypatch.setattr(archive, "MastMissions", FakeMast)
     monkeypatch.setattr(archive, "_wait", wait_none())
     yield FakeMast
+
+
+@pytest.fixture(autouse=True)
+def caom(monkeypatch: pytest.MonkeyPatch) -> FakeObservations:
+    fake = FakeObservations()
+    monkeypatch.setattr(mast_provider, "Observations", fake)
+    return fake
+
+
+def caom_table(n: int = 2, *, hap: int = 0) -> Table:
+    """A CAOM answer: ``n`` classic HST datasets, then ``hap`` HAP products."""
+    ids = [f"jbtaa00{i}0" for i in range(1, n + 1)]
+    ids += [f"hst_12451_0{i}_acs_wfc_f606w_jbtaa0{i}" for i in range(hap)]
+    total = len(ids)
+    return Table(
+        {
+            "obs_id": ids,
+            "obsid": [str(24836300 + i) for i in range(total)],
+            "target_name": ["NGC-147"] * total,
+            "instrument_name": ["ACS/WFC"] * total,
+            "filters": ["F606W"] * total,
+            "proposal_id": ["12451"] * total,
+            "s_ra": [8.3] * total,
+            "s_dec": [48.5] * total,
+            "t_min": [55800.5] * total,
+            "t_exptime": [500.0] * total,
+            "dataproduct_type": ["image"] * total,
+        }
+    )
+
+
+def empty_hst_table() -> Table:
+    return hst_table(0)
 
 
 @pytest.fixture
@@ -162,6 +219,88 @@ class TestSearch:
             providers.search("jwst", program=1345, settings=settings)
         assert len(FakeMast.queries) == 3
 
+    def test_search_hst_empty_falls_back_to_caom(
+        self, settings: Settings, caom: FakeObservations
+    ) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [caom_table(2, hap=3)]
+        with pytest.warns(CatalogFallbackWarning, match="Observations catalog"):
+            table = providers.search(
+                "hst",
+                target="NGC 147",
+                program=12451,
+                instrument="acs",
+                filter="f606w",
+                limit=10,
+                settings=settings,
+            )
+        (query,) = caom.queries
+        assert query["obs_collection"] == "HST"
+        assert query["dataproduct_type"] == "image"
+        assert query["proposal_id"] == "12451"
+        assert query["instrument_name"] == "*ACS*"
+        assert query["filters"] == "*F606W*"
+        assert query["objectname"] == "NGC 147"
+        assert query["radius"].to_value("arcsec") == pytest.approx(180)
+        assert query["pagesize"] == 30
+        # HAP rows dropped, names and types as in a mission search
+        assert list(table["sci_data_set_name"]) == ["JBTAA0010", "JBTAA0020"]
+        assert list(table["sci_pep_id"]) == [12451, 12451]
+        assert table["sci_start_time"][0] == "2011-08-27T12:00:00.000"  # MJD 55800.5
+        assert table.meta["roman_explorer"]["source"] == "caom"
+        assert table.meta["roman_explorer"]["mission"] == "hst"
+
+    def test_search_hst_fallback_respects_limit(
+        self, settings: Settings, caom: FakeObservations
+    ) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [caom_table(5)]
+        with pytest.warns(CatalogFallbackWarning), pytest.warns(TruncatedSearchWarning):
+            table = providers.search("hst", program=12451, limit=3, settings=settings)
+        assert len(table) == 3
+
+    def test_search_hst_fallback_nothing_anywhere(
+        self, settings: Settings, caom: FakeObservations
+    ) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        with pytest.warns(CatalogFallbackWarning):
+            table = providers.search("hst", program=99999, settings=settings)
+        assert len(table) == 0
+        assert "sci_data_set_name" in table.colnames
+        assert len(caom.queries) == 1
+
+    def test_search_hst_rows_skip_caom(self, settings: Settings, caom: FakeObservations) -> None:
+        FakeMast.outcomes = [hst_table()]
+        providers.search("hst", program=12451, settings=settings)
+        assert caom.queries == []
+        assert FakeMast.queries  # the mission search answered
+
+    def test_search_jwst_empty_has_no_fallback(
+        self, settings: Settings, caom: FakeObservations
+    ) -> None:
+        FakeMast.outcomes = [jwst_table(0)]
+        table = providers.search("jwst", program=1345, settings=settings)
+        assert len(table) == 0
+        assert caom.queries == []
+
+    def test_search_hst_fallback_cached(self, settings: Settings, caom: FakeObservations) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [caom_table(1)]
+        with pytest.warns(CatalogFallbackWarning):
+            providers.search("hst", program=12451, settings=settings)
+        again = providers.search("hst", program=12451, settings=settings)
+        assert list(again["sci_data_set_name"]) == ["JBTAA0010"]
+        assert len(caom.queries) == 1
+        assert len(FakeMast.queries) == 1
+
+    def test_search_hst_fallback_retries(self, settings: Settings, caom: FakeObservations) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [http_error(503), caom_table(1)]
+        with pytest.warns(CatalogFallbackWarning):
+            table = providers.search("hst", program=12451, settings=settings)
+        assert len(table) == 1
+        assert len(caom.queries) == 2
+
     def test_search_validates_arguments(self, settings: Settings) -> None:
         with pytest.raises(ValueError, match="level"):
             providers.search("jwst", program=1, level="L9", settings=settings)
@@ -202,6 +341,20 @@ class TestDownload:
         (path,) = providers.download("jwst", table, settings=settings, progress=False)
         assert path.name.endswith("_i2d.fits")
         assert path.parent == settings.files_dir / dataset
+
+    def test_download_from_caom_fallback_table(
+        self, settings: Settings, caom: FakeObservations
+    ) -> None:
+        FakeMast.outcomes = [empty_hst_table()]
+        caom.outcomes = [caom_table(1)]
+        with pytest.warns(CatalogFallbackWarning):
+            table = providers.search("hst", program=12451, level="L3", settings=settings)
+        dataset = str(table["sci_data_set_name"][0])
+        lower = dataset.lower()
+        self._serve(dataset, [f"{lower}_drz.fits", f"{lower}_drc.fits", f"{lower}_flt.fits"])
+        (path,) = providers.download("hst", table, settings=settings, progress=False)
+        assert path.name == f"{lower}_drc.fits"
+        assert FakeMast.product_queries == [dataset]
 
     def test_download_missing_level(self, settings: Settings, tmp_path: Path) -> None:
         self._serve(HST_DATASET, [f"{HST_DATASET}_raw.fits"])
