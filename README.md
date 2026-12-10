@@ -73,15 +73,15 @@ whether each one is available yet.
 Python 3.11 or later. From the repository, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv add "roman-explorer @ git+https://github.com/aliothbl/roman-explorer"
+uv add "roman-explorer @ git+https://github.com/aliothbl/opentelescope"
 # or, as a standalone command-line tool:
-uv tool install "git+https://github.com/aliothbl/roman-explorer"
+uv tool install "git+https://github.com/aliothbl/opentelescope"
 ```
 
 or with pip:
 
 ```bash
-pip install "git+https://github.com/aliothbl/roman-explorer"
+pip install "git+https://github.com/aliothbl/opentelescope"
 ```
 
 ## Python example
