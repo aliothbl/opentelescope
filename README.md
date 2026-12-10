@@ -197,7 +197,27 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 The default suite runs without network access; the `remote` tests check the archive's
-column names, a real search and a real download.
+column names, a real search and a real download. `tests/test_install.py` builds the
+wheel and installs it into a clean tool directory (offline from the uv cache, skipped
+when the cache lacks a package); `ROMAN_EXPLORER_INSTALL_TEST=pipx uv run pytest
+tests/test_install.py` installs it with pipx and network, as the `install` CI job does on
+Linux, macOS and Windows.
+
+### Releasing
+
+Releases go to PyPI from GitHub Actions (`.github/workflows/release.yml`) with Trusted
+Publishing; no token is stored. The one-time setup (trusted publishers on PyPI and
+TestPyPI, GitHub environments `testpypi` and `pypi`) is described at the top of that file.
+
+1. Set `__version__` in `src/roman_explorer/__init__.py` (e.g. `0.1.0`), and in
+   `CHANGELOG.md` turn `## [0.1.0] — unreleased` into `## [0.1.0] — YYYY-MM-DD`.
+2. Merge to `main`, then tag that commit and push the tag:
+   `git tag v0.1.0 && git push origin v0.1.0`.
+3. The workflow checks that the tag, `__version__` and the changelog agree, runs the
+   tests, builds, publishes to TestPyPI, installs from TestPyPI with pipx on Linux, macOS
+   and Windows, and only then publishes to PyPI.
+4. Set `__version__` to the next development version (e.g. `0.2.0.dev0`) and open a new
+   `## [0.2.0] — unreleased` section.
 
 ## License
 

@@ -1,0 +1,144 @@
+name: release
+
+# Publishes roman-explorer when a tag v<version> is pushed (SPEC-20261209-0845-release-pypi):
+# build sdist + wheel → TestPyPI → install from TestPyPI and run `roman --help` → PyPI.
+#
+# Trusted Publishing (OIDC) only: no PyPI token is stored anywhere. One-time setup by the
+# owner, before the first tag:
+#   * pypi.org and test.pypi.org → "Publishing" → add a (pending) trusted publisher:
+#     owner aliothbl, repository opentelescope, workflow release.yml, environment `pypi`
+#     (on PyPI) / `testpypi` (on TestPyPI), project name roman-explorer;
+#   * GitHub → Settings → Environments: create `testpypi` and `pypi` (optionally with
+#     required reviewers on `pypi`, so the PyPI upload waits for an approval).
+# Release steps: README "Releasing".
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Tag, version and changelog agree
+        id: version
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/roman_explorer/__init__.py)"
+          echo "tag ${GITHUB_REF_NAME}, __version__ ${version}"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match __version__ ${version}"; exit 1
+          fi
+          case "${version}" in *dev*)
+            echo "::error::refusing to publish a development version (${version})"; exit 1;;
+          esac
+          if ! grep -q "^## \[${version}\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [${version}]' section"; exit 1
+          fi
+          if grep -q "^## \[${version}\].*unreleased" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md still marks ${version} as unreleased"; exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Tests (offline suite, uv.lock versions)
+        run: |
+          uv sync --locked
+          uv run pytest
+
+      - name: Build
+        run: uv build
+
+      - name: Check the distribution metadata
+        run: uvx twine check --strict dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/roman-explorer
+    permissions:
+      id-token: write # Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  testpypi-install:
+    name: Install from TestPyPI (${{ matrix.os }})
+    needs: [build, testpypi]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: "3.11" # the oldest supported Python
+
+      - name: pipx install from TestPyPI, run roman
+        # Dependencies come from PyPI; only roman-explorer from TestPyPI. The new version
+        # can take a minute to appear in the index: retry.
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if pipx install --python "${{ steps.python.outputs.python-path }}" \
+                --index-url https://test.pypi.org/simple/ \
+                --pip-args "--extra-index-url https://pypi.org/simple/" \
+                "roman-explorer==${VERSION}"; then
+              break
+            fi
+            if [ "$attempt" = 10 ]; then exit 1; fi
+            sleep 30
+          done
+          roman --help
+          test "$(roman --version)" = "roman-explorer ${VERSION}"
+
+  pypi:
+    name: Publish to PyPI
+    needs: testpypi-install
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/roman-explorer
+    permissions:
+      id-token: write # Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

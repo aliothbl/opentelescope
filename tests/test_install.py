@@ -20,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -112,6 +113,33 @@ def _pipx() -> list[str]:
     if uvx is not None:
         return [uvx, "pipx"]
     pytest.fail("pipx is not installed (nor uvx to run it)")
+
+
+def test_sdist_contents(tmp_path: Path) -> None:
+    uv = shutil.which("uv")
+    if uv is None:
+        _unavailable("uv is not installed")
+    command = [uv, "build", "--sdist", "--out-dir", tmp_path, ROOT]
+    if OFFLINE:
+        command.append("--offline")
+    result = _run(command, cwd=tmp_path)
+    if result.returncode != 0:
+        _unavailable(f"uv build failed:\n{result.stderr[-2000:]}")
+    (sdist,) = tmp_path.glob("roman_explorer-*.tar.gz")
+    with tarfile.open(sdist) as archive:
+        top = {name.split("/", 2)[1] for name in archive.getnames() if name.count("/") >= 1}
+    assert top <= {
+        "src",
+        "tests",
+        "API.md",
+        "CHANGELOG.md",
+        "README.md",
+        "LICENSE",
+        "pyproject.toml",
+        "PKG-INFO",
+        ".gitignore",  # always added by hatchling
+    }, top
+    assert {"src", "tests", "README.md", "LICENSE"} <= top
 
 
 @pytest.fixture(scope="module")
