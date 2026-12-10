@@ -46,10 +46,13 @@ jobs:
           case "${version}" in *dev*)
             echo "::error::refusing to publish a development version (${version})"; exit 1;;
           esac
-          if ! grep -q "^## \[${version}\]" CHANGELOG.md; then
-            echo "::error::CHANGELOG.md has no '## [${version}]' section"; exit 1
+          # A pre-release (0.1.0rc1) is documented by its final version's section, which
+          # may still read "unreleased"; a final release needs its own dated section.
+          base="$(echo "${version}" | sed -E 's/(a|b|rc)[0-9]+$//')"
+          if ! grep -q "^## \[${base}\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [${base}]' section"; exit 1
           fi
-          if grep -q "^## \[${version}\].*unreleased" CHANGELOG.md; then
+          if [ "${base}" = "${version}" ] && grep -q "^## \[${version}\].*unreleased" CHANGELOG.md; then
             echo "::error::CHANGELOG.md still marks ${version} as unreleased"; exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
