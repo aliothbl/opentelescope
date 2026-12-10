@@ -112,20 +112,37 @@ jobs:
         with:
           python-version: "3.11" # the oldest supported Python
 
-      - name: pipx install from TestPyPI, run roman
-        # Dependencies come from PyPI; only roman-explorer from TestPyPI. The new version
-        # can take a minute to appear in the index: retry.
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: built/
+
+      - name: Download roman-explorer (only) from TestPyPI
+        # NEVER let pip resolve dependencies against TestPyPI: anyone can upload any name
+        # there, and pip picks the highest version across --index-url and
+        # --extra-index-url. The 0.1.0rc1 run pulled a squatted `jmespath` sdist from
+        # TestPyPI whose setup.py ran on the runner. So: our wheel alone (--no-deps,
+        # binary only: no code runs), checked byte for byte against the build artifact;
+        # dependencies then come from PyPI only. The new version can take a minute to
+        # appear in the index: retry.
         run: |
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if pipx install --python "${{ steps.python.outputs.python-path }}" \
+            if python -m pip download --no-deps --only-binary=:all: \
                 --index-url https://test.pypi.org/simple/ \
-                --pip-args "--extra-index-url https://pypi.org/simple/" \
-                "roman-explorer==${VERSION}"; then
+                --dest testpypi/ "roman-explorer==${VERSION}"; then
               break
             fi
             if [ "$attempt" = 10 ]; then exit 1; fi
             sleep 30
           done
+          wheel="$(ls testpypi/*.whl)"
+          cmp "${wheel}" "built/$(basename "${wheel}")"
+          echo "WHEEL=${wheel}" >> "$GITHUB_ENV"
+
+      - name: pipx install the TestPyPI wheel (dependencies from PyPI), run roman
+        run: |
+          pipx install --python "${{ steps.python.outputs.python-path }}" \
+              --index-url https://pypi.org/simple/ "${WHEEL}"
           roman --help
           test "$(roman --version)" = "roman-explorer ${VERSION}"
 

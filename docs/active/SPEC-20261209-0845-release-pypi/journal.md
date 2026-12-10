@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 18:34
+**Last updated:** 2026-12-10 20:27
 **Where I am:** everything for close is done (feature docs, DECs, gotchas approved 18:30; `close --dry` ready: YES) except the proof of criterion 1: the 0.1.0rc1 release. GitHub environments testpypi/pypi exist (tags v* only, created 18:28). Criterion 2 green in CI (run 48626114558), marked by the close's verify.
 **Next step:** user creates the pending publishers on pypi.org (env `pypi`) and test.pypi.org (env `testpypi`) → ask the user to confirm the tag → `git tag v0.1.0rc1 <branch head> && git push origin v0.1.0rc1` → watch the release run (TestPyPI → install on 3 OS → PyPI) → log the result → set `__version__` to the next dev version (decide: 0.1.0rc2.dev0 or keep until 0.1.0) → `specctl close` → PR.
 **Last decision:** user 18:30 — feature docs/DECs/gotchas approved (LOG 18:32)
@@ -138,3 +138,14 @@ User 2026-12-10 18:30: "Pode ser" — approves all decision and gotcha candidate
 
 Tag v0.1.0rc1 (2289be6) pushed at 18:32 with the user's go ("publishers criados, pode mandar a tag"). Release run 48629417696: build success; "Publish to TestPyPI" failed with `invalid-publisher` (valid OIDC token, no matching publisher); install and PyPI jobs skipped. Nothing was uploaded anywhere: 0.1.0rc1 is still unused on TestPyPI and PyPI. Claims sent: repository aliothbl/opentelescope (owner id 14023930), workflow_ref .github/workflows/release.yml@refs/tags/v0.1.0rc1, environment testpypi — they match release.yml, so the TestPyPI pending publisher fields differ (likely repository `roman-explorer` instead of `opentelescope`, environment name, or workflow given as a path). Next: user fixes the publisher(s); then `gh run rerun 48629417696 --failed` (same tag, no new commit needed).
 ⎿ commit 2289be6
+
+## 2026-12-10 20:27 — [discovery] rc1 install jobs pulled a squatted jmespath from TestPyPI (dependency confusion); workflow fixed
+
+Rerun of release run 48629417696 (after the user created the TestPyPI pending publisher, environment "(Any)"): build and "Publish to TestPyPI" green, so roman-explorer 0.1.0rc1 is now on TestPyPI. The three "Install from TestPyPI" jobs failed and "Publish to PyPI" was skipped: nothing reached PyPI.
+
+Cause (my bug in release.yml): `pipx install --index-url https://test.pypi.org/simple/ --pip-args "--extra-index-url https://pypi.org/simple/"` lets pip pick each dependency from either index. It took a `jmespath` sdist from TestPyPI (a name squatted there, not the real package). Its setup.py ran on the runners and tried to reach `cx-demo-test.website` (DNS failed: "Failed to resolve"). That is a dependency-confusion attack.
+
+Exposure: ephemeral GitHub-hosted runners; that job has `contents: read` and no `id-token`, no secrets; GITHUB_TOKEN read-only and expires with the job. The publish jobs (id-token) never ran that code.
+
+Fix (local, not pushed): download only roman-explorer from TestPyPI (`pip download --no-deps --only-binary=:all:`, so no code runs), `cmp` it with the build artifact, then `pipx install <wheel> --index-url https://pypi.org/simple/` (dependencies from PyPI only). 0.1.0rc1 cannot be uploaded to TestPyPI again (file names are permanent): the next attempt needs 0.1.0rc2 and a new tag — ask the user.
+⎿ commit 60b7839+dirty · 1 file changed, 23 insertions(+), 6 deletions(-)
