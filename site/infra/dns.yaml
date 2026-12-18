@@ -1,0 +1,21 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: opentelescope.click - DNS zone. Deployed first; the registrar must then use its name servers.
+
+Parameters:
+  Domain:
+    Type: String
+    Default: opentelescope.click
+
+Resources:
+  Zone:
+    Type: AWS::Route53::HostedZone
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Ref Domain
+
+Outputs:
+  ZoneId:
+    Value: !Ref Zone
+  NameServers:
+    Value: !Join [" ", !GetAtt Zone.NameServers]

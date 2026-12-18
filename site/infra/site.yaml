@@ -1,0 +1,222 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: opentelescope.click - static site (S3, CloudFront, certificate, deploy role, budget). Region us-east-1.
+
+Parameters:
+  Domain:
+    Type: String
+    Default: opentelescope.click
+  ZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Description: Output of the dns.yaml stack, already in use at the registrar.
+  Repository:
+    Type: String
+    Default: aliothbl/opentelescope
+  GitHubOidcProviderArn:
+    Type: String
+    Description: The account's existing provider for token.actions.githubusercontent.com.
+  BudgetEmail:
+    Type: String
+    NoEcho: true
+    Description: Receives the cost alerts. Never commit it.
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${Bucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref Domain
+      SubjectAlternativeNames: [!Sub "www.${Domain}"]
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - { DomainName: !Ref Domain, HostedZoneId: !Ref ZoneId }
+        - { DomainName: !Sub "www.${Domain}", HostedZoneId: !Ref ZoneId }
+
+  AccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-s3"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Router:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-router"
+      AutoPublish: true
+      FunctionConfig:
+        Comment: www to apex, language of /, index.html of folders
+        Runtime: cloudfront-js-2.0
+      # Tested by scripts/check-router.mjs.
+      FunctionCode: |
+        function redirect(code, text, location) {
+          return {
+            statusCode: code,
+            statusDescription: text,
+            headers: { location: { value: location }, "cache-control": { value: "no-store" } },
+          };
+        }
+
+        // The supported language the visitor prefers: highest q first, then list order.
+        function language(header) {
+          var best = "en";
+          var top = 0;
+          header.split(",").forEach(function (item) {
+            var parts = item.trim().toLowerCase().split(";");
+            var q = 1;
+            parts.slice(1).forEach(function (p) {
+              if (p.trim().indexOf("q=") === 0) q = parseFloat(p.trim().slice(2)) || 0;
+            });
+            var code = { pt: "pt-br", es: "es", en: "en" }[parts[0].split("-")[0]];
+            if (code && q > top) {
+              best = code;
+              top = q;
+            }
+          });
+          return best;
+        }
+
+        function handler(event) {
+          var request = event.request;
+          var headers = request.headers;
+          var host = headers.host ? headers.host.value : "";
+          if (host.indexOf("www.") === 0) {
+            return redirect(301, "Moved Permanently", "https://" + host.slice(4) + request.uri);
+          }
+          if (request.uri === "/") {
+            var accepted = headers["accept-language"] ? headers["accept-language"].value : "";
+            return redirect(302, "Found", "/" + language(accepted) + "/");
+          }
+          if (request.uri.slice(-1) === "/") request.uri += "index.html";
+          return request;
+        }
+
+  SecurityHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${AWS::StackName}-headers"
+        SecurityHeadersConfig:
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: true }
+          ReferrerPolicy: { ReferrerPolicy: strict-origin-when-cross-origin, Override: true }
+          StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, Override: true }
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Ref Domain
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        Aliases: [!Ref Domain, !Sub "www.${Domain}"]
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificate
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt AccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # AWS managed: CachingOptimized
+          ResponseHeadersPolicyId: !Ref SecurityHeaders
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt Router.FunctionMetadata.FunctionARN
+        CustomErrorResponses: # a private bucket answers 403 for a file that does not exist
+          - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
+
+  ApexRecord:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      RecordSets:
+        - { Name: !Ref Domain, Type: A, AliasTarget: { HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt Distribution.DomainName } }
+        - { Name: !Ref Domain, Type: AAAA, AliasTarget: { HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt Distribution.DomainName } }
+        - { Name: !Sub "www.${Domain}", Type: A, AliasTarget: { HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt Distribution.DomainName } }
+        - { Name: !Sub "www.${Domain}", Type: AAAA, AliasTarget: { HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt Distribution.DomainName } }
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: GitHub Actions publishes the site from main; nothing else.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHubOidcProviderArn }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub "repo:${Repository}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn }
+              - { Effect: Allow, Action: ["s3:PutObject", "s3:DeleteObject"], Resource: !Sub "${Bucket.Arn}/*" }
+              - Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  # Only this project's costs: needs the cost allocation tag `project` active in Billing.
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: opentelescope
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: 10, Unit: USD }
+        CostFilters: { TagKeyValue: ["user:project$opentelescope"] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+Outputs:
+  BucketName:
+    Value: !Ref Bucket
+  DistributionId:
+    Value: !Ref Distribution
+  DeployRoleArn:
+    Value: !GetAtt DeployRole.Arn

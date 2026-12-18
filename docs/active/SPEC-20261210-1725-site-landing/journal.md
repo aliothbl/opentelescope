@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 18:29
+**Last updated:** 2026-12-18 18:36
 **Where I am:** site built and checked locally; nothing on AWS, DNS untouched
 **Next step:** user reviews the page and the four contract differences; then AWS setup, DNS and deploy workflow
 **Last decision:** —
@@ -47,3 +47,7 @@ Created from the owner's Portuguese draft SPEC (uploaded 2026-12-10 17:21, revie
 ## 2026-12-18 18:29 — [note] differs from the contract, pending the user's OK: no React (plain script is enough for the copy buttons and the switcher); install from PyPI 0.1.0rc3 instead of git+https (the repository is private); example adds --instrument miri (without it the download also includes a 5.4 GB file); hero picture beside the title, not behind it
 
 ⎿ commit 1bc106b+dirty · 25 files changed, 4966 insertions(+), 5 deletions(-)
+
+## 2026-12-18 18:36 — [decision] AWS account of the docekretcheu profile (user 18:32: docekretcheu); repository made public by the user (18:31), history scanned for keys, tokens, passwords, local paths: none. Infra as two CloudFormation stacks (site/infra/dns.yaml, site.yaml), validated, nothing created; the account's GitHub OIDC provider is reused
+
+⎿ commit a7049d8+dirty · 5 files changed, 295 insertions(+)
