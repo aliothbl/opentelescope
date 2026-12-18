@@ -1,0 +1,236 @@
+---
+import Code from "../../components/Code.astro";
+import missions from "../../data/missions.json";
+import { LANG_INFO, LANGS, t, type Key, type Lang } from "../../i18n";
+import Page from "../../layouts/Page.astro";
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+
+const lang = Astro.params.lang as Lang;
+const T = (key: Key) => t(lang, key);
+
+const REPO = "https://github.com/aliothbl/opentelescope";
+/** Until 0.1.0 is out, installers need the release candidate by name. */
+const PACKAGE = "opentelescope==0.1.0rc3";
+
+const nav = ["audience", "how", "missions", "roadmap", "contribute"] as const;
+const audiences = ["students", "teachers", "amateurs", "devs"] as const;
+const works = ["search", "download", "open", "preview", "convert"] as const;
+const roadmap = [
+  { key: "roadmap.p1", status: "roadmap.done" },
+  { key: "roadmap.p15", status: "roadmap.now" },
+  { key: "roadmap.p2", status: "status.planned" },
+  { key: "roadmap.p2plus", status: "status.planned" },
+] as const;
+
+const before = `from astropy.io import fits
+from astroquery.mast import Observations
+
+obs = Observations.query_criteria(
+    object_name="M16", radius="0.1 deg",
+    obs_collection="JWST", instrument_name="MIRI*",
+    dataproduct_type="image", calib_level=3,
+)
+products = Observations.get_product_list(obs)
+images = Observations.filter_products(
+    products, productSubGroupDescription="I2D",
+    calib_level=[3],
+)
+done = Observations.download_products(images[-1:])
+with fits.open(done["Local Path"][0]) as hdus:
+    data = hdus["SCI"].data`;
+
+const after = `opentelescope search --mission jwst --target M16 \\
+    --instrument miri --level L3 -o found.ecsv
+opentelescope download --from found.ecsv --dest .
+opentelescope preview jw02739-o002_t001_miri_f1500w_i2d.fits \\
+    --cmap pink -o ${T("after.file")}`;
+
+const available = missions.filter((m) => m.status === "available");
+const next = missions.filter((m) => m.status !== "available");
+---
+
+<Page lang={lang}>
+  <a class="skip" href="#main">{T("a11y.skip")}</a>
+  <div class="top">
+    <p class="banner">{T("banner.text")} <a href={REPO}>{T("banner.link")}</a></p>
+    <header>
+      <a class="brand" href={`/${lang}/`}>OpenTelescope</a>
+      <nav aria-label={T("a11y.nav")}>
+        {nav.map((id) => <a href={`#${id}`}>{T(`nav.${id}`)}</a>)}
+      </nav>
+      <div class="langs" role="group" aria-label={T("a11y.lang")}>
+        {
+          LANGS.map((l) => (
+            <a
+              href={`/${l}/`}
+              hreflang={LANG_INFO[l].tag}
+              lang={LANG_INFO[l].tag}
+              data-lang={l}
+              aria-label={`${LANG_INFO[l].label}, ${LANG_INFO[l].name}`}
+              aria-current={l === lang ? "page" : undefined}
+            >
+              {LANG_INFO[l].label}
+            </a>
+          ))
+        }
+      </div>
+    </header>
+  </div>
+
+  <main id="main">
+    <section class="hero">
+      <div class="words">
+        <h1>{T("hero.title")}</h1>
+        <p class="lead">{T("hero.subtitle")}</p>
+        <p class="actions">
+          <a class="button" href={REPO}>{T("hero.cta.github")}</a>
+          <a class="button quiet" href="#how">{T("hero.cta.how")}</a>
+        </p>
+      </div>
+      <figure>
+        <picture>
+          <source media="(max-width: 800px)" srcset="/img/hero-small.webp" />
+          <img src="/img/hero.webp" width="1500" height="1110" alt={T("hero.alt")} fetchpriority="high" />
+        </picture>
+        <figcaption>{T("hero.credit")}</figcaption>
+      </figure>
+    </section>
+
+    <section id="audience" class="band">
+      <h2>{T("audience.title")}</h2>
+      <ul class="audience">
+        {
+          audiences.map((who) => (
+            <li>
+              <h3>{T(`audience.${who}.title`)}</h3>
+              <p>{T(`audience.${who}.text`)}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section id="how" class="band rose">
+      <h2>{T("problem.title")}</h2>
+      <ul class="pains">
+        <li>{T("problem.pain1")}</li>
+        <li>{T("problem.pain2")}</li>
+        <li>{T("problem.pain3")}</li>
+      </ul>
+      <div class="compare">
+        <div>
+          <h3>{T("before.title")}</h3>
+          <Code lang={lang} code={before} />
+          <p class="note">{T("before.note")}</p>
+        </div>
+        <div>
+          <h3>{T("solution.title")}</h3>
+          <Code lang={lang} code={after} />
+          <p class="note">{T("after.note")}</p>
+          <p class="point">{T("solution.text")}</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="works" class="band split">
+      <div>
+        <h2>{T("works.title")}</h2>
+        <ul class="works">
+          {works.map((what) => <li>{T(`works.${what}`)}</li>)}
+        </ul>
+      </div>
+      <div class="install">
+        <h2>{T("install.title")}</h2>
+        <p>{T("install.text")}</p>
+        <Code lang={lang} code={`uv tool install ${PACKAGE}`} />
+        <Code lang={lang} code={`pip install ${PACKAGE}`} />
+      </div>
+    </section>
+
+    <section id="missions" class="band">
+      <h2>{T("missions.title")}</h2>
+      <ul class="missions">
+        {
+          available.map((m) => (
+            <li>
+              <img src={m.image!} width="640" height="480" alt="" loading="lazy" />
+              <h3>{m.name[lang]}</h3>
+              <p>{m.blurb[lang]}</p>
+              <p class="credit">
+                {T("status.available")} · {m.credit[lang]} / {m.archive}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+      <h3 class="next-title">{T("missions.next")}</h3>
+      <ul class="next">
+        {
+          next.map((m) => (
+            <li>
+              <strong>{m.name[lang]}</strong>
+              <span>{m.blurb[lang]}</span>
+              <em>{T(m.status === "later" ? "status.later" : "status.planned")}</em>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section id="roadmap" class="band dark">
+      <h2>{T("roadmap.title")}</h2>
+      <ol class="roadmap">
+        {
+          roadmap.map(({ key, status }) => (
+            <li class={status.split(".")[1]}>
+              <strong>{T(status)}</strong>
+              <p>{T(key)}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p><a href={`${REPO}/blob/main/docs/PROGRAMS.md`}>{T("roadmap.link")}</a></p>
+    </section>
+
+    <section id="contribute" class="band straw">
+      <div>
+        <h2>{T("contribute.title")}</h2>
+        <p>{T("contribute.text")}</p>
+        <a class="button" href={`${REPO}/issues/new`}>{T("contribute.cta")}</a>
+      </div>
+      <ul>
+        <li>{T("contribute.way1")}</li>
+        <li>{T("contribute.way2")}</li>
+        <li>{T("contribute.way3")}</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="band">
+    <p>{T("footer.disclaimer")}</p>
+    <p>{T("footer.license")} <a href={REPO}>GitHub</a></p>
+  </footer>
+</Page>
+
+<script>
+  // The switcher keeps the section (#hash) and remembers the choice.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-lang]")) {
+    link.addEventListener("click", () => {
+      link.hash = location.hash;
+      try {
+        localStorage.setItem("lang", link.dataset.lang!);
+      } catch {
+        // storage blocked: the link still works
+      }
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const label = button.textContent;
+    button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+      button.textContent = button.dataset.done!;
+      setTimeout(() => (button.textContent = label), 1600);
+    });
+  }
+</script>

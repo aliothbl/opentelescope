@@ -1,16 +1,16 @@
 # SPEC-20261210-1725: site landing
 
-**Status:** draft
+**Status:** active
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-10 17:25
-**Activated:** —
+**Activated:** 2026-12-18 17:49
 **Completed:** —
 **Paused at:** —
 **Final commit:** —
 **Keywords:** site, landing, i18n, pt-br, es, en, astro, react, s3, cloudfront, flat-rate, oidc, phase-2
 **Features:** docs
-**Branch:** —
+**Branch:** feat/site-landing
 **Program:** roman-community
 **Workspace:** —
 **Origin:** user's draft SPEC (uploaded 2026-12-10 17:21) — "já comprei o domínio [...] uma página já dentro do OpenTelescope.click explicando [...] o intuito [...] aponto pro repositório e falo que está em construção [...] em 3 idiomas: espanhol, português e inglês"; scope cut to milestone A, size M, S3 + CloudFront and milestone B → aws-on-demand by the user at 17:22.

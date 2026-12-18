@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-10 17:28
-**Where I am:** start — nothing done yet
-**Next step:** <first concrete step>
+**Last updated:** 2026-12-18 18:29
+**Where I am:** site built and checked locally; nothing on AWS, DNS untouched
+**Next step:** user reviews the page and the four contract differences; then AWS setup, DNS and deploy workflow
 **Last decision:** —
 **Current blocker:** none
 **On resume, read:** this SPEC's main.md
@@ -37,3 +37,13 @@
 
 Created from the owner's Portuguese draft SPEC (uploaded 2026-12-10 17:21, reviewed the same minute). User's answers: "pode criar a spec só com o marco A" (17:22); hosting "S3 + CloudFront Free (Recommended)"; milestone B "Fold into aws-on-demand (Recommended)"; size "M (Recommended)"; plan approved 17:24. main.md in English (CLAUDE.md); pt-BR/es/en texts copied verbatim as site content. Verify commands rewritten to check what each criterion claims (curl with Accept-Language, Lighthouse with the four categories on mobile, check:i18n in scope); root redirect fixed to a CloudFront Function. TAXONOMY docs widened to the project site; static-viewer untouched (gallery tiles may stay on GitHub Pages; decide at its activation). aws-on-demand received the milestone B design as "Proposed design" plus an open question on SQS/DynamoDB and budgets.
 ⎿ commit 0698310+dirty · 4 files changed, 45 insertions(+), 3 deletions(-)
+
+## 2026-12-18 17:49 — [activation] SPEC activated (branch feat/site-landing, base main)
+
+## 2026-12-18 18:29 — [note] site/ built locally in pt-br, es, en: i18n check 67 keys, no sideways scroll at 390 and 1440 px, switcher keeps #roadmap and stores lang, Lighthouse mobile (local) 95-100/100/100/100, ~97 KB. Pictures rendered with opentelescope: JWST M16 F1500W, Hubble M51 ibsa05koq F110W, Roman r0100601001001001001_0001_wfi01_f213
+
+⎿ commit 1bc106b+dirty · 25 files changed, 4962 insertions(+), 5 deletions(-)
+
+## 2026-12-18 18:29 — [note] differs from the contract, pending the user's OK: no React (plain script is enough for the copy buttons and the switcher); install from PyPI 0.1.0rc3 instead of git+https (the repository is private); example adds --instrument miri (without it the download also includes a 5.4 GB file); hero picture beside the title, not behind it
+
+⎿ commit 1bc106b+dirty · 25 files changed, 4966 insertions(+), 5 deletions(-)
