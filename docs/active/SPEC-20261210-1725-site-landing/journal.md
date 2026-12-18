@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 18:36
+**Last updated:** 2026-12-18 18:39
 **Where I am:** site built and checked locally; nothing on AWS, DNS untouched
 **Next step:** user reviews the page and the four contract differences; then AWS setup, DNS and deploy workflow
 **Last decision:** —
@@ -51,3 +51,7 @@ Created from the owner's Portuguese draft SPEC (uploaded 2026-12-10 17:21, revie
 ## 2026-12-18 18:36 — [decision] AWS account of the docekretcheu profile (user 18:32: docekretcheu); repository made public by the user (18:31), history scanned for keys, tokens, passwords, local paths: none. Infra as two CloudFormation stacks (site/infra/dns.yaml, site.yaml), validated, nothing created; the account's GitHub OIDC provider is reused
 
 ⎿ commit a7049d8+dirty · 5 files changed, 295 insertions(+)
+
+## 2026-12-18 18:39 — [decision] user 18:37 Ta otimo: page approved with the four differences (no React, PyPI install, MIRI example, hero picture beside the title) and stage 1 (DNS zone) authorized; cost alerts go to the address the user gave in the chat, passed as a NoEcho parameter, never committed
+
+⎿ commit 260d0e3
