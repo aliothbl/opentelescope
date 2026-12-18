@@ -12,6 +12,7 @@
 ### Completed
 - SPEC-20261218-1652-rename-opentelescope | 2026-12-18 | `67fe34c` | README, API.md, CHANGELOG and the drafts use `opentelescope`
 - SPEC-20261210-1725-site-landing | 2026-12-18 | `718e840` | Landing at opentelescope.click in pt-BR, es and en, on S3 + CloudFront
+- SPEC-20261218-1931-site-install-first | 2026-12-18 | `7d0a4f0` | The landing's example installs the tool first
 ### Planned (future/)
 - SPEC-20261209-0845-aws-on-demand | Search and preview in the browser | next step
 
