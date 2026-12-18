@@ -2,7 +2,7 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 16:58
+**Last updated:** 2026-12-18 17:22
 **Where I am:** rename committed (67fe34c); 5 of 7 criteria met; PR open
 **Next step:** CI install job on three systems; owner registers the trusted publishers; user OK; tag v0.1.0rc3
 **Last decision:** clean break to opentelescope, no alias or migration
@@ -53,3 +53,7 @@
 - PASS: `opentelescope --version` prints `opentelescope <version>` …
 - PASS: No old identifier in code, tests, workflows or package meta…
 - FAIL: 0.1.0rc3 is on PyPI as `opentelescope` | verify: `curl -sf …
+
+## 2026-12-18 17:22 — [decision] publish 0.1.0rc3 as opentelescope (user 17:21: cadastrei, pode publicar a rc3)
+
+⎿ commit 2720e80+dirty · 1 file changed, 1 insertion(+), 1 deletion(-)
