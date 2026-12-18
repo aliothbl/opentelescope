@@ -1,16 +1,16 @@
 # SPEC-20261209-0845: Explore in the browser — on-demand search and preview on AWS
 
-**Status:** draft
+**Status:** active
 **Size:** L
 **Owner:** @aliothbl
 **Created:** 2026-12-09 08:45
-**Activated:** —
+**Activated:** 2026-12-18 19:27
 **Completed:** —
 **Paused at:** —
 **Final commit:** —
 **Keywords:** aws, serverless, lambda, s3, cloudfront, sqs, dynamodb, api-gateway, cdk, terraform, budgets, on-demand, phase-2, stage-e
 **Features:** docs
-**Branch:** —
+**Branch:** feat/web-explore
 **Program:** roman-community
 **Workspace:** —
 **Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), "Etapa E (condicional): AWS"; user chose a blocked draft, activated only when the adoption rule is met; area `docs` until then (a new area is created at activation). Adoption gate removed by the user on 2026-12-18 16:58 ("pode tirar a trava de adoção"), after "Depois quero publicar para que rode e o pessoal possa utiliza-lo via web" (16:53)
