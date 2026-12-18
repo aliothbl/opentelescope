@@ -13,6 +13,7 @@
 - SPEC-20261210-1711-mission-providers-mast | 2026-12-10 | `821c2fb` | `opentelescope missions` and `--mission` on search/download
 - SPEC-20261210-1713-output-polish | 2026-12-10 | `1782431` | output polish: plurals, one line per download, matplotlib with_extremes
 - SPEC-20261209-0845-release-pypi | 2026-12-10 | `3a321db` | `opentelescope search --since/--with-size`; pipx install test on three OS; PyPI release workflow
+- SPEC-20261218-1652-rename-opentelescope | 2026-12-18 | `67fe34c` | command renamed from `roman` to `opentelescope`
 ### Planned (future/)
 - SPEC-20261209-0845-roman-get-cli | `fetch`, `--json` and READMEs in three languages | phase 2
 

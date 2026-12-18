@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 17:22
-**Where I am:** rename committed (67fe34c); 5 of 7 criteria met; PR open
-**Next step:** CI install job on three systems; owner registers the trusted publishers; user OK; tag v0.1.0rc3
+**Last updated:** 2026-12-18 17:36
+**Where I am:** done; 0.1.0rc3 on PyPI as opentelescope, 7 of 7 criteria
+**Next step:** merge PR #8; then SPEC-20261210-1725-site-landing
 **Last decision:** clean break to opentelescope, no alias or migration
 **Current blocker:** none
 **On resume, read:** this SPEC's main.md
@@ -13,8 +13,8 @@
 | # | Description | Status | Updated |
 |---|---|---|---|
 | 1 | Rename code, tests, workflows, docs | done | 2026-12-18 16:52 |
-| 2 | Commit, PR, CI on three systems | pending | 2026-12-18 16:52 |
-| 3 | Publish 0.1.0rc3 as opentelescope | pending | 2026-12-18 16:52 |
+| 2 | Commit, PR, CI on three systems | done | 2026-12-18 17:36 |
+| 3 | Publish 0.1.0rc3 as opentelescope | done | 2026-12-18 17:36 |
 
 ### Confirmed facts / Likely inferences / Open questions
 <!-- anti-hallucination by structure: separate what is KNOWN (verified in code/tests) from what is a GUESS (inferred) from what is OPEN. Never treat an inference as a fact. -->
@@ -57,3 +57,11 @@
 ## 2026-12-18 17:22 — [decision] publish 0.1.0rc3 as opentelescope (user 17:21: cadastrei, pode publicar a rc3)
 
 ⎿ commit 2720e80+dirty · 1 file changed, 1 insertion(+), 1 deletion(-)
+
+## 2026-12-18 17:36 — [note] verify: 1/1 criteria passed (commit `82505c8`)
+
+- PASS: 0.1.0rc3 is on PyPI as `opentelescope` | verify: `curl -sf …
+
+## 2026-12-18 17:36 — [completion] package, import and command are opentelescope; 0.1.0rc3 published on PyPI (run 50360034850) and installed from there; 7/7 criteria; user 17:30: quando terminar, fecha a SPEC e faz o merge do #8
+
+⎿ commit 82505c8+dirty · 7 files changed, 14 insertions(+), 5 deletions(-)

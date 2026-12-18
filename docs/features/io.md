@@ -12,6 +12,7 @@
 ### Completed
 - SPEC-20261208-1848-roman-explorer-nucleo | 2026-12-09 | `12c2cef` | roman-explorer core
 - SPEC-20261210-1711-mission-providers-mast | 2026-12-10 | `821c2fb` | open JWST and Hubble FITS images (info/preview work for them)
+- SPEC-20261218-1652-rename-opentelescope | 2026-12-18 | `67fe34c` | `RomanImage` → `TelescopeImage`; FITS `ORIGIN = opentelescope`, `RE_VER` → `OT_VER`
 ### Planned (future/)
 - (none in `future/` on this branch)
 
@@ -28,7 +29,7 @@ FITS (SPEC-20261210-1711): `open_image`, `read_meta` and `summary` dispatch by e
 - DEC-20261209-0745-open-via-asdf-first [active] (SPEC-20261208-1848-roman-explorer-nucleo) — `_open` opens with `asdf.open` and passes the file to `rdm.open`, because `rdm.open(path)` leaks the handle when it rejects a non-Roman ASDF.
 - DEC-20261209-0745-nested-plain-meta [active] (SPEC-20261208-1848-roman-explorer-nucleo) — `meta` is a nested plain dict, not `to_flat_dict`, so it can be JSON-dumped and indexed as `meta["instrument"]["detector"]`.
 - DEC-20261209-0950-sip-with-measured-error [active] (SPEC-20261208-1848-roman-explorer-nucleo) — FITS astrometry is a SIP fit with its max error measured and stored (`WCSERRMX`). Trade-off: approximate WCS, but readable by DS9/Aladin/astropy and the error is explicit.
-- DEC-20261210-1723-fits-dispatch-by-extension [active] (SPEC-20261210-1711-mission-providers-mast) — `io` dispatches by extension (`.asdf` → roman_datamodels path, `.fits` → `_fits.py`) into the same `TelescopeImage`/`ImageSummary`, so `viz` and the CLI need no per-mission code. Trade-off: the class keeps the name `TelescopeImage` for JWST/HST images until a rename SPEC.
+- DEC-20261210-1723-fits-dispatch-by-extension [active] (SPEC-20261210-1711-mission-providers-mast) — `io` dispatches by extension (`.asdf` → roman_datamodels path, `.fits` → `_fits.py`) into the same `TelescopeImage`/`ImageSummary`, so `viz` and the CLI need no per-mission code. One class for every mission, named `TelescopeImage` since SPEC-20261218-1652-rename-opentelescope.
 - DEC-20261209-1725-roman-stack-1-2 [active] (SPEC-20261208-1848-roman-explorer-nucleo) — pin `roman_datamodels>=1.2,<1.3`, `gwcs>=1.0,<1.1`, `asdf>=4.1,<7`, `asdf-astropy>=0.8,<0.13` (user decision 2026-12-09 17:08).
 
 ## Alternatives considered and rejected

@@ -1,13 +1,13 @@
 # SPEC-20261218-1652: Rename the package and the command to opentelescope
 
-**Status:** active
+**Status:** done
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-18 16:52
 **Activated:** 2026-12-18 16:52
-**Completed:** —
+**Completed:** 2026-12-18 17:37
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `82505c8`
 **Keywords:** rename, opentelescope, package, command, pypi, cache, public-api
 **Features:** archive, cli, io, viz, docs
 **Branch:** feat/rename-opentelescope
@@ -71,5 +71,5 @@ Move `src/roman_explorer` to `src/opentelescope` with `git mv`, replace the iden
 - [x] Lint and format pass (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `uv run ruff check . && uv run ruff format --check .`
 - [x] `opentelescope --version` prints `opentelescope <version>` (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `uv run opentelescope --version | grep -q '^opentelescope '`
 - [x] No old identifier in code, tests, workflows or package metadata (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `! git grep -nE 'roman[-_]explorer|ROMAN_EXPLORER|RomanExplorer|RomanImage|RE_VER' -- src tests .github pyproject.toml uv.lock API.md`
-- [ ] The wheel installs with pipx and the command runs on Linux, macOS and Windows (CI job `install`) | evidence: manual @aliothbl
-- [ ] 0.1.0rc3 is on PyPI as `opentelescope` | verify: `curl -sf https://pypi.org/pypi/opentelescope/0.1.0rc3/json -o /dev/null`
+- [x] The wheel installs with pipx and the command runs on Linux, macOS and Windows (CI job `install`) | evidence: manual @aliothbl (2026-12-18 17:36, commit `82505c8`, evidence: CI run 50355374376 (pipx install on ubuntu, macos, windows: pass) and release run 50360034850 (install from TestPyPI on the three systems: pass))
+- [x] 0.1.0rc3 is on PyPI as `opentelescope` (2026-12-18 17:36, commit `82505c8`, verify: exit 0) | verify: `curl -sf https://pypi.org/pypi/opentelescope/0.1.0rc3/json -o /dev/null`

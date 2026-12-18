@@ -16,6 +16,7 @@
 - SPEC-20261210-1711-mission-providers-mast | 2026-12-10 | `821c2fb` | mission providers: JWST and Hubble through MAST (Hubble with a CAOM fallback)
 - SPEC-20261210-1713-output-polish | 2026-12-10 | `1782431` | output polish: plurals, one line per download, matplotlib with_extremes
 - SPEC-20261209-0845-release-pypi | 2026-12-10 | `3a321db` | PyPI release: `since` and on-request size for every mission, declared public API (API.md, SemVer, CHANGELOG)
+- SPEC-20261218-1652-rename-opentelescope | 2026-12-18 | `67fe34c` | package, import, cache folder, variables and errors renamed to `opentelescope`; 0.1.0rc3 on PyPI
 ### Planned (future/)
 - (none in `future/` on this branch; phase-2 drafts — release/PyPI + search by date, AWS — live on branch `docs/phase2-specs`)
 
@@ -35,6 +36,7 @@ Date filter and sizes (SPEC-20261209-0845-release-pypi): `search(..., since=...)
 Public API (SPEC-20261209-0845-release-pypi): `opentelescope.__all__` = `search`/`download`/`missions` (the `providers` functions), `open_image`, `preview`, `save_png`, `to_fits`, `Settings`, `__version__` and the modules `archive`, `config`, `convert`, `errors`, `ids`, `io`, `providers`, `viz` (each with `__all__`); documented in `API.md` with the SemVer policy; `CHANGELOG.md`; frozen by `tests/data/public_api.json` (`tests/test_public_api.py`). `py.typed` ships in the wheel.
 
 ## Active architectural decisions
+- DEC-20261218-1656-one-name-opentelescope [active] (SPEC-20261218-1652-rename-opentelescope) — user 16:51/16:52: distribution, import and command are all `opentelescope`, with no alias, cache migration or reading of tables saved by 0.1.0rc2 ("Ninguém o está utilizando ainda"); `roman-explorer` stays on PyPI as it is. `roman` now names only the mission. Trade-off: a longer command.
 - DEC-20261210-1802-since-inclusive-utc [active] (SPEC-20261209-0845-release-pypi) — user 18:04 ("sim, inclui o dia"): `since` means on or after, in UTC; MAST filters server-side on each mission's date column and rows are checked again client-side; `since`/`with_size` enter the search cache key only when used, so plain searches keep their keys. Trade-off: a result lacking the date column is trusted as MAST filtered it (no `obs_date`, no re-check).
 - DEC-20261210-1802-size-on-request [active] (SPEC-20261209-0845-release-pypi) — user 17:35: `size_bytes` only with `with_size=True` (one product-list request per distinct dataset); a dataset without its science file gets a masked size and a warning, an unavailable MAST fails the search. Trade-off: a sized search of N datasets costs N+1 MAST requests (cached 24 h with the result).
 - DEC-20261210-1808-lazy-frozen-public-api [active] (SPEC-20261209-0845-release-pypi) — top-level names are imported on first use (PEP 562 `__getattr__`; `__all__` is a literal list checked against `_EXPORTS` + `_MODULES`), so `import opentelescope` loads no roman_datamodels/astroquery/matplotlib/asdf; `tests/data/public_api.json` freezes every public name: removing one fails until CHANGELOG (**Breaking**) and the snapshot change, adding one fails until API.md documents it. Trade-off: every new public name touches three files.

@@ -10,6 +10,7 @@
 ### Completed
 - SPEC-20261208-1848-roman-explorer-nucleo | 2026-12-09 | `12c2cef` | roman-explorer core
 - SPEC-20261210-1713-output-polish | 2026-12-10 | `1782431` | output polish: plurals, one line per download, matplotlib with_extremes
+- SPEC-20261218-1652-rename-opentelescope | 2026-12-18 | `67fe34c` | follows `TelescopeImage` (names only)
 ### Planned (future/)
 - (none in `future/` on this branch; a color-composite module is a phase-2 draft on branch `docs/phase2-specs`)
 
