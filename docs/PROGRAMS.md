@@ -9,5 +9,5 @@
 
 ## roman-community — open · 1/9 · owner @aliothbl
 - ready: SPEC-20261209-0845-roman-get-cli, SPEC-20261209-0926-color-composites, SPEC-20261210-1725-site-landing
-- blocked: SPEC-20261209-0845-notebook-tutorials (waits on SPEC-20261209-0926-color-composites), SPEC-20261209-0845-auto-gallery (waits on SPEC-20261209-0845-roman-get-cli), SPEC-20261209-0845-static-viewer (waits on SPEC-20261209-0845-auto-gallery), SPEC-20261209-0845-adoption-signals (waits on SPEC-20261209-0845-auto-gallery), SPEC-20261209-0845-aws-on-demand (waits on SPEC-20261209-0845-adoption-signals, SPEC-20261209-0845-static-viewer)
+- blocked: SPEC-20261209-0845-notebook-tutorials (waits on SPEC-20261209-0926-color-composites), SPEC-20261209-0845-auto-gallery (waits on SPEC-20261209-0845-roman-get-cli), SPEC-20261209-0845-static-viewer (waits on SPEC-20261209-0845-auto-gallery), SPEC-20261209-0845-adoption-signals (waits on SPEC-20261209-0845-auto-gallery), SPEC-20261209-0845-aws-on-demand (waits on SPEC-20261210-1725-site-landing)
 - done: SPEC-20261209-0845-release-pypi

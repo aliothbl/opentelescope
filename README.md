@@ -49,7 +49,7 @@ the status below is updated as they land.
 | | • **SDSS** images and spectra (great for teaching) | 📋 planned |
 | | • **Rubin/LSST**, once its data is publicly reachable | 📋 later |
 | **2 — Community** | PyPI release, a beginner-friendly CLI, notebook tutorials (EN/PT/ES), an automatic gallery and a static viewer, all free on GitHub | 📋 planned |
-| **2+ — AWS (optional)** | A hosted on-demand service at opentelescope.click, only if adoption justifies it (paid by the maintainer; contributions welcome) | 📋 last |
+| **2+ — In the browser** | Search and preview JWST and Hubble images at opentelescope.click, nothing to install (paid by the maintainer; contributions welcome) | 📋 planned, after the landing page |
 
 ### How the providers work
 
