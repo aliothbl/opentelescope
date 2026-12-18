@@ -8,9 +8,12 @@ Parameters:
   ZoneId:
     Type: AWS::Route53::HostedZone::Id
     Description: Output of the dns.yaml stack, already in use at the registrar.
-  Repository:
+  GitHubSubject:
     Type: String
-    Default: aliothbl/opentelescope
+    Default: repo:aliothbl@14023930/opentelescope@1488940165
+    Description: >-
+      Start of the OIDC subject, with GitHub's immutable owner and repository ids:
+      gh api repos/OWNER/REPO/actions/oidc/customization/sub (sub_claim_prefix).
   GitHubOidcProviderArn:
     Type: String
     Description: The account's existing provider for token.actions.githubusercontent.com.
@@ -195,7 +198,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub "repo:${Repository}:ref:refs/heads/main"
+                token.actions.githubusercontent.com:sub: !Sub "${GitHubSubject}:ref:refs/heads/main"
       Policies:
         - PolicyName: publish
           PolicyDocument:

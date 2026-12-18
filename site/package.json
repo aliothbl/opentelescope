@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:router": "node scripts/check-router.mjs",
+    "check:live": "node scripts/check-live.mjs",
     "build": "astro build",
     "preview": "astro preview"
   },

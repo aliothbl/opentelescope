@@ -1,13 +1,13 @@
 # SPEC-20261210-1725: site landing
 
-**Status:** active
+**Status:** done
 **Size:** M
 **Owner:** @aliothbl
 **Created:** 2026-12-10 17:25
 **Activated:** 2026-12-18 17:49
-**Completed:** —
+**Completed:** 2026-12-18 19:16
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `fd6b226`
 **Keywords:** site, landing, i18n, pt-br, es, en, astro, react, s3, cloudfront, flat-rate, oidc, phase-2
 **Features:** docs
 **Branch:** feat/site-landing
@@ -23,12 +23,12 @@ North star: *real space-telescope data, no Python required* (title/subtitle per 
 ## Scope
 
 **IN:**
-- Static site `site/` in this repository (Astro + React islands), pages `/pt-br/`, `/es/`, `/en/` (+ optional `/<lang>/about/`: maintainer, BSD-3-Clause, how to credit data).
-- Sections, in order: fixed "work in progress" banner (texts in "Site content" below) · header (anchors, text language switcher `PT · ES · EN`, GitHub button) · hero (title/subtitle, "View on GitHub" + "How it works", real preview made with the tool as background WebP ≤250 KB desktop / ≤120 KB mobile, data credit) · who it's for (4 cards) · problem/solution (before/after, code not translated, copy buttons) · what works today (search, download, open, PNG preview, FITS conversion for Roman, cache and retries; install block `uv tool install "git+https://github.com/aliothbl/opentelescope"` / `pip install …`) · telescopes grid from `src/data/missions.json` (Roman, JWST, Hubble available; TESS, Gaia, Euclid, SDSS planned; Rubin later; per-mission credit field) · roadmap (phases 1 ✅, 1.5 🚧, 2 📋, 2+ 📋, link to `docs/PROGRAMS.md`) · contribute + footer (issue CTA, three ways to help, BSD-3-Clause, non-affiliation notice, no agency logos).
-- Texts: `src/i18n/{pt-br,es,en}.json` from "Site content" below (verbatim), `t(lang, key)` falling back to `en`; `npm run check:i18n` script comparing the three key sets (exit 1 on any difference). Tone: short sentences, second person, no jargon above the fold, neutral Spanish ("tú") reviewed by a native speaker.
+- Static site `site/` in this repository (Astro; plain scripts, React enters with the explore page), pages `/pt-br/`, `/es/`, `/en/` (+ optional `/<lang>/about/`: maintainer, BSD-3-Clause, how to credit data).
+- Sections, in order: fixed "work in progress" banner (texts in "Site content" below) · header (anchors, text language switcher `PT · ES · EN`, GitHub button) · hero (title/subtitle, "View on GitHub" + "How it works", real preview made with the tool beside the title, WebP ≤250 KB desktop / ≤120 KB mobile, data credit) · who it's for (4 cards) · problem/solution (before/after, code not translated, copy buttons) · what works today (search, download, open, PNG preview, FITS conversion for Roman, cache and retries; install block from PyPI: `uv tool install opentelescope==0.1.0rc3` / `pip install …`) · telescopes grid from `src/data/missions.json` (Roman, JWST, Hubble available; TESS, Gaia, Euclid, SDSS planned; Rubin later; per-mission credit field) · roadmap (phases 1 ✅, 1.5 🚧, 2 📋, 2+ 📋, link to `docs/PROGRAMS.md`) · contribute + footer (issue CTA, three ways to help, BSD-3-Clause, non-affiliation notice, no agency logos).
+- Texts: `src/i18n/{pt-br,es,en}.json` from "Site content" below (verbatim), `t(lang, key)` falling back to `en`; `npm run check:i18n` script comparing the three key sets (exit 1 on any difference). Tone: short sentences, second person, no jargon above the fold, neutral Spanish ("tú") (native review: GitHub issue, user 2026-12-18 19:11).
 - Root `/`: CloudFront Function reading `Accept-Language` → 302 to `/pt-br/` (`pt*`), `/es/` (`es*`), `/en/` (rest); language switcher keeps the `#hash` and stores `localStorage.lang` (honoured by the switcher only).
 - SEO/a11y: `<html lang>`, `hreflang` pt-BR/es/en/x-default (`/en/`), `sitemap.xml` (`@astrojs/sitemap`), `robots.txt`, per-language `<title>`/description/OG image (`/og/<lang>.png` 1200×630), AA contrast on the dark theme, keyboard focus, descriptive `alt`, no blocking external fonts, home ≤ 500 KB transferred.
-- Hosting: private S3 bucket + CloudFront with OAC on the flat-rate **Free** plan, ACM certificate in us-east-1 for apex + `www` (`www` → apex 301), Route 53 zone (or registrar CNAME/ALIAS), GitHub Actions on pushes to `main` touching `site/`: `npm ci && npm run build` → `aws s3 sync --delete` → invalidation, credentials by GitHub OIDC role scoped to that bucket/distribution; `Cache-Control` immutable 1 year for `/_astro/*`, 300 s for HTML; AWS Budgets US$ 10/month with alerts at 50/80/100 % and forecast.
+- Hosting: private S3 bucket + CloudFront with OAC, pay-as-you-go (the Free plan can be chosen later in the console), ACM certificate in us-east-1 for apex + `www` (`www` → apex 301), Route 53 zone (or registrar CNAME/ALIAS), GitHub Actions on pushes to `main` touching `site/`: `npm ci && npm run build` → `aws s3 sync --delete` → invalidation, credentials by GitHub OIDC role scoped to that bucket/distribution; `Cache-Control` immutable 1 year for `/_astro/*`, 300 s for HTML; AWS Budgets US$ 10/month with alerts at 50/80/100 % and forecast.
 - Metrics without tracking: CloudFront reports only (optional cookie-less GoatCounter/Plausible later).
 
 **OUT:**
@@ -78,15 +78,15 @@ Site content to use verbatim is in the last section (owner's draft, 2026-12-10).
 
 ## Acceptance criteria
 
-- [ ] `/` answers 302 to `/pt-br/`, `/es/` or `/en/` by `Accept-Language` | verify: `for l in pt-BR es-AR de-DE; do curl -sI -H "Accept-Language: $l" https://opentelescope.click/ | grep -i '^location'; done` → `/pt-br/`, `/es/`, `/en/`
-- [ ] The three language files have the same keys and every section renders in the three pages | verify: `cd site && npm run check:i18n && npm run build`
-- [ ] The language switcher keeps the section: from `/pt-br/#roadmap` it lands on `/es/#roadmap`, and the choice is remembered | verify: manual (browser), result noted in the journal
-- [ ] Banner and repository link on every page | verify: `for l in pt-br es en; do curl -s https://opentelescope.click/$l/ | grep -c 'github.com/aliothbl/opentelescope'; done` (each ≥ 1)
-- [ ] `hreflang` (4 links), `sitemap.xml` and per-language OG image present | verify: `curl -s https://opentelescope.click/es/ | grep -c 'hreflang'` (= 4) and `curl -sI https://opentelescope.click/sitemap-index.xml` (200)
-- [ ] Lighthouse mobile ≥ 90 in Performance, Accessibility, Best practices and SEO for the three languages | verify: `npx lighthouse https://opentelescope.click/<lang>/ --form-factor=mobile --only-categories=performance,accessibility,best-practices,seo --output=json` for each language
-- [ ] Valid HTTPS; `www` redirects to the apex | verify: `curl -sI https://www.opentelescope.click | grep -iE '^(HTTP|location)'`
-- [ ] Deploy by GitHub Actions with OIDC and no AWS key in secrets | verify: `gh secret list` shows no `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`; a push touching `site/` runs the workflow green
-- [ ] AWS Budgets with alerts configured | verify: `aws budgets describe-budgets --account-id <id>` lists the US$ 10 budget with 3 notifications
+- [x] `/` answers 302 to `/pt-br/`, `/es/` or `/en/` by `Accept-Language` (2026-12-18 19:13, commit `fd6b226`, verify: exit 0) | verify: `npm --prefix site run check:live`
+- [x] The three language files have the same keys and every section renders in the three pages (2026-12-18 19:13, commit `fd6b226`, verify: exit 0) | verify: `cd site && npm run check:i18n && npm run build`
+- [x] The language switcher keeps the section: from `/pt-br/#roadmap` it lands on `/es/#roadmap`, and the choice is remembered | evidence: manual @aliothbl (2026-12-18 19:13, commit `fd6b226`, evidence: live site, Chrome: /pt-br/#roadmap -> /es/#roadmap, localStorage.lang = es)
+- [x] Banner and repository link on every page (2026-12-18 19:14, commit `fd6b226`, verify: exit 0) | verify: `npm --prefix site run check:live`
+- [x] `hreflang` (4 links), `sitemap.xml` and per-language OG image present (2026-12-18 19:16, commit `fd6b226`, verify: exit 0) | verify: `npm --prefix site run check:live`
+- [x] Lighthouse mobile ≥ 90 in Performance, Accessibility, Best practices and SEO for the three languages | evidence: manual @aliothbl (2026-12-18 19:13, commit `fd6b226`, evidence: Lighthouse mobile on https://opentelescope.click: 100/100/100/100 for pt-br, es and en (2026-12-18 18:58))
+- [x] Valid HTTPS; `www` redirects to the apex (2026-12-18 19:14, commit `fd6b226`, verify: exit 0) | verify: `npm --prefix site run check:live`
+- [x] Deploy by GitHub Actions with OIDC and no AWS key in secrets (2026-12-18 19:14, commit `fd6b226`, verify: exit 0) | verify: `! gh secret list --repo aliothbl/opentelescope | grep -q AWS_ && gh run list --repo aliothbl/opentelescope --workflow site.yml --branch main --limit 1 --json conclusion --jq '.[0].conclusion' | grep -qx success`
+- [x] AWS Budgets with alerts configured (2026-12-18 19:14, commit `fd6b226`, verify: exit 0) | verify: `aws budgets describe-notifications-for-budget --account-id $(aws sts get-caller-identity --profile docekretcheu --query Account --output text) --budget-name opentelescope --profile docekretcheu --query 'length(Notifications)' | grep -qx 4`
 
 ## Site content (verbatim from the owner's draft, 2026-12-10)
 

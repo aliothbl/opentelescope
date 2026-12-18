@@ -2,17 +2,18 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 19:01
-**Where I am:** live at opentelescope.click; PR open
-**Next step:** activate the cost tag project; close the SPEC; merge; confirm the first deploy by GitHub Actions
-**Last decision:** —
+**Last updated:** 2026-12-18 19:16
+**Where I am:** done; live and published from main, 9 of 9 criteria
+**Next step:** issues #12 and #13; then SPEC-20261209-0845-aws-on-demand (search in the browser)
+**Last decision:** close now; cost tag and Spanish review as issues
 **Current blocker:** none
 **On resume, read:** this SPEC's main.md
 
 ### Phases
 | # | Description | Status | Updated |
 |---|---|---|---|
-| 1 | <phase> | pending | 2026-12-10 17:28 |
+| 1 | Site in three languages | done | 2026-12-18 18:37 |
+| 2 | AWS, domain and automatic publication | done | 2026-12-18 19:09 |
 
 ### Confirmed facts / Likely inferences / Open questions
 <!-- anti-hallucination by structure: separate what is KNOWN (verified in code/tests) from what is a GUESS (inferred) from what is OPEN. Never treat an inference as a fact. -->
@@ -63,3 +64,29 @@ Created from the owner's Portuguese draft SPEC (uploaded 2026-12-10 17:21, revie
 ## 2026-12-18 19:01 — [blocker] cost allocation tag project not listed by Billing yet (new tags can take up to 24 h): until it is activated the US$ 10 budget sees no cost
 
 ⎿ commit bbc4453+dirty · 2 files changed, 26 insertions(+), 6 deletions(-)
+
+## 2026-12-18 19:10 — [discovery] GitHub Actions deploy failed (Not authorized to perform sts:AssumeRoleWithWebIdentity): this repository uses immutable OIDC subjects, repo:aliothbl@14023930/opentelescope@1488940165:ref:refs/heads/main, and the role expected repo:aliothbl/opentelescope:... Role fixed; run 50378048096 attempt 2 published the site from main at 19:09 (last-modified 20:09:59 GMT)
+
+⎿ commit 2fe9dfd+dirty · 1 file changed, 6 insertions(+), 3 deletions(-)
+
+## 2026-12-18 19:13 — [decision] contract amended, approved by the user (18:37 Ta otimo; 19:11 sim, fecha a SPEC agora e cria as duas issues). Before -> after: React islands -> plain scripts; picture behind the title -> beside it; install from git+https -> from PyPI; flat-rate Free plan -> pay-as-you-go; native Spanish review -> issue #13. Cost tag activation -> issue #12: the alerts exist but see no cost until then. Verify commands made runnable (check:live)
+
+⎿ commit fd6b226+dirty · 3 files changed, 41 insertions(+), 12 deletions(-)
+
+## 2026-12-18 19:14 — [note] verify: 6/7 criteria passed (commit `fd6b226`)
+
+- PASS: `/` answers 302 to `/pt-br/`, `/es/` or `/en/` by `Accept-L…
+- PASS: The three language files have the same keys and every secti…
+- PASS: Banner and repository link on every page | verify: `npm --p…
+- FAIL: `hreflang` (4 links), `sitemap.xml` and per-language OG ima…
+- PASS: Valid HTTPS; `www` redirects to the apex | verify: `npm --p…
+- PASS: Deploy by GitHub Actions with OIDC and no AWS key in secret…
+- PASS: AWS Budgets with alerts configured | verify: `aws budgets d…
+
+## 2026-12-18 19:16 — [note] verify: 1/1 criteria passed (commit `fd6b226`)
+
+- PASS: `hreflang` (4 links), `sitemap.xml` and per-language OG ima…
+
+## 2026-12-18 19:16 — [completion] landing live at https://opentelescope.click in pt-BR, es and en, published by GitHub Actions from main; 9/9 criteria. One check:live run failed with a network error and then passed 12 of 12 (60 of 60 page requests). Open: issue #12 (cost tag), issue #13 (Spanish review)
+
+⎿ commit fd6b226+dirty · 4 files changed, 61 insertions(+), 14 deletions(-)
