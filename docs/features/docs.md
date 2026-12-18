@@ -14,7 +14,7 @@
 - SPEC-20261210-1725-site-landing | Landing at opentelescope.click in pt-BR, es and en | first step to the browser version
 
 ## Current state
-README.md (install, commands, roadmap, releasing), API.md (public API and versioning policy) and CHANGELOG.md ship in the sdist. Nothing is served at opentelescope.click yet.
+README.md (install, commands, roadmap, releasing), API.md (public API and versioning policy) and CHANGELOG.md ship in the sdist. The landing (`site/`, Astro; AWS stacks in `site/infra/`) is live at https://opentelescope.click; `.github/workflows/site.yml` publishes it from main.
 
 ## Active architectural decisions
 

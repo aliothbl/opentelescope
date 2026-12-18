@@ -1,0 +1,106 @@
+[
+  {
+    "id": "jwst",
+    "status": "available",
+    "archive": "MAST",
+    "name": { "pt-br": "James Webb", "es": "James Webb", "en": "James Webb" },
+    "blurb": {
+      "pt-br": "Imagens infravermelhas do NIRCam e do MIRI.",
+      "es": "Imágenes infrarrojas de NIRCam y MIRI.",
+      "en": "Infrared images from NIRCam and MIRI."
+    },
+    "credit": { "pt-br": "NASA, ESA, CSA, STScI", "es": "NASA, ESA, CSA, STScI", "en": "NASA, ESA, CSA, STScI" },
+    "image": "/img/missions/jwst.webp"
+  },
+  {
+    "id": "hst",
+    "status": "available",
+    "archive": "MAST",
+    "name": { "pt-br": "Hubble", "es": "Hubble", "en": "Hubble" },
+    "blurb": {
+      "pt-br": "Mais de três décadas de imagens em luz visível, ultravioleta e infravermelho próximo.",
+      "es": "Más de tres décadas de imágenes en luz visible, ultravioleta e infrarrojo cercano.",
+      "en": "More than three decades of images in visible, ultraviolet and near-infrared light."
+    },
+    "credit": { "pt-br": "NASA, ESA, STScI", "es": "NASA, ESA, STScI", "en": "NASA, ESA, STScI" },
+    "image": "/img/missions/hst.webp"
+  },
+  {
+    "id": "roman",
+    "status": "available",
+    "archive": "MAST",
+    "name": { "pt-br": "Nancy Grace Roman", "es": "Nancy Grace Roman", "en": "Nancy Grace Roman" },
+    "blurb": {
+      "pt-br": "Imagens de campo amplo do instrumento WFI, com milhares de estrelas de uma vez.",
+      "es": "Imágenes de campo amplio del instrumento WFI, con miles de estrellas a la vez.",
+      "en": "Wide-field images from the WFI instrument, with thousands of stars at once."
+    },
+    "credit": { "pt-br": "NASA, STScI", "es": "NASA, STScI", "en": "NASA, STScI" },
+    "image": "/img/missions/roman.webp"
+  },
+  {
+    "id": "tess",
+    "status": "planned",
+    "archive": "MAST",
+    "name": { "pt-br": "TESS", "es": "TESS", "en": "TESS" },
+    "blurb": {
+      "pt-br": "Curvas de luz de estrelas.",
+      "es": "Curvas de luz de estrellas.",
+      "en": "Light curves of stars."
+    },
+    "credit": { "pt-br": "NASA, MIT", "es": "NASA, MIT", "en": "NASA, MIT" },
+    "image": null
+  },
+  {
+    "id": "gaia",
+    "status": "planned",
+    "archive": "ESA",
+    "name": { "pt-br": "Gaia", "es": "Gaia", "en": "Gaia" },
+    "blurb": {
+      "pt-br": "Catálogo de estrelas.",
+      "es": "Catálogo de estrellas.",
+      "en": "Star catalog."
+    },
+    "credit": { "pt-br": "ESA/Gaia/DPAC", "es": "ESA/Gaia/DPAC", "en": "ESA/Gaia/DPAC" },
+    "image": null
+  },
+  {
+    "id": "euclid",
+    "status": "planned",
+    "archive": "ESA",
+    "name": { "pt-br": "Euclid", "es": "Euclid", "en": "Euclid" },
+    "blurb": {
+      "pt-br": "Imagens de galáxias.",
+      "es": "Imágenes de galaxias.",
+      "en": "Images of galaxies."
+    },
+    "credit": { "pt-br": "ESA, Euclid Consortium", "es": "ESA, Euclid Consortium", "en": "ESA, Euclid Consortium" },
+    "image": null
+  },
+  {
+    "id": "sdss",
+    "status": "planned",
+    "archive": "SDSS",
+    "name": { "pt-br": "SDSS", "es": "SDSS", "en": "SDSS" },
+    "blurb": {
+      "pt-br": "Imagens e espectros do céu, vistos do solo.",
+      "es": "Imágenes y espectros del cielo, vistos desde tierra.",
+      "en": "Images and spectra of the sky, from the ground."
+    },
+    "credit": { "pt-br": "SDSS", "es": "SDSS", "en": "SDSS" },
+    "image": null
+  },
+  {
+    "id": "rubin",
+    "status": "later",
+    "archive": "Rubin",
+    "name": { "pt-br": "Rubin", "es": "Rubin", "en": "Rubin" },
+    "blurb": {
+      "pt-br": "Quando os dados forem públicos.",
+      "es": "Cuando los datos sean públicos.",
+      "en": "Once its data is public."
+    },
+    "credit": { "pt-br": "NSF–DOE Rubin Observatory", "es": "NSF–DOE Rubin Observatory", "en": "NSF–DOE Rubin Observatory" },
+    "image": null
+  }
+]

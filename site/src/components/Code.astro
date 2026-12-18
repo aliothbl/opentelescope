@@ -1,0 +1,14 @@
+---
+import { t, type Lang } from "../i18n";
+
+interface Props {
+  lang: Lang;
+  code: string;
+}
+const { lang, code } = Astro.props;
+---
+
+<div class="code">
+  <pre tabindex="0"><code>{code}</code></pre>
+  <button type="button" data-copy={code} data-done={t(lang, "copied")}>{t(lang, "copy")}</button>
+</div>
