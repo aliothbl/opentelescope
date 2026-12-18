@@ -14,7 +14,7 @@
 **Program:** roman-community
 **Workspace:** —
 **Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), "Etapa C"
-**Summary:** A daily scheduled workflow finds new Roman observations, renders web PNGs and thumbnails with roman-get, and publishes a static gallery on GitHub Pages at zero cost.
+**Summary:** A daily scheduled workflow finds new Roman observations, renders web PNGs and thumbnails with opentelescope, and publishes a static gallery on GitHub Pages at zero cost.
 
 ## Goal
 
@@ -23,7 +23,7 @@ Show new Roman images to the public automatically, at zero cost in a public repo
 ## Scope
 
 **IN:**
-- Daily cron (e.g. 06:00 UTC) that calls `roman-get search --since <last run> --json`.
+- Daily cron (e.g. 06:00 UTC) that calls `opentelescope search --since <last run> --json`.
 - For each new observation: download, render a web PNG (max 2048 px) and a thumbnail (400 px), then discard the ASDF.
 - `gallery.json` with target, filter, date, coordinates and a link to the observation on MAST.
 - Static site (plain HTML or MkDocs) published with `actions/deploy-pages`.
@@ -42,7 +42,7 @@ Show new Roman images to the public automatically, at zero cost in a public repo
 
 ## Implementation
 
-Workflow `gallery.yml` (schedule + manual dispatch): restore state (`gallery.json` + last-run marker), run `roman-get search --since ... --json`, `roman-get fetch`-like rendering per observation, prune entries older than N months, assemble with the docs site (one Pages deployment per repository), `actions/upload-pages-artifact` + `actions/deploy-pages`.
+Workflow `gallery.yml` (schedule + manual dispatch): restore state (`gallery.json` + last-run marker), run `opentelescope search --since ... --json`, `opentelescope fetch`-like rendering per observation, prune entries older than N months, assemble with the docs site (one Pages deployment per repository), `actions/upload-pages-artifact` + `actions/deploy-pages`.
 
 ### Data model
 
@@ -65,7 +65,7 @@ Workflow `gallery.yml` (schedule + manual dispatch): restore state (`gallery.jso
 
 ## Acceptance criteria
 
-- [ ] Scheduled workflow (daily) and manual dispatch exist and call `roman-get search --since <last run> --json` | verify: `grep -q "schedule:" .github/workflows/gallery.yml && grep -q "roman-get search" .github/workflows/gallery.yml`
+- [ ] Scheduled workflow (daily) and manual dispatch exist and call `opentelescope search --since <last run> --json` | verify: `grep -q "schedule:" .github/workflows/gallery.yml && grep -q "opentelescope search" .github/workflows/gallery.yml`
 - [ ] The build step renders a ≤2048 px PNG and a 400 px thumbnail per new observation, discards the ASDF and writes `gallery.json` with target, filter, date, coordinates and MAST link (fixtures, offline) | verify: `uv run pytest tests/test_gallery.py`
 - [ ] The build fails before deploy if the site would exceed 1 GB, and prunes entries older than N months | verify: `uv run pytest tests/test_gallery.py -k "size or prune"`
 - [ ] The gallery is live on GitHub Pages, deployed with `actions/deploy-pages` together with the docs site | evidence: manual @aliothbl

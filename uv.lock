@@ -1577,6 +1577,54 @@ wheels = [
 ]
 
 [[package]]
+name = "opentelescope"
+source = { editable = "." }
+dependencies = [
+    { name = "asdf" },
+    { name = "asdf-astropy" },
+    { name = "astropy" },
+    { name = "astroquery" },
+    { name = "gwcs" },
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "requests" },
+    { name = "roman-datamodels" },
+    { name = "tenacity" },
+    { name = "typer" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "asdf", specifier = ">=4.1,<7" },
+    { name = "asdf-astropy", specifier = ">=0.8,<0.13" },
+    { name = "astropy", specifier = ">=7" },
+    { name = "astroquery", specifier = ">=0.4.12" },
+    { name = "gwcs", specifier = ">=1.0,<1.1" },
+    { name = "matplotlib", specifier = ">=3.8" },
+    { name = "numpy", specifier = ">=2" },
+    { name = "requests", specifier = ">=2.31" },
+    { name = "roman-datamodels", specifier = ">=1.2,<1.3" },
+    { name = "tenacity", specifier = ">=8.2" },
+    { name = "typer", specifier = ">=0.12" },
+]
+provides-extras = ["catalog", "color"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.11" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.4"
 source = { registry = "https://pypi.org/simple" }
@@ -2132,54 +2180,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c2/3c/26d7a147a1e4e25f0a4375edfa952a0295954920761ac1d1db26ca16c920/roman_datamodels-1.2.0.tar.gz", hash = "sha256:138efaec304434ae66e2e975bb0cda7d921eb11ef3428d037b2a51292e0a2905", size = 158091, upload-time = "2026-10-15T17:48:44.914Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/cf/18/06a2d4227b8e60ad3ef05f64486cb4e05659089cd92ad1cbf8f34a3bf158/roman_datamodels-1.2.0-py3-none-any.whl", hash = "sha256:e20614180f3f0b839aa30fe864bd1332047daf8d188b1e9666476509fd8c0883", size = 45397, upload-time = "2026-10-15T17:48:43.381Z" },
-]
-
-[[package]]
-name = "roman-explorer"
-source = { editable = "." }
-dependencies = [
-    { name = "asdf" },
-    { name = "asdf-astropy" },
-    { name = "astropy" },
-    { name = "astroquery" },
-    { name = "gwcs" },
-    { name = "matplotlib" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "requests" },
-    { name = "roman-datamodels" },
-    { name = "tenacity" },
-    { name = "typer" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "asdf", specifier = ">=4.1,<7" },
-    { name = "asdf-astropy", specifier = ">=0.8,<0.13" },
-    { name = "astropy", specifier = ">=7" },
-    { name = "astroquery", specifier = ">=0.4.12" },
-    { name = "gwcs", specifier = ">=1.0,<1.1" },
-    { name = "matplotlib", specifier = ">=3.8" },
-    { name = "numpy", specifier = ">=2" },
-    { name = "requests", specifier = ">=2.31" },
-    { name = "roman-datamodels", specifier = ">=1.2,<1.3" },
-    { name = "tenacity", specifier = ">=8.2" },
-    { name = "typer", specifier = ">=0.12" },
-]
-provides-extras = ["catalog", "color"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.11" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "ruff", specifier = ">=0.6" },
 ]
 
 [[package]]

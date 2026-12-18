@@ -1,5 +1,5 @@
 {
-  "roman_explorer": [
+  "opentelescope": [
     "Settings",
     "__version__",
     "archive",
@@ -18,7 +18,7 @@
     "to_fits",
     "viz"
   ],
-  "roman_explorer.archive": [
+  "opentelescope.archive": [
     "LEVELS",
     "OBS_DATE_COLUMN",
     "SIZE_COLUMN",
@@ -26,18 +26,18 @@
     "download",
     "search"
   ],
-  "roman_explorer.config": [
+  "opentelescope.config": [
     "CACHE_ENV",
     "Settings",
     "TOKEN_ENV",
     "default_cache_dir"
   ],
-  "roman_explorer.convert": [
+  "opentelescope.convert": [
     "SIP_ERROR_WARN_ARCSEC",
     "sip_error_arcsec",
     "to_fits"
   ],
-  "roman_explorer.errors": [
+  "opentelescope.errors": [
     "AstrometryWarning",
     "AuthRequired",
     "CatalogFallbackWarning",
@@ -48,28 +48,28 @@
     "NoValidPixelsWarning",
     "NoWcsWarning",
     "OutputExists",
-    "RomanExplorerError",
-    "RomanExplorerWarning",
+    "OpenTelescopeError",
+    "OpenTelescopeWarning",
     "TruncatedSearchWarning",
     "UnexpectedMastResponse",
     "UnreadableFile",
     "UnsupportedLevel"
   ],
-  "roman_explorer.ids": [
+  "opentelescope.ids": [
     "DatasetId",
     "WFI_FILTERS",
     "parse_id"
   ],
-  "roman_explorer.io": [
+  "opentelescope.io": [
     "DO_NOT_USE",
     "ImageSummary",
     "Level",
-    "RomanImage",
+    "TelescopeImage",
     "open_image",
     "read_meta",
     "summary"
   ],
-  "roman_explorer.providers": [
+  "opentelescope.providers": [
     "LEVEL_MEANING",
     "MISSIONS",
     "Mission",
@@ -80,7 +80,7 @@
     "missions",
     "search"
   ],
-  "roman_explorer.viz": [
+  "opentelescope.viz": [
     "BAD_COLOR",
     "STRETCHES",
     "preview",

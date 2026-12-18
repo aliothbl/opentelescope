@@ -47,7 +47,7 @@ def _isolated_env(
 ) -> None:
     """Isolate the cache and the credential from the developer's real environment."""
     monkeypatch.delenv("MAST_API_TOKEN", raising=False)
-    monkeypatch.delenv("ROMAN_EXPLORER_CACHE", raising=False)
+    monkeypatch.delenv("OPENTELESCOPE_CACHE", raising=False)
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("xdg-cache")))
 
 

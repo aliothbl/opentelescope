@@ -3,11 +3,11 @@
 The output has four HDUs:
 
 * ``PRIMARY``: no data; metadata ``FILTER``, ``DETECTOR``, ``EXPTIME``, ``PROGRAM``,
-  ``DATE-OBS``, ``LEVEL``, ``ORIGIN`` and ``RE_VER`` (keywords whose value is unknown in the
+  ``DATE-OBS``, ``LEVEL``, ``ORIGIN`` and ``OT_VER`` (keywords whose value is unknown in the
   file are left out).
 * ``SCI`` and ``ERR``: float32 image and uncertainty, with ``BUNIT`` and the WCS.
 * ``DQ``: uint32 quality flags, with the WCS. In L3 the flags are derived by
-  :func:`roman_explorer.io.open_image` (``DQSOURCE = 'derived'``).
+  :func:`opentelescope.io.open_image` (``DQSOURCE = 'derived'``).
 
 The Roman WCS is a ``gwcs`` object, which DS9 cannot read; it is approximated by a FITS
 TAN-SIP WCS (``gwcs.WCS.to_fits_sip``). The largest separation between the two on a grid
@@ -33,7 +33,7 @@ from . import __version__
 from ._fits import is_fits
 from ._meta import meta_number, meta_text
 from .errors import AstrometryWarning, NoWcsWarning, OutputExists, UnsupportedLevel
-from .io import RomanImage, open_image
+from .io import TelescopeImage, open_image
 
 __all__ = ["SIP_ERROR_WARN_ARCSEC", "sip_error_arcsec", "to_fits"]
 
@@ -65,7 +65,7 @@ def to_fits(
     Raises:
         OutputExists: the output exists and ``overwrite`` is false, or it is the input
             file itself.
-        UnreadableFile, UnsupportedLevel: see :func:`roman_explorer.io.open_image`.
+        UnreadableFile, UnsupportedLevel: see :func:`opentelescope.io.open_image`.
 
     Warns:
         NoWcsWarning: the file has no WCS (the FITS has no astrometry).
@@ -176,7 +176,7 @@ def _output_path(path: Path, out: Path | str | None) -> Path:
     return target
 
 
-def _wcs_header(image: RomanImage, max_pix_error: float) -> fits.Header | None:
+def _wcs_header(image: TelescopeImage, max_pix_error: float) -> fits.Header | None:
     """The TAN-SIP header approximating the image's gwcs, or ``None`` without a WCS."""
     if image.wcs is None:
         warnings.warn(
@@ -211,7 +211,7 @@ def _fits_unit(unit: u.UnitBase) -> str:
         return str(unit.to_string("generic")).replace(" ", "")
 
 
-def _primary_header(image: RomanImage) -> fits.Header:
+def _primary_header(image: TelescopeImage) -> fits.Header:
     meta = image.meta
     instrument = meta.get("instrument", {})
     filter_ = meta_text(instrument.get("optical_element"))
@@ -237,8 +237,8 @@ def _primary_header(image: RomanImage) -> fits.Header:
         ("EXPTIME", exptime, "[s] exposure time"),
         ("PROGRAM", None if program is None else int(program), "Roman program"),
         ("DATE-OBS", date_obs, "observation start (UTC)"),
-        ("ORIGIN", "roman-explorer", "file written by"),
-        ("RE_VER", __version__, "roman-explorer version"),
+        ("ORIGIN", "opentelescope", "file written by"),
+        ("OT_VER", __version__, "opentelescope version"),
         ("FILENAME", image.path.name, "source ASDF file"),
     ]
     for key, value, comment in cards:

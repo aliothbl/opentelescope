@@ -12,17 +12,17 @@ from astropy.table import Table
 from astropy.time import Time
 from tenacity import wait_none
 
-from roman_explorer import archive, providers
-from roman_explorer.config import Settings
-from roman_explorer.errors import (
+from opentelescope import archive, providers
+from opentelescope.config import Settings
+from opentelescope.errors import (
     CatalogFallbackWarning,
     MastQueryError,
     MastUnavailable,
     MissionNotAvailable,
     TruncatedSearchWarning,
 )
-from roman_explorer.providers import mast as mast_provider
-from roman_explorer.providers import registry
+from opentelescope.providers import mast as mast_provider
+from opentelescope.providers import registry
 
 from .fakes import FakeMast, http_error
 
@@ -176,7 +176,7 @@ class TestSearch:
         assert query["productLevel"] == "3"
         assert query["exp_type"] == "*IMAGE*"
         assert FakeMast.instances[-1].mission == "jwst"
-        assert table.meta["roman_explorer"]["mission"] == "jwst"
+        assert table.meta["opentelescope"]["mission"] == "jwst"
 
     def test_search_hst_has_no_level_criterion(self, settings: Settings) -> None:
         FakeMast.outcomes = [hst_table()]
@@ -250,8 +250,8 @@ class TestSearch:
         assert list(table["sci_data_set_name"]) == ["JBTAA0010", "JBTAA0020"]
         assert list(table["sci_pep_id"]) == [12451, 12451]
         assert table["sci_start_time"][0] == "2011-08-27T12:00:00.000"  # MJD 55800.5
-        assert table.meta["roman_explorer"]["source"] == "caom"
-        assert table.meta["roman_explorer"]["mission"] == "hst"
+        assert table.meta["opentelescope"]["source"] == "caom"
+        assert table.meta["opentelescope"]["mission"] == "hst"
 
     def test_search_hst_fallback_respects_limit(
         self, settings: Settings, caom: FakeObservations

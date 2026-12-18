@@ -1,13 +1,13 @@
 name: release
 
-# Publishes roman-explorer when a tag v<version> is pushed (SPEC-20261209-0845-release-pypi):
-# build sdist + wheel → TestPyPI → install from TestPyPI and run `roman --help` → PyPI.
+# Publishes opentelescope when a tag v<version> is pushed (SPEC-20261209-0845-release-pypi):
+# build sdist + wheel → TestPyPI → install from TestPyPI and run `opentelescope --help` → PyPI.
 #
 # Trusted Publishing (OIDC) only: no PyPI token is stored anywhere. One-time setup by the
 # owner, before the first tag:
 #   * pypi.org and test.pypi.org → "Publishing" → add a (pending) trusted publisher:
 #     owner aliothbl, repository opentelescope, workflow release.yml, environment `pypi`
-#     (on PyPI) / `testpypi` (on TestPyPI), project name roman-explorer;
+#     (on PyPI) / `testpypi` (on TestPyPI), project name opentelescope;
 #   * GitHub → Settings → Environments: create `testpypi` and `pypi` (optionally with
 #     required reviewers on `pypi`, so the PyPI upload waits for an approval).
 # Release steps: README "Releasing".
@@ -38,7 +38,7 @@ jobs:
       - name: Tag, version and changelog agree
         id: version
         run: |
-          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/roman_explorer/__init__.py)"
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/opentelescope/__init__.py)"
           echo "tag ${GITHUB_REF_NAME}, __version__ ${version}"
           if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
             echo "::error::tag ${GITHUB_REF_NAME} does not match __version__ ${version}"; exit 1
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/roman-explorer
+      url: https://test.pypi.org/p/opentelescope
     permissions:
       id-token: write # Trusted Publishing
     steps:
@@ -117,7 +117,7 @@ jobs:
           name: dist
           path: built/
 
-      - name: Download roman-explorer (only) from TestPyPI
+      - name: Download opentelescope (only) from TestPyPI
         # NEVER let pip resolve dependencies against TestPyPI: anyone can upload any name
         # there, and pip picks the highest version across --index-url and
         # --extra-index-url. The 0.1.0rc1 run pulled a squatted `jmespath` sdist from
@@ -130,7 +130,7 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
             if python -m pip download --no-cache-dir --no-deps --only-binary=:all: \
                 --index-url https://test.pypi.org/simple/ \
-                --dest testpypi/ "roman-explorer==${VERSION}"; then
+                --dest testpypi/ "opentelescope==${VERSION}"; then
               break
             fi
             if [ "$attempt" = 10 ]; then exit 1; fi
@@ -140,12 +140,12 @@ jobs:
           cmp "${wheel}" "built/$(basename "${wheel}")"
           echo "WHEEL=${wheel}" >> "$GITHUB_ENV"
 
-      - name: pipx install the TestPyPI wheel (dependencies from PyPI), run roman
+      - name: pipx install the TestPyPI wheel (dependencies from PyPI), run opentelescope
         run: |
           pipx install --python "${{ steps.python.outputs.python-path }}" \
               --index-url https://pypi.org/simple/ "${WHEEL}"
-          roman --help
-          test "$(roman --version)" = "roman-explorer ${VERSION}"
+          opentelescope --help
+          test "$(opentelescope --version)" = "opentelescope ${VERSION}"
 
   pypi:
     name: Publish to PyPI
@@ -153,7 +153,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/roman-explorer
+      url: https://pypi.org/p/opentelescope
     permissions:
       id-token: write # Trusted Publishing
     steps:

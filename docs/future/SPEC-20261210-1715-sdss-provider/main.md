@@ -18,7 +18,7 @@
 
 ## Goal
 
-Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command still `roman-explorer`/`roman` until a rename SPEC).
+Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command `opentelescope` since SPEC-20261218-1652-rename-opentelescope).
 
 SDSS is the classic dataset of astronomy courses (galaxy spectra, colors). Adding it gives teachers and students the same simple commands they use for Roman, JWST and Hubble.
 

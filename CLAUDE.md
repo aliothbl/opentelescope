@@ -1,4 +1,4 @@
-# CLAUDE.md — roman-explorer
+# CLAUDE.md — opentelescope
 
 > Hard placement rule: this imperative block ALWAYS stays at the TOP, before any other section. `specctl entrypoints` enforces this on regeneration/merge.
 
@@ -47,7 +47,7 @@ Labels `test/typecheck/lint/dev/e2e` are mirrored in `docs/.spec-system.json` �
 <!-- projeto:início -->
 ## Project
 
-Python package (`roman-explorer`) to search MAST for, download, open, visualize and convert (ASDF → FITS) WFI images from the Nancy Grace Roman Space Telescope. Core: `archive`, `ids`, `io`, `viz`, `convert`, `cli`; optional modules `color` and `catalog`. Out of scope: reduction from L1, spectroscopy, web interface. Public repo (BSD-3-Clause): code, messages and docs in English.
+Python package (`opentelescope`) to search MAST for, download, open, visualize and convert (ASDF → FITS) WFI images from the Nancy Grace Roman Space Telescope. Core: `archive`, `ids`, `io`, `viz`, `convert`, `cli`; optional modules `color` and `catalog`. Out of scope: reduction from L1, spectroscopy, web interface. Public repo (BSD-3-Clause): code, messages and docs in English.
 
 **Stack:** Python 3.11+ · uv · roman_datamodels + asdf + gwcs · astroquery · astropy · numpy · matplotlib · typer · tenacity · pytest/ruff/mypy
 <!-- projeto:fim -->

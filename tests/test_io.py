@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 from roman_datamodels.dqflags import pixel as dqflags
 
-from roman_explorer import io
-from roman_explorer.errors import RomanExplorerError, UnreadableFile, UnsupportedLevel
+from opentelescope import io
+from opentelescope.errors import OpenTelescopeError, UnreadableFile, UnsupportedLevel
 
 from .conftest import (
     BOTH_FLAGS_PIXEL,
@@ -276,7 +276,7 @@ class TestUnreadable:
             io.open_image(tmp_path)
 
     def test_is_package_error(self, tmp_path: Path) -> None:
-        with pytest.raises(RomanExplorerError):
+        with pytest.raises(OpenTelescopeError):
             io.open_image(tmp_path / "missing.asdf")
 
 

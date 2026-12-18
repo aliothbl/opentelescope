@@ -18,7 +18,7 @@
 
 ## Goal
 
-Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command still `roman-explorer`/`roman` until a rename SPEC).
+Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command `opentelescope` since SPEC-20261218-1652-rename-opentelescope).
 
 Gaia is the most used star catalog (positions, distances, motions) and Euclid is the natural wide-field companion of Roman. Both are in ESA archives with TAP/ADQL interfaces, so they need a new provider, but users should keep the same commands.
 
@@ -26,7 +26,7 @@ Gaia is the most used star catalog (positions, distances, motions) and Euclid is
 
 **IN:**
 - `EsaProvider` with `gaia` (cone search around a target or coordinates, a curated column set, result as a table / CSV / ECSV) and `euclid` (search of the public Q1/DR1 images by target or coordinates, download of the calibrated FITS).
-- `roman search --mission gaia --target "Pleiades" --radius 30arcmin -o stars.csv`.
+- `opentelescope search --mission gaia --target "Pleiades" --radius 30arcmin -o stars.csv`.
 - Euclid images open in `info`/`preview` (FITS path from SPEC-mission-providers-mast).
 
 **OUT:**

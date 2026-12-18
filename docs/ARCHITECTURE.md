@@ -8,17 +8,17 @@
 
 | Region (path) | Feature (TAXONOMY) | Note (1 line) |
 |---|---|---|
-| src/roman_explorer/archive.py | archive | MAST `roman_wfi` search (24 h cache) and download of one science file per dataset (`_cal` L2, `_coadd` L3, `_uncal` L1; file cache); retry, timeouts, error mapping |
-| src/roman_explorer/config.py | archive | `Settings` (cache dir, timeout, retries, TTL); `MAST_API_TOKEN` read from the environment only |
-| src/roman_explorer/ids.py | archive | Roman WFI dataset ID parser (`parse_id`, `DatasetId`) |
-| src/roman_explorer/io.py | io | `open_image` (L2/L3), `read_meta` (any level), `summary`; DO_NOT_USE mask on demand |
-| src/roman_explorer/_meta.py | io | placeholder-aware meta readers shared by io and convert |
-| src/roman_explorer/convert.py | io | ASDF → FITS (SCI/ERR/DQ) with SIP WCS and `WCSERRMX` |
-| src/roman_explorer/viz.py | viz | `preview` (figure, RA/Dec axes) and `save_png` (reduced PNG) |
-| src/roman_explorer/providers/ | archive | mission registry (available + planned), `Provider` protocol, `MastProvider` (Roman delegates to `archive`; JWST/HST reuse its client, retry, cache and `_fetch`) |
-| src/roman_explorer/_fits.py | io | JWST/HST FITS images into `RomanImage`/`ImageSummary` (SCI/ERR/DQ, DQ from WHT for combined products, astropy WCS) |
-| src/roman_explorer/cli.py | cli | `roman` typer app: search, download, info, preview, to-fits, missions; `--mission` on search/download |
-| src/roman_explorer/errors.py | (shared) | package errors and warnings used by every module |
+| src/opentelescope/archive.py | archive | MAST `roman_wfi` search (24 h cache) and download of one science file per dataset (`_cal` L2, `_coadd` L3, `_uncal` L1; file cache); retry, timeouts, error mapping |
+| src/opentelescope/config.py | archive | `Settings` (cache dir, timeout, retries, TTL); `MAST_API_TOKEN` read from the environment only |
+| src/opentelescope/ids.py | archive | Roman WFI dataset ID parser (`parse_id`, `DatasetId`) |
+| src/opentelescope/io.py | io | `open_image` (L2/L3), `read_meta` (any level), `summary`; DO_NOT_USE mask on demand |
+| src/opentelescope/_meta.py | io | placeholder-aware meta readers shared by io and convert |
+| src/opentelescope/convert.py | io | ASDF → FITS (SCI/ERR/DQ) with SIP WCS and `WCSERRMX` |
+| src/opentelescope/viz.py | viz | `preview` (figure, RA/Dec axes) and `save_png` (reduced PNG) |
+| src/opentelescope/providers/ | archive | mission registry (available + planned), `Provider` protocol, `MastProvider` (Roman delegates to `archive`; JWST/HST reuse its client, retry, cache and `_fetch`) |
+| src/opentelescope/_fits.py | io | JWST/HST FITS images into `TelescopeImage`/`ImageSummary` (SCI/ERR/DQ, DQ from WHT for combined products, astropy WCS) |
+| src/opentelescope/cli.py | cli | `opentelescope` typer app: search, download, info, preview, to-fits, missions; `--mission` on search/download |
+| src/opentelescope/errors.py | (shared) | package errors and warnings used by every module |
 | tests/ | (all) | offline suite (synthetic ASDF in conftest, fake MAST in fakes.py); `tests/remote/` hits the real MAST and saves the `roman_wfi` column list to `tests/data/` |
 | scripts/, .claude/ | (no feature) | spec-system tooling (specctl, hooks, skills) |
 

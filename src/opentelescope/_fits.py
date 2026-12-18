@@ -1,4 +1,4 @@
-"""Open FITS images of other missions (JWST, Hubble) as a :class:`~.io.RomanImage`.
+"""Open FITS images of other missions (JWST, Hubble) as a :class:`~.io.TelescopeImage`.
 
 The image is the first ``SCI`` extension (or the primary HDU when it holds a 2-D image);
 ``ERR`` and ``DQ`` are read when present. Without ``DQ`` (drizzled/combined products
@@ -91,8 +91,8 @@ def _unit(header: Any) -> u.UnitBase:
 
 
 def open_fits_image(path: Path, *, apply_dq: bool = False, bad_bits: int | None = None) -> Any:
-    """Open a JWST/HST FITS image; see :func:`roman_explorer.io.open_image`."""
-    from .io import RomanImage
+    """Open a JWST/HST FITS image; see :func:`opentelescope.io.open_image`."""
+    from .io import TelescopeImage
 
     level = _kind(path)
     if level == "L1":
@@ -134,7 +134,7 @@ def open_fits_image(path: Path, *, apply_dq: bool = False, bad_bits: int | None 
         mask = (dq & np.uint32(bad_bits | DO_NOT_USE)) != 0
         data = np.ma.MaskedArray(data, mask=mask)
         err = np.ma.MaskedArray(err, mask=mask.copy())
-    return RomanImage(
+    return TelescopeImage(
         data=data, err=err, dq=dq, wcs=wcs, meta=meta, level=level, unit=unit, path=path
     )
 
@@ -152,7 +152,7 @@ def fits_meta(path: Path) -> dict[str, Any]:
 
 
 def fits_summary(path: Path) -> Any:
-    """Summary of a JWST/HST FITS file; see :func:`roman_explorer.io.summary`."""
+    """Summary of a JWST/HST FITS file; see :func:`opentelescope.io.summary`."""
     from .io import ImageSummary
 
     with _open(path) as hdul:

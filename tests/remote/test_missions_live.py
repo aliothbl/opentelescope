@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from astroquery.mast import MastMissions
 
-from roman_explorer import providers
-from roman_explorer.config import Settings
+from opentelescope import providers
+from opentelescope.config import Settings
 
 pytestmark = pytest.mark.remote
 
@@ -34,7 +34,7 @@ def test_columns_exist(name: str) -> None:
     ("name", "kwargs"),
     [("jwst", {"program": 1345, "level": "L3"}), ("hst", {"program": 12451})],
 )
-@pytest.mark.filterwarnings("ignore::roman_explorer.errors.CatalogFallbackWarning")
+@pytest.mark.filterwarnings("ignore::opentelescope.errors.CatalogFallbackWarning")
 def test_real_search(name: str, kwargs: dict[str, object], tmp_path: Path) -> None:
     table = providers.search(
         name, limit=5, refresh=True, settings=Settings(cache_dir=tmp_path), **kwargs
@@ -51,13 +51,13 @@ def test_real_search(name: str, kwargs: dict[str, object], tmp_path: Path) -> No
         ("hst", {"program": 12451}, "L3"),
     ],
 )
-@pytest.mark.filterwarnings("ignore::roman_explorer.errors.CatalogFallbackWarning")
+@pytest.mark.filterwarnings("ignore::opentelescope.errors.CatalogFallbackWarning")
 def test_real_science_file_listed(
     name: str, kwargs: dict[str, object], level: str, tmp_path: Path
 ) -> None:
     """A dataset found by search lists the science file of the level (nothing downloaded)."""
-    from roman_explorer import archive
-    from roman_explorer.providers import mast as mast_provider
+    from opentelescope import archive
+    from opentelescope.providers import mast as mast_provider
 
     mission = providers.get_mission(name)
     settings = Settings(cache_dir=tmp_path)

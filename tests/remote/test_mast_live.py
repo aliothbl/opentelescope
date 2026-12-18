@@ -24,11 +24,11 @@ import pytest
 from astropy.io import fits
 from astropy.table import Table
 
-from roman_explorer import archive
-from roman_explorer.config import Settings
-from roman_explorer.convert import to_fits
-from roman_explorer.ids import parse_id
-from roman_explorer.io import open_image
+from opentelescope import archive
+from opentelescope.config import Settings
+from opentelescope.convert import to_fits
+from opentelescope.ids import parse_id
+from opentelescope.io import open_image
 
 pytestmark = pytest.mark.remote
 

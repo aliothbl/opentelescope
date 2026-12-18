@@ -9,9 +9,9 @@ import pytest
 from astropy.io import fits
 from astropy.wcs import WCS
 
-from roman_explorer import io, viz
-from roman_explorer.convert import to_fits
-from roman_explorer.errors import UnreadableFile, UnsupportedLevel
+from opentelescope import io, viz
+from opentelescope.convert import to_fits
+from opentelescope.errors import UnreadableFile, UnsupportedLevel
 
 SHAPE = (64, 80)
 

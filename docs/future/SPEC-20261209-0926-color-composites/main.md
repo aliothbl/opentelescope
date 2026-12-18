@@ -18,7 +18,7 @@
 
 ## Goal
 
-Make color images of a field from three WFI filters, for sharing and outreach, reusing the core's `open_image` and WCS. It is an optional extra (`pip install roman-explorer[color]`) that the core SPEC left out, and the base of the "Combining filters into a color image" tutorial.
+Make color images of a field from three WFI filters, for sharing and outreach, reusing the core's `open_image` and WCS. It is an optional extra (`pip install opentelescope[color]`) that the core SPEC left out, and the base of the "Combining filters into a color image" tutorial.
 
 ## Scope
 
@@ -28,7 +28,7 @@ Make color images of a field from three WFI filters, for sharing and outreach, r
 - Before combining, reprojects the three images onto one grid with `reproject`, using the WCS of the reference image.
 - Prefers L3 mosaics, because L2 images cover one detector and their edges do not line up between filters; L2 inputs are accepted with a warning.
 - Quality: pixels flagged `DO_NOT_USE` (default `bad_bits`, as in the core) or not finite do not contaminate the composite.
-- Command: `color r.asdf g.asdf b.asdf -o rgb.png` in the package CLI (`roman color`, or `roman-get color` once SPEC-20261209-0845-roman-get-cli renames the CLI).
+- Command: `color r.asdf g.asdf b.asdf -o rgb.png` in the package CLI (`opentelescope color`).
 - `reproject` declared in the existing, empty `color` extra.
 
 **OUT:**

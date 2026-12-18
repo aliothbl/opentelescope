@@ -18,7 +18,7 @@
 
 ## Goal
 
-North star: *real space-telescope data, no Python required* (title/subtitle per language: "Site content" below). Public archives are open but need three things beginners lack: knowing each mission's columns/levels/suffixes, setting up Python + astropy + astroquery, and opening FITS/ASDF with the right extension and stretch. OpenTelescope gives the same few commands for every telescope (`--mission` is the only switch), with cache, retries and a ready PNG preview, in Portuguese and Spanish too. Audience in priority order: (1) undergraduate/research students, (2) high-school and university teachers, (3) amateur astronomers and communicators, (4) developers and researchers — each with what the page must show them (owner's draft §1.3). Central argument: before (astroquery `Observations` query → product list → filter → download → open FITS by hand) vs after (`roman search --mission jwst --target "M16" --level L3 -o found.ecsv` · `roman download --from found.ecsv` · `roman preview <file>_i2d.fits -o pillars.png`); update the block if `roman` is renamed before launch.
+North star: *real space-telescope data, no Python required* (title/subtitle per language: "Site content" below). Public archives are open but need three things beginners lack: knowing each mission's columns/levels/suffixes, setting up Python + astropy + astroquery, and opening FITS/ASDF with the right extension and stretch. OpenTelescope gives the same few commands for every telescope (`--mission` is the only switch), with cache, retries and a ready PNG preview, in Portuguese and Spanish too. Audience in priority order: (1) undergraduate/research students, (2) high-school and university teachers, (3) amateur astronomers and communicators, (4) developers and researchers — each with what the page must show them (owner's draft §1.3). Central argument: before (astroquery `Observations` query → product list → filter → download → open FITS by hand) vs after (`opentelescope search --mission jwst --target "M16" --level L3 -o found.ecsv` · `opentelescope download --from found.ecsv` · `opentelescope preview <file>_i2d.fits -o pillars.png`).
 
 ## Scope
 
@@ -37,7 +37,7 @@ North star: *real space-telescope data, no Python required* (title/subtitle per 
 - hosting science files.
 - cookies/third-party tracking.
 - blog/CMS/newsletter.
-- renaming the `roman` command.
+- renaming the command (done in SPEC-20261218-1652-rename-opentelescope).
 
 ## Invariants
 
@@ -51,7 +51,7 @@ North star: *real space-telescope data, no Python required* (title/subtitle per 
 
 ## Implementation
 
-Order of work: final texts + hero image (`roman preview`) → Astro skeleton with i18n, layout, banner, switcher (publish `/en/` first) → sections + `missions.json` + `check:i18n` → infra (bucket, CloudFront Free, ACM, DNS, OIDC workflow, Budgets) → Spanish review, Lighthouse, launch.
+Order of work: final texts + hero image (`opentelescope preview`) → Astro skeleton with i18n, layout, banner, switcher (publish `/en/` first) → sections + `missions.json` + `check:i18n` → infra (bucket, CloudFront Free, ACM, DNS, OIDC workflow, Budgets) → Spanish review, Lighthouse, launch.
 
 Site content to use verbatim is in the last section (owner's draft, 2026-12-10). The public web app and API design (owner's milestone B) moved to SPEC-20261209-0845-aws-on-demand.
 
@@ -69,7 +69,6 @@ Site content to use verbatim is in the last section (owner's draft, 2026-12-10).
 - looking like NASA/ESA (disclaimer, no logos)
 - promising what does not exist (status from one data file, banner, honest roadmap)
 - weak Spanish (native review, "help wanted" issue)
-- `roman` name vs "OpenTelescope" (one explanatory line; rename is the owner's call)
 - flat-rate plan limits (1 M requests, 100 GB/month, no overage: the site degrades, the bill does not grow) — confirm the plan terms at setup
 - static-viewer still assumes GitHub Pages for gallery tiles (decide at its activation: subpath on this distribution or separate Pages site).
 
