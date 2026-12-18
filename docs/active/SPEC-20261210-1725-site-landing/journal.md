@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 18:39
-**Where I am:** site built and checked locally; nothing on AWS, DNS untouched
-**Next step:** user reviews the page and the four contract differences; then AWS setup, DNS and deploy workflow
+**Last updated:** 2026-12-18 19:01
+**Where I am:** live at opentelescope.click; PR open
+**Next step:** activate the cost tag project; close the SPEC; merge; confirm the first deploy by GitHub Actions
 **Last decision:** —
 **Current blocker:** none
 **On resume, read:** this SPEC's main.md
@@ -55,3 +55,11 @@ Created from the owner's Portuguese draft SPEC (uploaded 2026-12-10 17:21, revie
 ## 2026-12-18 18:39 — [decision] user 18:37 Ta otimo: page approved with the four differences (no React, PyPI install, MIRI example, hero picture beside the title) and stage 1 (DNS zone) authorized; cost alerts go to the address the user gave in the chat, passed as a NoEcho parameter, never committed
 
 ⎿ commit 260d0e3
+
+## 2026-12-18 19:01 — [note] live at https://opentelescope.click since 2026-12-18 18:57: stacks opentelescope-dns and opentelescope-site (us-east-1), first upload by hand, pay-as-you-go CloudFront. Checked live: language redirect (pt, es, other), www 301, HTTPS, 4 hreflang, OG images, 404; Lighthouse mobile 100 in the four categories for pt-br, es, en
+
+⎿ commit bbc4453+dirty · 1 file changed, 21 insertions(+), 5 deletions(-)
+
+## 2026-12-18 19:01 — [blocker] cost allocation tag project not listed by Billing yet (new tags can take up to 24 h): until it is activated the US$ 10 budget sees no cost
+
+⎿ commit bbc4453+dirty · 2 files changed, 26 insertions(+), 6 deletions(-)

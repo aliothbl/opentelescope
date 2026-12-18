@@ -11,8 +11,8 @@ locally on your computer. It started with the Nancy Grace Roman Space Telescope 
 growing to the other telescopes people use the most: the same commands, you only pick
 the mission.
 
-> **Naming.** The package, the import and the command are all `opentelescope`; the future
-> site will live at **opentelescope.click**. The release candidate 0.1.0rc2 was published
+> **Naming.** The package, the import and the command are all `opentelescope`; the
+> site is **[opentelescope.click](https://opentelescope.click)**. The release candidate 0.1.0rc2 was published
 > under the project's first name, `roman-explorer`, which gets no further versions.
 
 ## What works today

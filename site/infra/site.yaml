@@ -18,6 +18,16 @@ Parameters:
     Type: String
     NoEcho: true
     Description: Receives the cost alerts. Never commit it.
+  UseDomain:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: >-
+      "false" serves the site only at its cloudfront.net address. Use it until the registrar
+      points to the dns.yaml name servers: the certificate cannot be validated before that.
+
+Conditions:
+  WithDomain: !Equals [!Ref UseDomain, "true"]
 
 Resources:
   Bucket:
@@ -48,6 +58,7 @@ Resources:
 
   Certificate:
     Type: AWS::CertificateManager::Certificate
+    Condition: WithDomain
     Properties:
       DomainName: !Ref Domain
       SubjectAlternativeNames: [!Sub "www.${Domain}"]
@@ -136,11 +147,13 @@ Resources:
         Enabled: true
         HttpVersion: http2and3
         IPV6Enabled: true
-        Aliases: [!Ref Domain, !Sub "www.${Domain}"]
-        ViewerCertificate:
-          AcmCertificateArn: !Ref Certificate
-          SslSupportMethod: sni-only
-          MinimumProtocolVersion: TLSv1.2_2021
+        Aliases: !If [WithDomain, [!Ref Domain, !Sub "www.${Domain}"], !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - WithDomain
+          - AcmCertificateArn: !Ref Certificate
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
         Origins:
           - Id: site
             DomainName: !GetAtt Bucket.RegionalDomainName
@@ -160,6 +173,7 @@ Resources:
 
   ApexRecord:
     Type: AWS::Route53::RecordSetGroup
+    Condition: WithDomain
     Properties:
       HostedZoneId: !Ref ZoneId
       RecordSets:
@@ -218,5 +232,7 @@ Outputs:
     Value: !Ref Bucket
   DistributionId:
     Value: !Ref Distribution
+  DistributionDomain:
+    Value: !GetAtt Distribution.DomainName
   DeployRoleArn:
     Value: !GetAtt DeployRole.Arn
