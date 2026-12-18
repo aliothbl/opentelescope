@@ -12,7 +12,8 @@
 **Features:** docs
 **Branch:** feat/web-explore
 **Program:** roman-community
-**Workspace:** —
+**Workspace:** inline
+**PRD:** prd.md
 **Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), "Etapa E (condicional): AWS"; user chose a blocked draft, activated only when the adoption rule is met; area `docs` until then (a new area is created at activation). Adoption gate removed by the user on 2026-12-18 16:58 ("pode tirar a trava de adoção"), after "Depois quero publicar para que rode e o pessoal possa utiliza-lo via web" (16:53)
 **Summary:** A public page at opentelescope.click where anyone searches JWST and Hubble images and previews them without installing anything, on a serverless AWS stack with a spending cap; the GitHub-only mode always still works.
 
