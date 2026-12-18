@@ -1,13 +1,13 @@
 # SPEC-20261218-1931: Landing example starts with the install
 
-**Status:** active
+**Status:** done
 **Size:** S
 **Owner:** @aliothbl
 **Created:** 2026-12-18 19:31
 **Activated:** 2026-12-18 19:31
-**Completed:** —
+**Completed:** 2026-12-18 19:47
 **Paused at:** —
-**Final commit:** —
+**Final commit:** `7d0a4f0`
 **Keywords:** site, landing, install, uv, example
 **Features:** docs
 **Branch:** fix/site-install-first
@@ -54,4 +54,4 @@ A visitor copies the example and it works. Today it assumes the tool is installe
 ## Acceptance criteria
 
 - [x] The example starts with the install command in the three pages, with the same i18n keys (2026-12-18 19:42, commit `93b8509`, evidence: local build: uv tool install is the first line in pt-br, es and en; check:i18n 69 keys; no sideways scroll at 390 and 1440 px)
-- [ ] The whole example, pasted as is, ends with the PNG created in a clean install
+- [x] The whole example, pasted as is, ends with the PNG created in a clean install (2026-12-18 19:47, commit `7d0a4f0`, evidence: clean uv tool dirs: install, search, download (153 MB, about 14 min on this network) and preview ran from the example; pilares.png 867812 bytes)
