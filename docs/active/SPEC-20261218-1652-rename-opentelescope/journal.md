@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 16:57
-**Where I am:** rename applied, uncommitted; suite, mypy, ruff and the local pipx install pass
-**Next step:** user OK to commit and open the PR; then specctl verify, CI install job, trusted publishers, tag v0.1.0rc3
+**Last updated:** 2026-12-18 16:58
+**Where I am:** rename committed (67fe34c); 5 of 7 criteria met; PR open
+**Next step:** CI install job on three systems; owner registers the trusted publishers; user OK; tag v0.1.0rc3
 **Last decision:** clean break to opentelescope, no alias or migration
 **Current blocker:** none
 **On resume, read:** this SPEC's main.md
@@ -44,3 +44,12 @@
 ## 2026-12-18 16:57 — [note] user 16:53, next goal: Depois quero publicar para que rode e o pessoal possa utiliza-lo via web. Out of this SPEC; conflicts with the adoption gate of SPEC-20261209-0845-aws-on-demand, to be decided by the user
 
 ⎿ commit fb9418f+dirty · 59 files changed, 565 insertions(+), 439 deletions(-)
+
+## 2026-12-18 16:58 — [note] verify: 5/6 criteria passed (commit `67fe34c`)
+
+- PASS: The offline suite passes under the new name | verify: `uv r…
+- PASS: Type check passes | verify: `uv run mypy src`
+- PASS: Lint and format pass | verify: `uv run ruff check . && uv r…
+- PASS: `opentelescope --version` prints `opentelescope <version>` …
+- PASS: No old identifier in code, tests, workflows or package meta…
+- FAIL: 0.1.0rc3 is on PyPI as `opentelescope` | verify: `curl -sf …

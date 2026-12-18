@@ -66,10 +66,10 @@ Move `src/roman_explorer` to `src/opentelescope` with `git mv`, replace the iden
 
 ## Acceptance criteria
 
-- [ ] The offline suite passes under the new name | verify: `uv run pytest`
-- [ ] Type check passes | verify: `uv run mypy src`
-- [ ] Lint and format pass | verify: `uv run ruff check . && uv run ruff format --check .`
-- [ ] `opentelescope --version` prints `opentelescope <version>` | verify: `uv run opentelescope --version | grep -q '^opentelescope '`
-- [ ] No old identifier in code, tests, workflows or package metadata | verify: `! git grep -nE 'roman[-_]explorer|ROMAN_EXPLORER|RomanExplorer|RomanImage|RE_VER' -- src tests .github pyproject.toml uv.lock API.md`
+- [x] The offline suite passes under the new name (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `uv run pytest`
+- [x] Type check passes (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `uv run mypy src`
+- [x] Lint and format pass (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `uv run ruff check . && uv run ruff format --check .`
+- [x] `opentelescope --version` prints `opentelescope <version>` (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `uv run opentelescope --version | grep -q '^opentelescope '`
+- [x] No old identifier in code, tests, workflows or package metadata (2026-12-18 16:58, commit `67fe34c`, verify: exit 0) | verify: `! git grep -nE 'roman[-_]explorer|ROMAN_EXPLORER|RomanExplorer|RomanImage|RE_VER' -- src tests .github pyproject.toml uv.lock API.md`
 - [ ] The wheel installs with pipx and the command runs on Linux, macOS and Windows (CI job `install`) | evidence: manual @aliothbl
 - [ ] 0.1.0rc3 is on PyPI as `opentelescope` | verify: `curl -sf https://pypi.org/pypi/opentelescope/0.1.0rc3/json -o /dev/null`
