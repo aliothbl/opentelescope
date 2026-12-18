@@ -1,16 +1,16 @@
-"""roman-explorer: search, download, open, visualize and convert telescope images from MAST.
+"""opentelescope: search, download, open, visualize and convert telescope images from MAST.
 
 The public API is the set of names in ``__all__`` below plus the ``__all__`` of the
 public modules it lists; ``API.md`` documents it and the versioning policy (SemVer;
 see ``CHANGELOG.md``). Anything else, in particular names starting with ``_``, may
 change in any release.
 
->>> import roman_explorer as rx
->>> found = rx.search("roman", program=1006, filter="F213", level="L2", limit=1)  # doctest: +SKIP
->>> paths = rx.download("roman", found)  # doctest: +SKIP
->>> rx.save_png(rx.open_image(paths[0], apply_dq=True), "preview.png")  # doctest: +SKIP
+>>> import opentelescope as ot
+>>> found = ot.search("roman", program=1006, filter="F213", level="L2", limit=1)  # doctest: +SKIP
+>>> paths = ot.download("roman", found)  # doctest: +SKIP
+>>> ot.save_png(ot.open_image(paths[0], apply_dq=True), "preview.png")  # doctest: +SKIP
 
-Names are imported on first use, so ``import roman_explorer`` (and the ``roman``
+Names are imported on first use, so ``import opentelescope`` (and the ``opentelescope``
 command's start-up) stays fast.
 """
 
@@ -25,7 +25,7 @@ __version__ = "0.1.0.dev0"
 # A library does not configure handlers: the application (e.g. the CLI) configures logging.
 logging.getLogger(__name__).addHandler(logging.NullHandler())
 
-#: Public modules, imported on first access (``roman_explorer.io``...).
+#: Public modules, imported on first access (``opentelescope.io``...).
 _MODULES = ("archive", "config", "convert", "errors", "ids", "io", "providers", "viz")
 #: Public functions and classes re-exported here: name -> (module, attribute).
 _EXPORTS: dict[str, tuple[str, str]] = {

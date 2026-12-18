@@ -1,6 +1,6 @@
 """The MAST provider: Roman, JWST and Hubble through ``astroquery.mast.MastMissions``.
 
-Roman is served by :mod:`roman_explorer.archive`, unchanged. The other MAST missions
+Roman is served by :mod:`opentelescope.archive`, unchanged. The other MAST missions
 share its client, retry, timeout, error mapping, search cache and file download; only
 the column names and the science file suffixes come from the :class:`Mission`.
 
@@ -38,7 +38,7 @@ from .base import Mission
 
 __all__ = ["MastProvider"]
 
-logger = logging.getLogger("roman_explorer.archive")
+logger = logging.getLogger("opentelescope.archive")
 
 _LEVELS = ("L1", "L2", "L3")
 
@@ -68,10 +68,10 @@ class MastProvider:
     ) -> Table:
         """Search ``mission`` at MAST with the common arguments.
 
-        Same rules as :func:`roman_explorer.archive.search` (validation, retry, 24 h
+        Same rules as :func:`opentelescope.archive.search` (validation, retry, 24 h
         cache, truncation warning, ``since`` and ``obs_date``, ``with_size`` and
         ``size_bytes``); ``instrument`` is not used for Roman (WFI only).
-        The result's ``meta["roman_explorer"]`` holds the query, including the mission.
+        The result's ``meta["opentelescope"]`` holds the query, including the mission.
         """
         if mission.name == "roman":
             if instrument is not None and instrument.strip().upper() != "WFI":
@@ -90,7 +90,7 @@ class MastProvider:
                 refresh=refresh,
                 settings=settings,
             )
-            table.meta["roman_explorer"]["mission"] = mission.name
+            table.meta["opentelescope"]["mission"] = mission.name
             return table
 
         settings = settings or Settings()
@@ -142,7 +142,7 @@ class MastProvider:
                 lambda client, name: _size(client, mission, name, params["level"], settings),
                 settings,
             )
-        table.meta["roman_explorer"] = {
+        table.meta["opentelescope"] = {
             "query": params,
             "mission": mission.name,
             "source": source,
@@ -398,7 +398,7 @@ def _datasets(
                 "returned by search()"
             )
         raw = [str(value) for value in products[column]]
-        info = products.meta.get("roman_explorer", {})
+        info = products.meta.get("opentelescope", {})
         table_mission = info.get("mission")
         if table_mission not in (None, mission.name):
             raise ValueError(f"the table comes from a {table_mission} search, not {mission.name}")

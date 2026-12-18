@@ -1,8 +1,8 @@
 """Configuration: cache directory, timeouts, retries and the MAST credential.
 
 The cache directory is resolved in this order: explicit parameter, the
-``ROMAN_EXPLORER_CACHE`` variable, ``$XDG_CACHE_HOME/roman-explorer`` and finally
-``~/.cache/roman-explorer``.
+``OPENTELESCOPE_CACHE`` variable, ``$XDG_CACHE_HOME/opentelescope`` and finally
+``~/.cache/opentelescope``.
 
 The MAST credential is read only from ``MAST_API_TOKEN``, in memory, at the time of use. It
 is never stored in :class:`Settings`, written to disk or included in logs.
@@ -17,9 +17,9 @@ from pathlib import Path
 
 __all__ = ["CACHE_ENV", "TOKEN_ENV", "Settings", "default_cache_dir"]
 
-CACHE_ENV = "ROMAN_EXPLORER_CACHE"
+CACHE_ENV = "OPENTELESCOPE_CACHE"
 TOKEN_ENV = "MAST_API_TOKEN"
-APP_DIR = "roman-explorer"
+APP_DIR = "opentelescope"
 
 
 def default_cache_dir() -> Path:

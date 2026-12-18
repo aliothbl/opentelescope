@@ -10,12 +10,12 @@ from astropy.coordinates import SkyCoord
 from astropy.io import fits
 from astropy.wcs import WCS, FITSFixedWarning
 
-from roman_explorer import __version__, convert, io
-from roman_explorer.errors import (
+from opentelescope import __version__, convert, io
+from opentelescope.errors import (
     AstrometryWarning,
     NoWcsWarning,
+    OpenTelescopeError,
     OutputExists,
-    RomanExplorerError,
     UnsupportedLevel,
 )
 
@@ -93,8 +93,8 @@ class TestHeaders:
             assert primary["PROGRAM"] == 1
             assert primary["DATE-OBS"].startswith("2020-01-01T")
             assert primary["LEVEL"] == "L2"
-            assert primary["ORIGIN"] == "roman-explorer"
-            assert primary["RE_VER"] == __version__
+            assert primary["ORIGIN"] == "opentelescope"
+            assert primary["OT_VER"] == __version__
             assert hdul["DQ"].header["DQSOURCE"] == "pipeline"
 
     def test_l3_metadata(self, l3_path: Path, tmp_path: Path) -> None:
@@ -227,7 +227,7 @@ class TestOutput:
 
     def test_output_exists_is_package_error(self, l2_path: Path, tmp_path: Path) -> None:
         convert.to_fits(l2_path, tmp_path / "a.fits")
-        with pytest.raises(RomanExplorerError):
+        with pytest.raises(OpenTelescopeError):
             convert.to_fits(l2_path, tmp_path / "a.fits")
 
     def test_existing_file_given_as_directory(self, l2_path: Path, tmp_path: Path) -> None:

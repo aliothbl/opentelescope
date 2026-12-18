@@ -1,8 +1,8 @@
-"""The package installs into a clean environment and the ``roman`` command runs.
+"""The package installs into a clean environment and the ``opentelescope`` command runs.
 
 The wheel is built from this checkout with ``uv build`` and installed into a throwaway
-tool directory, then ``roman --help`` and ``roman --version`` run from outside the
-repository. Two installers, chosen by ``ROMAN_EXPLORER_INSTALL_TEST``:
+tool directory, then ``opentelescope --help`` and ``opentelescope --version`` run from outside the
+repository. Two installers, chosen by ``OPENTELESCOPE_INSTALL_TEST``:
 
 * ``uv-offline`` (default, the offline suite): ``uv tool install --offline``, from the
   packages already in the uv cache. If the cache cannot provide them, the test is
@@ -10,8 +10,8 @@ repository. Two installers, chosen by ``ROMAN_EXPLORER_INSTALL_TEST``:
 * ``pipx`` (the ``install`` CI job on Linux, macOS and Windows): ``pipx install``, with
   network access, as a user would. Nothing is skipped in this mode.
 
-``ROMAN_EXPLORER_INSTALL_TARGET`` installs something else than the local wheel, e.g.
-``roman-explorer==0.1.0`` once it is on PyPI.
+``OPENTELESCOPE_INSTALL_TARGET`` installs something else than the local wheel, e.g.
+``opentelescope==0.1.0`` once it is on PyPI.
 """
 
 from __future__ import annotations
@@ -27,11 +27,11 @@ from pathlib import Path
 
 import pytest
 
-import roman_explorer
+import opentelescope
 
 ROOT = Path(__file__).resolve().parents[1]
-INSTALLER = os.environ.get("ROMAN_EXPLORER_INSTALL_TEST", "uv-offline")
-TARGET = os.environ.get("ROMAN_EXPLORER_INSTALL_TARGET")
+INSTALLER = os.environ.get("OPENTELESCOPE_INSTALL_TEST", "uv-offline")
+TARGET = os.environ.get("OPENTELESCOPE_INSTALL_TARGET")
 OFFLINE = INSTALLER == "uv-offline"
 TIMEOUT = 900  # seconds: pipx on Windows resolves and installs the scientific stack
 
@@ -67,7 +67,7 @@ def _private_umask() -> None:
 def _clean_env(home: Path) -> dict[str, str]:
     """The environment without this checkout's virtualenv, with a private cache."""
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "PYTHONPATH")}
-    env["ROMAN_EXPLORER_CACHE"] = str(home / "cache")
+    env["OPENTELESCOPE_CACHE"] = str(home / "cache")
     return env
 
 
@@ -83,7 +83,7 @@ def wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
     result = _run(command, cwd=out)
     if result.returncode != 0:
         _unavailable(f"uv build failed:\n{result.stderr[-2000:]}")
-    (built,) = out.glob("roman_explorer-*.whl")
+    (built,) = out.glob("opentelescope-*.whl")
     return built
 
 
@@ -93,15 +93,15 @@ def test_wheel_contents(wheel: Path) -> None:
         dist_info = next(n.split("/")[0] for n in names if n.endswith(".dist-info/METADATA"))
         metadata = archive.read(f"{dist_info}/METADATA").decode()
         entry_points = archive.read(f"{dist_info}/entry_points.txt").decode()
-    assert "roman_explorer/__init__.py" in names
-    assert "roman_explorer/providers/__init__.py" in names
-    assert "roman_explorer/py.typed" in names  # type hints reach the package's users
+    assert "opentelescope/__init__.py" in names
+    assert "opentelescope/providers/__init__.py" in names
+    assert "opentelescope/py.typed" in names  # type hints reach the package's users
     assert not [n for n in names if n.startswith(("tests/", "docs/", "scripts/"))]
-    assert "Name: roman-explorer" in metadata
-    assert f"Version: {roman_explorer.__version__}" in metadata
+    assert "Name: opentelescope" in metadata
+    assert f"Version: {opentelescope.__version__}" in metadata
     assert "Requires-Python: >=3.11" in metadata
     assert "License-Expression: BSD-3-Clause" in metadata
-    assert "roman = roman_explorer.cli:app" in entry_points
+    assert "opentelescope = opentelescope.cli:app" in entry_points
 
 
 def _pipx() -> list[str]:
@@ -125,7 +125,7 @@ def test_sdist_contents(tmp_path: Path) -> None:
     result = _run(command, cwd=tmp_path)
     if result.returncode != 0:
         _unavailable(f"uv build failed:\n{result.stderr[-2000:]}")
-    (sdist,) = tmp_path.glob("roman_explorer-*.tar.gz")
+    (sdist,) = tmp_path.glob("opentelescope-*.tar.gz")
     with tarfile.open(sdist) as archive:
         top = {name.split("/", 2)[1] for name in archive.getnames() if name.count("/") >= 1}
     assert top <= {
@@ -144,7 +144,7 @@ def test_sdist_contents(tmp_path: Path) -> None:
 
 @pytest.fixture(scope="module")
 def roman_command(wheel: Path, tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    """Install into a clean tool directory; ``(path of the roman command, home)``."""
+    """Install into a clean tool directory; ``(path of the opentelescope command, home)``."""
     home = tmp_path_factory.mktemp("install")
     bin_dir = home / "bin"
     env = _clean_env(home)
@@ -161,11 +161,11 @@ def roman_command(wheel: Path, tmp_path_factory: pytest.TempPathFactory) -> tupl
         env.update(UV_TOOL_DIR=str(home / "tools"), UV_TOOL_BIN_DIR=str(bin_dir))
         command = [uv, "tool", "install", "--offline", "--python", sys.executable, target]
     else:
-        pytest.fail(f"unknown ROMAN_EXPLORER_INSTALL_TEST {INSTALLER!r}: use uv-offline or pipx")
+        pytest.fail(f"unknown OPENTELESCOPE_INSTALL_TEST {INSTALLER!r}: use uv-offline or pipx")
     result = _run(command, cwd=home, env=env)
     if result.returncode != 0:
         _unavailable(f"{INSTALLER} install failed:\n{result.stdout[-1000:]}{result.stderr[-2000:]}")
-    executable = bin_dir / ("roman.exe" if os.name == "nt" else "roman")
+    executable = bin_dir / ("opentelescope.exe" if os.name == "nt" else "opentelescope")
     assert executable.is_file(), f"{executable} not created; bin: {list(bin_dir.iterdir())}"
     return executable, home
 
@@ -182,8 +182,8 @@ def test_version_is_the_installed_one(roman_command: tuple[Path, Path]) -> None:
     executable, home = roman_command
     result = _run([executable, "--version"], cwd=home, env=_clean_env(home))
     assert result.returncode == 0, result.stderr
-    expected = TARGET.split("==")[-1] if TARGET and "==" in TARGET else roman_explorer.__version__
-    assert result.stdout.strip() == f"roman-explorer {expected}"
+    expected = TARGET.split("==")[-1] if TARGET and "==" in TARGET else opentelescope.__version__
+    assert result.stdout.strip() == f"opentelescope {expected}"
 
 
 def test_installed_command_lists_the_missions(roman_command: tuple[Path, Path]) -> None:

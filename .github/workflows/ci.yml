@@ -54,7 +54,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
       UV_PYTHON: "3.11" # the oldest supported Python
-      ROMAN_EXPLORER_INSTALL_TEST: pipx
+      OPENTELESCOPE_INSTALL_TEST: pipx
     steps:
       - uses: actions/checkout@v4
 
@@ -69,5 +69,5 @@ jobs:
       - name: pipx version (preinstalled on GitHub runners)
         run: pipx --version
 
-      - name: Build the wheel, pipx install it, run roman
+      - name: Build the wheel, pipx install it, run opentelescope
         run: uv run pytest tests/test_install.py -v -rs

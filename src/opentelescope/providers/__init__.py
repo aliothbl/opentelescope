@@ -1,12 +1,12 @@
 """Archive providers: the same search/download for several telescopes.
 
->>> from roman_explorer import providers
+>>> from opentelescope import providers
 >>> [m.name for m in providers.missions() if m.available]
 ['roman', 'jwst', 'hst']
 
 :func:`search` and :func:`download` take a ``mission`` name and dispatch to the
 provider of its archive (MAST for Roman, JWST and Hubble). Planned missions are listed
-by :func:`missions` and raise :class:`~roman_explorer.errors.MissionNotAvailable` when
+by :func:`missions` and raise :class:`~opentelescope.errors.MissionNotAvailable` when
 used.
 """
 
@@ -58,7 +58,7 @@ def get_mission(name: str) -> Mission:
     if not mission.available:
         raise MissionNotAvailable(
             f"{mission.title} ({mission.name}) is planned but not available yet; "
-            "see 'roman missions' and the roadmap in the README"
+            "see 'opentelescope missions' and the roadmap in the README"
         )
     return mission
 

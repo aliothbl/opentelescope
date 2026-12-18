@@ -23,7 +23,7 @@ followed by ``_`` + exposure (4 digits, ``0002`` -> 2), ``_`` + detector (``wfi0
 
 Parsing is case-insensitive and ignores surrounding whitespace; ``str()`` of the result is
 the canonical lower-case ID. Each component is validated separately, so an invalid ID
-raises :class:`~roman_explorer.errors.InvalidDatasetId` naming the wrong component.
+raises :class:`~opentelescope.errors.InvalidDatasetId` naming the wrong component.
 """
 
 from __future__ import annotations

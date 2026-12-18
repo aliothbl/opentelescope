@@ -1,9 +1,9 @@
 """Open Roman WFI ASDF files (FR-7 to FR-10), and JWST/Hubble FITS images.
 
-FITS files (``.fits``) are read by :mod:`roman_explorer._fits` into the same
-:class:`RomanImage` / :class:`ImageSummary`, so ``viz`` and the CLI work for them too.
+FITS files (``.fits``) are read by :mod:`opentelescope._fits` into the same
+:class:`TelescopeImage` / :class:`ImageSummary`, so ``viz`` and the CLI work for them too.
 
-* :func:`open_image` returns a :class:`RomanImage` for L2 (``ImageModel``, one detector) and
+* :func:`open_image` returns a :class:`TelescopeImage` for L2 (``ImageModel``, one detector) and
   L3 (``MosaicModel``) files: image, uncertainty, quality flags, WCS, metadata and unit.
   The arrays are copied before the file is closed, so no file handle stays open.
 * :func:`read_meta` returns the metadata of any Roman file, L1 included, as plain Python
@@ -12,7 +12,7 @@ FITS files (``.fits``) are read by :mod:`roman_explorer._fits` into the same
   center, shape, unit) for L1, L2 and L3 files.
 
 L1 files are raw ramps: reducing them is the job of ``romancal``, so asking for their image
-raises :class:`~roman_explorer.errors.UnsupportedLevel`.
+raises :class:`~opentelescope.errors.UnsupportedLevel`.
 
 Quality flags: L2 files carry a ``dq`` array. In ``roman_datamodels`` 1.2, L3 mosaics have
 no ``dq`` array; their ``dq`` is derived here as ``DO_NOT_USE`` where the mosaic has no
@@ -47,7 +47,7 @@ __all__ = [
     "DO_NOT_USE",
     "ImageSummary",
     "Level",
-    "RomanImage",
+    "TelescopeImage",
     "open_image",
     "read_meta",
     "summary",
@@ -64,7 +64,7 @@ _DN = u.Unit("DN")
 
 
 @dataclass(frozen=True, eq=False)
-class RomanImage:
+class TelescopeImage:
     """Image data of an L2 or L3 Roman file.
 
     With ``apply_dq=True`` in :func:`open_image`, ``data`` and ``err`` are
@@ -132,7 +132,7 @@ class ImageSummary:
 
 def open_image(
     path: Path | str, *, apply_dq: bool = False, bad_bits: int = DO_NOT_USE
-) -> RomanImage:
+) -> TelescopeImage:
     """Open an L2 or L3 file.
 
     Args:
@@ -148,7 +148,7 @@ def open_image(
     """
     path = Path(path)
     if is_fits(path):
-        image: RomanImage = open_fits_image(path, apply_dq=apply_dq, bad_bits=bad_bits)
+        image: TelescopeImage = open_fits_image(path, apply_dq=apply_dq, bad_bits=bad_bits)
         return image
     with _open(path) as model:
         level = _level(model, path)
@@ -173,7 +173,7 @@ def open_image(
         mask = (dq & np.uint32(bad_bits)) != 0
         data = np.ma.MaskedArray(data, mask=mask)
         err = np.ma.MaskedArray(err, mask=mask.copy())
-    return RomanImage(
+    return TelescopeImage(
         data=data, err=err, dq=dq, wcs=wcs, meta=meta, level=level, unit=unit, path=path
     )
 

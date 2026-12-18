@@ -16,14 +16,14 @@ from astroquery.exceptions import TimeoutError as AstroqueryTimeout
 from astroquery.mast import MastMissions
 from tenacity import wait_none
 
-from roman_explorer import archive
-from roman_explorer.config import Settings
-from roman_explorer.errors import (
+from opentelescope import archive
+from opentelescope.config import Settings
+from opentelescope.errors import (
     AuthRequired,
     InvalidDatasetId,
     MastQueryError,
     MastUnavailable,
-    RomanExplorerError,
+    OpenTelescopeError,
     TruncatedSearchWarning,
     UnexpectedMastResponse,
 )
@@ -129,7 +129,7 @@ class TestFilters:
 
     def test_result_metadata(self, settings: Settings, clock: Clock) -> None:
         table = archive.search(program=1004, settings=settings)
-        meta = table.meta["roman_explorer"]
+        meta = table.meta["opentelescope"]
         assert meta["query"]["program"] == 1004
         assert meta["created_at"] == clock.now.isoformat()
 
@@ -192,7 +192,7 @@ class TestCache:
         self, settings: Settings, caplog: pytest.LogCaptureFixture
     ) -> None:
         archive.search(program=1004, settings=settings)
-        with caplog.at_level(logging.INFO, logger="roman_explorer.archive"):
+        with caplog.at_level(logging.INFO, logger="opentelescope.archive"):
             archive.search(program=1004, settings=settings)
         assert "served from cache" in caplog.text
 
@@ -208,7 +208,7 @@ class TestCache:
     ) -> None:
         settings.cache_dir.mkdir(parents=True)
         settings.searches_dir.write_text("a file where the directory should be")
-        with caplog.at_level(logging.WARNING, logger="roman_explorer.archive"):
+        with caplog.at_level(logging.WARNING, logger="opentelescope.archive"):
             assert len(archive.search(program=1004, settings=settings)) == 2
         assert "could not cache" in caplog.text
 
@@ -225,7 +225,7 @@ class TestRetry:
         self, settings: Settings, caplog: pytest.LogCaptureFixture
     ) -> None:
         FakeMast.reset([requests.Timeout("slow"), requests.ConnectionError("reset")])
-        with caplog.at_level(logging.WARNING, logger="roman_explorer.archive"):
+        with caplog.at_level(logging.WARNING, logger="opentelescope.archive"):
             table = archive.search(program=1004, settings=settings)
         assert len(table) == 2
         assert len(FakeMast.queries) == 3
@@ -246,7 +246,7 @@ class TestRetry:
             archive.search(program=1004, settings=settings)
         assert len(FakeMast.queries) == 5
         assert "try again in a few minutes" in str(excinfo.value)
-        assert isinstance(excinfo.value, RomanExplorerError)
+        assert isinstance(excinfo.value, OpenTelescopeError)
 
     def test_retries_setting(self, tmp_path: Path) -> None:
         FakeMast.reset([http_error(503)] * 2)
@@ -320,7 +320,7 @@ class TestToken:
     ) -> None:
         monkeypatch.setenv("MAST_API_TOKEN", FAKE_TOKEN)
         FakeMast.reset([requests.Timeout("slow"), default_table()])
-        with caplog.at_level(logging.DEBUG, logger="roman_explorer"):
+        with caplog.at_level(logging.DEBUG, logger="opentelescope"):
             archive.search(program=1004, settings=settings)
             archive.search(program=1004, settings=settings)  # cache hit
             FakeMast.reset([http_error(401)])
@@ -425,7 +425,7 @@ def test_naive_cache_timestamp_is_ignored(settings: Settings) -> None:
     archive.search(program=1004, settings=settings)
     (path,) = settings.searches_dir.glob("*.ecsv")
     table = Table.read(path, format="ascii.ecsv")
-    table.meta["roman_explorer"]["created_at"] = "2027-03-01T11:00:00"  # no timezone
+    table.meta["opentelescope"]["created_at"] = "2027-03-01T11:00:00"  # no timezone
     table.write(path, format="ascii.ecsv", overwrite=True)
     archive.search(program=1004, settings=settings)
     assert len(FakeMast.queries) == 2
@@ -678,7 +678,7 @@ class TestDownloadInput:
             return original(self, uri, **kwargs)
 
         monkeypatch.setattr(FakeMast, "download_file", spy)
-        with caplog.at_level(logging.INFO, logger="roman_explorer.archive"):
+        with caplog.at_level(logging.INFO, logger="opentelescope.archive"):
             archive.download(DATASET, settings=settings, progress=progress)
         logged = [r.getMessage() for r in caplog.records if "downloading" in r.getMessage()]
         (header,) = headers
@@ -749,7 +749,7 @@ class TestDownloadCache:
         self, settings: Settings, caplog: pytest.LogCaptureFixture
     ) -> None:
         archive.download(DATASET, settings=settings)
-        with caplog.at_level(logging.INFO, logger="roman_explorer.archive"):
+        with caplog.at_level(logging.INFO, logger="opentelescope.archive"):
             (path,) = archive.download(DATASET, settings=settings)
         assert len(FakeMast.downloads) == 1  # 0 downloads on the second call
         assert path.is_file()
@@ -947,7 +947,7 @@ def test_download_error_parsing() -> None:
 def test_search_then_download_then_open(
     settings: Settings, roman_files: Callable[[str], Path]
 ) -> None:
-    from roman_explorer.io import open_image
+    from opentelescope.io import open_image
 
     l2 = roman_files("l2").read_bytes()
     FakeMast.reset([Table({COLS["dataset"]: [DATASET]})])
@@ -1099,7 +1099,7 @@ class TestSize:
     ) -> None:
         FakeMast.reset([Table({COLS["dataset"]: [DATASET, DATASET_2]})])
         FakeMast.product_lists[DATASET] = Table()  # MAST lists no product
-        with caplog.at_level(logging.WARNING, logger="roman_explorer"):
+        with caplog.at_level(logging.WARNING, logger="opentelescope"):
             table = archive.search(program=1, with_size=True, settings=settings)
         sizes = table[archive.SIZE_COLUMN]
         assert bool(sizes.mask[0]) and not bool(sizes.mask[1])

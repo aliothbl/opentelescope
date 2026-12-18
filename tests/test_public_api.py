@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from packaging.version import InvalidVersion, Version
 
-import roman_explorer
+import opentelescope
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = Path(__file__).parent / "data" / "public_api.json"
@@ -30,25 +30,25 @@ CONTRACT = {"search", "download", "open_image", "preview", "save_png", "to_fits"
 
 
 def _public_api() -> dict[str, list[str]]:
-    api = {"roman_explorer": sorted(roman_explorer.__all__)}
-    for name in roman_explorer._MODULES:
-        module = importlib.import_module(f"roman_explorer.{name}")
-        api[f"roman_explorer.{name}"] = sorted(module.__all__)
+    api = {"opentelescope": sorted(opentelescope.__all__)}
+    for name in opentelescope._MODULES:
+        module = importlib.import_module(f"opentelescope.{name}")
+        api[f"opentelescope.{name}"] = sorted(module.__all__)
     return api
 
 
 def test_contract_names_are_public() -> None:
-    assert set(roman_explorer.__all__) >= CONTRACT
+    assert set(opentelescope.__all__) >= CONTRACT
 
 
 def test_all_matches_the_export_tables() -> None:
-    expected = {"__version__", *roman_explorer._EXPORTS, *roman_explorer._MODULES}
-    assert set(roman_explorer.__all__) == expected
-    assert len(roman_explorer.__all__) == len(expected)  # no duplicates
+    expected = {"__version__", *opentelescope._EXPORTS, *opentelescope._MODULES}
+    assert set(opentelescope.__all__) == expected
+    assert len(opentelescope.__all__) == len(expected)  # no duplicates
 
 
 @pytest.mark.parametrize(
-    "module", ["roman_explorer", *(f"roman_explorer.{m}" for m in roman_explorer._MODULES)]
+    "module", ["opentelescope", *(f"opentelescope.{m}" for m in opentelescope._MODULES)]
 )
 def test_every_public_name_resolves(module: str) -> None:
     mod = importlib.import_module(module)
@@ -58,10 +58,10 @@ def test_every_public_name_resolves(module: str) -> None:
 
 
 def test_top_level_names_are_the_module_objects() -> None:
-    for name, (module, attribute) in roman_explorer._EXPORTS.items():
-        source = importlib.import_module(f"roman_explorer.{module}")
-        assert getattr(roman_explorer, name) is getattr(source, attribute)
-    assert roman_explorer.search is roman_explorer.providers.search
+    for name, (module, attribute) in opentelescope._EXPORTS.items():
+        source = importlib.import_module(f"opentelescope.{module}")
+        assert getattr(opentelescope, name) is getattr(source, attribute)
+    assert opentelescope.search is opentelescope.providers.search
 
 
 def test_api_matches_the_snapshot() -> None:
@@ -93,11 +93,11 @@ def test_api_doc_lists_every_public_name() -> None:
         f"{module}.{name}"
         for module, names in _public_api().items()
         for name in names
-        if name not in roman_explorer._MODULES and f"`{name}" not in text
+        if name not in opentelescope._MODULES and f"`{name}" not in text
     ]
     assert not missing, f"not documented in API.md: {missing}"
-    for module in roman_explorer._MODULES:
-        assert f"`roman_explorer.{module}`" in text, module
+    for module in opentelescope._MODULES:
+        assert f"`opentelescope.{module}`" in text, module
 
 
 def test_api_doc_states_the_versioning_policy() -> None:
@@ -111,14 +111,14 @@ def test_api_doc_states_the_versioning_policy() -> None:
 
 def test_version_is_pep440_and_has_a_changelog_entry() -> None:
     try:
-        version = Version(roman_explorer.__version__)
+        version = Version(opentelescope.__version__)
     except InvalidVersion:
-        pytest.fail(f"__version__ {roman_explorer.__version__!r} is not a PEP 440 version")
+        pytest.fail(f"__version__ {opentelescope.__version__!r} is not a PEP 440 version")
     headings = re.findall(r"^## \[([^\]]+)\]", CHANGELOG.read_text(), re.M)
     assert headings, "CHANGELOG.md has no version heading"
     assert version.base_version in headings, (
         f"CHANGELOG.md has no '## [{version.base_version}]' section for __version__ "
-        f"{roman_explorer.__version__}"
+        f"{opentelescope.__version__}"
     )
 
 
@@ -130,9 +130,9 @@ def test_changelog_versions_are_semver_and_newest_first() -> None:
 
 
 def test_import_is_light() -> None:
-    """``import roman_explorer`` must not load the heavy libraries (CLI start-up time)."""
+    """``import opentelescope`` must not load the heavy libraries (CLI start-up time)."""
     code = (
-        "import sys, roman_explorer; "
+        "import sys, opentelescope; "
         "print(sorted(m for m in ('roman_datamodels', 'astroquery', 'matplotlib', 'asdf') "
         "if m in sys.modules))"
     )
@@ -144,4 +144,4 @@ def test_import_is_light() -> None:
 
 def test_unknown_attribute_is_an_attribute_error() -> None:
     with pytest.raises(AttributeError, match="no attribute 'nope'"):
-        _ = roman_explorer.nope  # type: ignore[attr-defined]
+        _ = opentelescope.nope  # type: ignore[attr-defined]

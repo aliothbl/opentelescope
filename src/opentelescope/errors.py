@@ -1,7 +1,7 @@
-"""roman-explorer exceptions.
+"""opentelescope exceptions.
 
 Every expected failure (invalid input, MAST unavailable, missing credential, ...) is a
-subclass of :class:`RomanExplorerError`. The CLI turns these exceptions into a readable
+subclass of :class:`OpenTelescopeError`. The CLI turns these exceptions into a readable
 message and a non-zero exit code, without a stack trace (see ``cli.py``).
 """
 
@@ -17,9 +17,9 @@ __all__ = [
     "MissionNotAvailable",
     "NoValidPixelsWarning",
     "NoWcsWarning",
+    "OpenTelescopeError",
+    "OpenTelescopeWarning",
     "OutputExists",
-    "RomanExplorerError",
-    "RomanExplorerWarning",
     "TruncatedSearchWarning",
     "UnexpectedMastResponse",
     "UnreadableFile",
@@ -27,11 +27,11 @@ __all__ = [
 ]
 
 
-class RomanExplorerError(Exception):
+class OpenTelescopeError(Exception):
     """Base class for all expected errors of the package."""
 
 
-class InvalidDatasetId(RomanExplorerError, ValueError):
+class InvalidDatasetId(OpenTelescopeError, ValueError):
     """Malformed Roman dataset ID.
 
     ``component`` names the invalid part (e.g. ``"program"``), ``expected`` describes the
@@ -48,59 +48,59 @@ class InvalidDatasetId(RomanExplorerError, ValueError):
         )
 
 
-class MastUnavailable(RomanExplorerError):
+class MastUnavailable(OpenTelescopeError):
     """MAST did not respond after all retries were exhausted."""
 
 
-class MastQueryError(RomanExplorerError):
+class MastQueryError(OpenTelescopeError):
     """MAST rejected the query: HTTP 4xx other than 401/403, invalid criteria or an
     unknown target name."""
 
 
-class UnexpectedMastResponse(RomanExplorerError):
+class UnexpectedMastResponse(OpenTelescopeError):
     """The MAST answer does not have the expected shape (e.g. a missing column)."""
 
 
-class AuthRequired(RomanExplorerError):
+class AuthRequired(OpenTelescopeError):
     """MAST refused access: exclusive-access data without a valid credential."""
 
 
-class UnsupportedLevel(RomanExplorerError):
+class UnsupportedLevel(OpenTelescopeError):
     """Operation not supported for the product level (e.g. image data of an L1 file)."""
 
 
-class UnreadableFile(RomanExplorerError):
+class UnreadableFile(OpenTelescopeError):
     """The path is missing, is not an ASDF file or is not a Roman data product."""
 
 
-class OutputExists(RomanExplorerError):
+class OutputExists(OpenTelescopeError):
     """The output file already exists and overwriting was not requested."""
 
 
-class RomanExplorerWarning(UserWarning):
+class OpenTelescopeWarning(UserWarning):
     """Base class for the package's warnings (the CLI shows them as ``warning:`` lines)."""
 
 
-class NoWcsWarning(RomanExplorerWarning):
+class NoWcsWarning(OpenTelescopeWarning):
     """The file has no WCS: the output carries no astrometry."""
 
 
-class NoValidPixelsWarning(RomanExplorerWarning):
+class NoValidPixelsWarning(OpenTelescopeWarning):
     """Every pixel is flagged bad or not finite: there is nothing to display."""
 
 
-class AstrometryWarning(RomanExplorerWarning):
+class AstrometryWarning(OpenTelescopeWarning):
     """The approximate (SIP) astrometry exceeds the accuracy threshold."""
 
 
-class TruncatedSearchWarning(RomanExplorerWarning):
+class TruncatedSearchWarning(OpenTelescopeWarning):
     """A search returned ``limit`` rows: MAST may have more matching observations."""
 
 
-class CatalogFallbackWarning(RomanExplorerWarning):
+class CatalogFallbackWarning(OpenTelescopeWarning):
     """The mission search returned nothing: the results come from the MAST Observations
     catalog (CAOM) instead."""
 
 
-class MissionNotAvailable(RomanExplorerError, ValueError):
-    """The mission is unknown, or planned but not supported yet (see ``roman missions``)."""
+class MissionNotAvailable(OpenTelescopeError, ValueError):
+    """The mission is unknown, or planned but not supported yet (see ``opentelescope missions``)."""

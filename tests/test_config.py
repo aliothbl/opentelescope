@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from roman_explorer import config
-from roman_explorer.config import Settings
+from opentelescope import config
+from opentelescope.config import Settings
 
 from .conftest import NetworkBlocked
 
@@ -20,22 +20,22 @@ FAKE_TOKEN = "tok-MUST-NOT-LEAK-123"
 
 class TestCacheDir:
     def test_param_wins_over_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("ROMAN_EXPLORER_CACHE", str(tmp_path / "env"))
+        monkeypatch.setenv("OPENTELESCOPE_CACHE", str(tmp_path / "env"))
         assert Settings(cache_dir=tmp_path / "param").cache_dir == tmp_path / "param"
 
     def test_env_var_wins_over_xdg(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("ROMAN_EXPLORER_CACHE", str(tmp_path / "env"))
+        monkeypatch.setenv("OPENTELESCOPE_CACHE", str(tmp_path / "env"))
         monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
         assert config.default_cache_dir() == tmp_path / "env"
 
     def test_xdg(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
-        assert config.default_cache_dir() == tmp_path / "xdg" / "roman-explorer"
+        assert config.default_cache_dir() == tmp_path / "xdg" / "opentelescope"
 
     def test_home_fallback(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
         monkeypatch.setenv("HOME", str(tmp_path))
-        assert config.default_cache_dir() == tmp_path / ".cache" / "roman-explorer"
+        assert config.default_cache_dir() == tmp_path / ".cache" / "opentelescope"
 
     def test_subdirs(self, tmp_path: Path) -> None:
         s = Settings(cache_dir=tmp_path)

@@ -43,7 +43,7 @@ from matplotlib.ticker import FormatStrFormatter
 from numpy.typing import NDArray
 
 from .errors import NoValidPixelsWarning, NoWcsWarning
-from .io import DO_NOT_USE, RomanImage
+from .io import DO_NOT_USE, TelescopeImage
 
 __all__ = ["BAD_COLOR", "STRETCHES", "preview", "save_png"]
 
@@ -60,7 +60,7 @@ BAD_COLOR = "cyan"
 
 
 def preview(
-    image: RomanImage,
+    image: TelescopeImage,
     *,
     stretch: str = "asinh",
     percentiles: tuple[float, float] = DEFAULT_PERCENTILES,
@@ -72,7 +72,7 @@ def preview(
     """Figure of ``image`` with a colorbar in its unit, and RA/Dec axes if it has a WCS.
 
     Args:
-        image: from :func:`roman_explorer.io.open_image`.
+        image: from :func:`opentelescope.io.open_image`.
         stretch: one of :data:`STRETCHES`.
         percentiles: lower and upper percentile of the valid pixels mapped to black/white.
         cmap: matplotlib colormap name (grayscale by default).
@@ -142,7 +142,7 @@ def preview(
 
 
 def save_png(
-    image: RomanImage,
+    image: TelescopeImage,
     path: Path | str,
     *,
     size: int = 2048,
@@ -227,7 +227,7 @@ def _reduce(
     return mean.astype(np.float32), np.asarray(empty)
 
 
-def _bad_mask(image: RomanImage, bad_bits: int) -> NDArray[np.bool_]:
+def _bad_mask(image: TelescopeImage, bad_bits: int) -> NDArray[np.bool_]:
     """Pixels flagged with ``bad_bits``, not finite, or masked in ``image.data``."""
     data = np.ma.getdata(image.data)
     bad = ((image.dq & np.uint32(bad_bits)) != 0) | ~np.isfinite(data)

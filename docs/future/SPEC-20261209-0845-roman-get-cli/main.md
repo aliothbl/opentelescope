@@ -1,4 +1,4 @@
-# SPEC-20261209-0845: roman-get — one-command CLI for beginners, with READMEs in three languages
+# SPEC-20261209-0845: opentelescope — one-command CLI for beginners, with READMEs in three languages
 
 **Status:** draft
 **Size:** M
@@ -8,13 +8,13 @@
 **Completed:** —
 **Paused at:** —
 **Final commit:** —
-**Keywords:** roman-get, cli, pipx, json, sesame, simbad, readme, i18n, pt-BR, es, phase-2, stage-a
+**Keywords:** opentelescope, cli, pipx, json, sesame, simbad, readme, i18n, pt-BR, es, phase-2, stage-a
 **Features:** cli, docs
 **Branch:** —
 **Program:** roman-community
 **Workspace:** —
-**Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), "Etapa A" and "Política de idiomas"; user chose a single CLI: the core's `roman` command renamed to `roman-get` in the same package
-**Summary:** Turn the CLI into `roman-get`, which takes a target name to a PNG and a FITS in one command, with JSON output for scripts and install/first-use READMEs in English, Portuguese and Spanish.
+**Origin:** user on 2026-12-09 07:30 — phase-2 doc "Spec fase 2: Roman para a comunidade" (2026-12-09, @Alioth), "Etapa A" and "Política de idiomas"; user chose a single CLI: the core's `roman` command renamed to `roman-get` in the same package; user on 2026-12-18 16:51: the command is `opentelescope`, not `roman-get` (SPEC-20261218-1652-rename-opentelescope) — the rest of this draft stands
+**Summary:** Extend the `opentelescope` CLI to take a target name to a PNG and a FITS in one command, with JSON output for scripts and install/first-use READMEs in English, Portuguese and Spanish.
 
 ## Goal
 
@@ -23,14 +23,13 @@ Anyone, without knowing Python, ASDF, MAST or WCS, installs with `pipx` and gets
 ## Scope
 
 **IN:**
-- Rename the core CLI `roman` to `roman-get` (entry point in `pyproject.toml`, typer as in the core).
-- `roman-get search <target>`: lists observations, resolving the name via Sesame/SIMBAD, with filter, date and size; `--since <date>` (from SPEC-20261209-0845-release-pypi).
-- `roman-get fetch <target> --filter F158 --out ./dir`: downloads and writes `preview.png` and `.fits`.
-- `roman-get preview <file.asdf>`, `roman-get convert <file.asdf> --to fits`, `roman-get info <file.asdf>` (target, filter, date, WCS).
+- `opentelescope search <target>`: lists observations, resolving the name via Sesame/SIMBAD, with filter, date and size; `--since <date>` (from SPEC-20261209-0845-release-pypi).
+- `opentelescope fetch <target> --filter F158 --out ./dir`: downloads and writes `preview.png` and `.fits`.
+- `opentelescope preview <file.asdf>`, `opentelescope convert <file.asdf> --to fits`, `opentelescope info <file.asdf>` (target, filter, date, WCS).
 - Human-readable output by default and `--json` on every command, for scripts (the gallery uses it).
 - Shows the total size before downloading and asks for confirmation above a limit (default 2 GB); `--yes` skips it.
 - MAST failures become clear messages ("MAST unavailable, try again in a few minutes"), never tracebacks.
-- One-step install: `pipx install roman-explorer`.
+- One-step install: `pipx install opentelescope`.
 - Language policy: English for code, docs, CLI messages and `--help`. `README.md` (English, links to the other versions at the top), `README.pt-BR.md` and `README.es.md` covering only install, first CLI use and where to ask for help.
 - A CI test that checks the three READMEs contain the same commands, so translations do not go stale.
 
@@ -47,7 +46,7 @@ Anyone, without knowing Python, ASDF, MAST or WCS, installs with `pipx` and gets
 
 ## Implementation
 
-Typer app renamed; `fetch` = `search` → size check/confirmation → `download` → `save_png` + `to_fits`. Name resolution via the core `search(target=...)` (astroquery resolves through Sesame). `--json` serializes the same data the table shows. The README check extracts fenced shell commands from the three files and compares them.
+`fetch` = `search` → size check/confirmation → `download` → `save_png` + `to_fits`. Name resolution via the core `search(target=...)` (astroquery resolves through Sesame). `--json` serializes the same data the table shows. The README check extracts fenced shell commands from the three files and compares them.
 
 ### Data model
 
@@ -59,7 +58,6 @@ Typer app renamed; `fetch` = `search` → size check/confirmation → `download`
 
 ## Risks
 
-- Renaming `roman` breaks users of the core command — mitigation: decide at activation whether `roman` stays as an alias for one release (open question).
 - Spanish translation quality — mitigation: a named reviewer (open question below).
 
 ## Success signals
@@ -68,12 +66,11 @@ Typer app renamed; `fetch` = `search` → size check/confirmation → `download`
 
 ## Open questions
 
-- Does `roman` remain as a deprecated alias of `roman-get`?
 - Who reviews the Spanish README translation?
 
 ## Acceptance criteria
 
-- [ ] `roman-get` exposes `search`, `fetch`, `preview`, `convert --to fits` and `info`, each with `--help` and exit code ≠ 0 on error without a traceback | verify: `uv run pytest tests/test_cli.py`
+- [ ] `opentelescope` exposes `search`, `fetch`, `preview`, `convert --to fits` and `info`, each with `--help` and exit code ≠ 0 on error without a traceback | verify: `uv run pytest tests/test_cli.py`
 - [ ] `search M31` resolves the name and lists filter, date and size; `--since` filters by date (simulated MAST) | verify: `uv run pytest tests/test_cli.py -k search`
 - [ ] `fetch` writes `preview.png` and a `.fits`, asks for confirmation above 2 GB and `--yes` skips it | verify: `uv run pytest tests/test_cli.py -k fetch`
 - [ ] Every command accepts `--json` and prints valid JSON | verify: `uv run pytest tests/test_cli.py -k json`

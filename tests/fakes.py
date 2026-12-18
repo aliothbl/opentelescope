@@ -14,7 +14,7 @@ import requests
 from astropy.table import Table
 from astroquery.mast import conf as mast_conf
 
-from roman_explorer import archive
+from opentelescope import archive
 
 
 def default_table(n: int = 2) -> Table:

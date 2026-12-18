@@ -4,8 +4,8 @@ from typing import Any, ClassVar
 
 import pytest
 
-from roman_explorer.errors import InvalidDatasetId, RomanExplorerError
-from roman_explorer.ids import WFI_FILTERS, DatasetId, parse_id
+from opentelescope.errors import InvalidDatasetId, OpenTelescopeError
+from opentelescope.ids import WFI_FILTERS, DatasetId, parse_id
 
 # Example ID from the project intake.
 INTAKE_ID = "r0000101001001001001_0002_wfi01_f158"
@@ -110,7 +110,7 @@ def test_invalid_ids_name_the_component(dataset_id: str, component: str, fragmen
 
 
 def test_invalid_id_is_a_package_and_value_error() -> None:
-    with pytest.raises(RomanExplorerError):
+    with pytest.raises(OpenTelescopeError):
         parse_id("nope")
     with pytest.raises(ValueError):
         parse_id("nope")

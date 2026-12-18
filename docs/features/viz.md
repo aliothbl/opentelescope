@@ -2,14 +2,15 @@
 
 **Keywords:** preview, png, stretch, asinh, percentile, ImageNormalize, wcsaxes, colorbar, block_reduce, transparency, dq
 **Main files:**
-  - src/roman_explorer/viz.py
+  - src/opentelescope/viz.py
   - tests/test_viz.py
-**Summary:** Renders a `RomanImage` as a matplotlib figure with RA/Dec axes and colorbar (`preview`) or as a reduced, axis-free RGBA PNG with transparent bad pixels for sharing (`save_png`).
+**Summary:** Renders a `TelescopeImage` as a matplotlib figure with RA/Dec axes and colorbar (`preview`) or as a reduced, axis-free RGBA PNG with transparent bad pixels for sharing (`save_png`).
 
 ## Specs for this feature
 ### Completed
 - SPEC-20261208-1848-roman-explorer-nucleo | 2026-12-09 | `12c2cef` | roman-explorer core
 - SPEC-20261210-1713-output-polish | 2026-12-10 | `1782431` | output polish: plurals, one line per download, matplotlib with_extremes
+- SPEC-20261218-1652-rename-opentelescope | 2026-12-18 | `67fe34c` | follows `TelescopeImage` (names only)
 ### Planned (future/)
 - (none in `future/` on this branch; a color-composite module is a phase-2 draft on branch `docs/phase2-specs`)
 

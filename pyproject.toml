@@ -1,7 +1,7 @@
 [project]
-name = "roman-explorer"
+name = "opentelescope"
 dynamic = ["version"]
-description = "Search MAST for, download, open, visualize and convert (ASDF → FITS) Nancy Grace Roman Space Telescope WFI images."
+description = "Search MAST for, download, open, visualize and convert space-telescope images (Roman, JWST, Hubble) from the command line or Python."
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
@@ -36,7 +36,7 @@ color = []
 catalog = []
 
 [project.scripts]
-roman = "roman_explorer.cli:app"
+opentelescope = "opentelescope.cli:app"
 
 [dependency-groups]
 dev = [
@@ -50,10 +50,10 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
-path = "src/roman_explorer/__init__.py"
+path = "src/opentelescope/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/roman_explorer"]
+packages = ["src/opentelescope"]
 
 # The sdist carries what is needed to build and test the package; not the SPEC docs,
 # the agent configuration or the CI files.

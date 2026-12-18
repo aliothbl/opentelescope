@@ -18,7 +18,7 @@
 
 ## Goal
 
-Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command still `roman-explorer`/`roman` until a rename SPEC).
+Part of phase 1.5 of OpenTelescope (the project's new name, 2026-12-10; future site opentelescope.click; package and command `opentelescope` since SPEC-20261218-1652-rename-opentelescope).
 
 TESS is one of the most used public datasets for beginners (exoplanet transits, variable stars), but its main product is a time series, not an image. This SPEC adds TESS to the provider layer with the same commands plus a light-curve plot.
 

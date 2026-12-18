@@ -67,11 +67,11 @@ Detailed in techspec.md at activation (size L pipeline). Components: CloudFront,
 
 Folded in from the owner's site draft (milestone B, uploaded 2026-12-10 17:21; user's decision 17:22: "Fold into aws-on-demand"). It is design input for activation, not yet the contract; the criteria below are unchanged.
 
-**Product.** `/<lang>/explore/` on opentelescope.click (React island in the Astro site of SPEC-20261210-1725-site-landing): pick a mission → type a target (suggestions M16, M51, Carina, Tarantula) → results (date, instrument, filter, level) → preview with data credit, main metadata, "Download the FITS from MAST" and "Do this on your computer" (shows the equivalent `roman` command). No server-side state: the URL holds the search (`?mission=jwst&target=M16`). Translated empty/error states ("MAST is slow right now, try again in a minute"). No login; no science files stored by the project.
+**Product.** `/<lang>/explore/` on opentelescope.click (React island in the Astro site of SPEC-20261210-1725-site-landing): pick a mission → type a target (suggestions M16, M51, Carina, Tarantula) → results (date, instrument, filter, level) → preview with data credit, main metadata, "Download the FITS from MAST" and "Do this on your computer" (shows the equivalent `opentelescope` command). No server-side state: the URL holds the search (`?mission=jwst&target=M16`). Translated empty/error states ("MAST is slow right now, try again in a minute"). No login; no science files stored by the project.
 
 **Do not mirror the data.** JWST (`s3://stpubdata/jwst/`), Hubble (`s3://stpubdata/hst/`) and TESS (`s3://stpubdata/tess/`) are public STScI buckets in us-east-1 (AWS Open Data, anonymous, not requester-pays); Roman: check if/when it enters `stpubdata` (MAST HTTPS meanwhile). The API runs in us-east-1, reads only the SCI extension or a section of it (`fits.open(uri, use_fsspec=True, fsspec_kwargs={"anon": True})`, `.section[...]`), and stores only generated previews (WebP ~1024 px, 100–400 KB) and search JSON. Cloud URIs: astroquery `Observations.enable_cloud_dataset()`/`get_cloud_uris`; our MAST provider uses `MastMissions`, so check its cloud support before promising a small "cloud mode".
 
-**Architecture (serverless, synchronous).** CloudFront (the landing's distribution) → `/<lang>/*` S3 site · `/previews/*` S3 previews · `/api/*` API Gateway HTTP API (or Lambda Function URL) → Lambda (Python 3.12, arm64, container image in ECR: FastAPI + Mangum + roman_explorer + astropy + s3fs) → reads `s3://stpubdata/...` and the MAST search API; writes previews to S3. In Lambda, `ROMAN_EXPLORER_CACHE` must point to `/tmp`.
+**Architecture (serverless, synchronous).** CloudFront (the landing's distribution) → `/<lang>/*` S3 site · `/previews/*` S3 previews · `/api/*` API Gateway HTTP API (or Lambda Function URL) → Lambda (Python 3.12, arm64, container image in ECR: FastAPI + Mangum + opentelescope + astropy + s3fs) → reads `s3://stpubdata/...` and the MAST search API; writes previews to S3. In Lambda, `OPENTELESCOPE_CACHE` must point to `/tmp`.
 
 | Route | Does | CloudFront cache |
 |---|---|---|
@@ -104,13 +104,13 @@ Prices used: Lambda US$ 0.20/M requests, US$ 0.0000166667/GB-s x86 (arm64 ~20 % 
 | Entity | Fields |
 |---|---|
 | SearchResult (API JSON) | mission, dataset_id, target, instrument, filter, level, obs_date, size_bytes, mast_url |
-| Preview (S3 object) | key `previews/<mission>/<dataset>/<stretch>-<size>.webp` + metadata: data credit, generation date, roman_explorer version |
+| Preview (S3 object) | key `previews/<mission>/<dataset>/<stretch>-<size>.webp` + metadata: data credit, generation date, opentelescope version |
 
 `obs_date` and `size_bytes` come from the `since` filter and the on-request product size of SPEC-20261209-0845-release-pypi (`search(..., with_size=True)`), so the API adds no search logic of its own.
 
 **Alternatives rejected in the draft.** (1) Next.js with server-side rendering: needs a server or Lambda@Edge for pages that are static. (2) Mirroring FITS/ASDF files in a project bucket: expensive and redundant with `stpubdata`. (3) An EC2/Lightsail server always on: fixed cost above the expected use plus OS upkeep; re-evaluate if new previews stay above ~50 k/month. (4) Fargate: fixed cost close to EC2 without Lambda's simplicity.
 
-**Candidate criteria (from the draft).** `/api/search` returns the same JWST/Hubble results as `roman search`; `/api/preview` generates once and the second call shows `x-cache: Hit from cloudfront`; no `.fits`/`.asdf` object in any project bucket; reserved concurrency, throttling and log retention set; first month under US$ 5 at low traffic.
+**Candidate criteria (from the draft).** `/api/search` returns the same JWST/Hubble results as `opentelescope search`; `/api/preview` generates once and the second call shows `x-cache: Hit from cloudfront`; no `.fits`/`.asdf` object in any project bucket; reserved concurrency, throttling and log retention set; first month under US$ 5 at low traffic.
 
 Sources: [AWS Open Data: JWST](https://registry.opendata.aws/mast-jwst/), [Hubble](https://registry.opendata.aws/mast-hst/), [TESS](https://registry.opendata.aws/mast-tess/), [STScI](https://registry.opendata.aws/collab/stsci/); [Lambda pricing](https://aws.amazon.com/lambda/pricing/); [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/); [CloudFront pay-as-you-go](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go), [flat-rate plans](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html); [t4g.small us-east-1](https://calculator.holori.com/aws/ec2/t4g.small/us-east-1); [public IPv4 charge](https://aws.amazon.com/vpc/pricing/).
 

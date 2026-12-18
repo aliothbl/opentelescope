@@ -5,7 +5,7 @@
 * filters by target name, coordinates + radius, program, filter and level, combinable;
 * retries transient failures (timeout, connection error, HTTP 5xx and 429) with
   exponential backoff, up to ``Settings.retries`` attempts and ``Settings.max_wait``
-  seconds, then raises :class:`~roman_explorer.errors.MastUnavailable`;
+  seconds, then raises :class:`~opentelescope.errors.MastUnavailable`;
 * keeps only observations that started on or after ``since`` (filtered by MAST and
   checked again here), and adds their start time as ``obs_date``;
 * with ``with_size=True``, adds the size in bytes of each row's science file
@@ -168,7 +168,7 @@ def search(
 
     Returns:
         The MAST table, plus ``obs_date`` (observation start, ISO UTC) when MAST gives
-        it and ``size_bytes`` with ``with_size``; ``meta["roman_explorer"]`` holds the
+        it and ``size_bytes`` with ``with_size``; ``meta["opentelescope"]`` holds the
         query and when it was made.
 
     Raises:
@@ -216,7 +216,7 @@ def search(
             lambda client, name: _roman_size(client, name, params["level"], settings),
             settings,
         )
-    table.meta["roman_explorer"] = {"query": params, "created_at": _now().isoformat()}
+    table.meta["opentelescope"] = {"query": params, "created_at": _now().isoformat()}
     _write_cache(cache_file, table)
     _warn_if_truncated(table, params["limit"])
     return table
@@ -498,7 +498,7 @@ def _datasets(products: Table | str | Sequence[str], level: str | None) -> list[
                 f"the table has no {column!r} column: pass a table returned by search()"
             )
         raw = [str(value) for value in products[column]]
-        searched = products.meta.get("roman_explorer", {}).get("query", {}).get("level")
+        searched = products.meta.get("opentelescope", {}).get("query", {}).get("level")
         level_column = _COLUMNS["level"]
         if level is None and searched in LEVELS:
             levels = [searched] * len(raw)  # the level the table was searched with
@@ -916,7 +916,7 @@ def _read_cache(path: Path, settings: Settings) -> Table | None:
         return None
     try:
         table = Table.read(path, format="ascii.ecsv")
-        created = datetime.fromisoformat(table.meta["roman_explorer"]["created_at"])
+        created = datetime.fromisoformat(table.meta["opentelescope"]["created_at"])
         age = _now() - created
     except Exception as exc:  # corrupt or foreign file: ignore it and query again
         logger.debug("ignoring unreadable search cache %s: %s", path.name, exc)

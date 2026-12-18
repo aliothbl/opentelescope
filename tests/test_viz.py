@@ -11,8 +11,8 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.image import imread
 
-from roman_explorer import io, viz
-from roman_explorer.errors import NoValidPixelsWarning, NoWcsWarning
+from opentelescope import io, viz
+from opentelescope.errors import NoValidPixelsWarning, NoWcsWarning
 
 from .conftest import (
     BOTH_FLAGS_PIXEL,
@@ -32,7 +32,7 @@ def _read_png(path: Path) -> np.ndarray[Any, Any]:
     return np.flipud(imread(path))
 
 
-def _all_bad(image: io.RomanImage) -> io.RomanImage:
+def _all_bad(image: io.TelescopeImage) -> io.TelescopeImage:
     return dataclasses.replace(image, dq=np.full(image.dq.shape, io.DO_NOT_USE, np.uint32))
 
 

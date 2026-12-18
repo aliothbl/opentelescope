@@ -11,9 +11,9 @@ locally on your computer. It started with the Nancy Grace Roman Space Telescope 
 growing to the other telescopes people use the most: the same commands, you only pick
 the mission.
 
-> **Naming.** OpenTelescope is the project's new name; the future site will live at
-> **opentelescope.click**. Until the rename lands in the code, the Python package is still
-> `roman-explorer` (`import roman_explorer`) and the command is still `roman`.
+> **Naming.** The package, the import and the command are all `opentelescope`; the future
+> site will live at **opentelescope.click**. The release candidate 0.1.0rc2 was published
+> under the project's first name, `roman-explorer`, which gets no further versions.
 
 ## What works today
 
@@ -41,7 +41,7 @@ the status below is updated as they land.
 
 | Phase | What it brings | Status |
 |---|---|---|
-| **1 — Roman core** | Search, download, open, preview and FITS conversion for Roman WFI, from Python and the `roman` command line | ✅ done |
+| **1 — Roman core** | Search, download, open, preview and FITS conversion for Roman WFI, from Python and the `opentelescope` command line | ✅ done |
 | **1.5 — More telescopes** | A *provider* per data archive behind the same commands (`--mission`): | 🚧 in progress |
 | | • MAST provider: **JWST** and **Hubble** images | 🚧 in progress |
 | | • **TESS** light curves and image cutouts (MAST) | 📋 planned |
@@ -57,7 +57,7 @@ Every telescope is described once (its archive, column names, product files and 
 format) and served by the provider of its archive:
 
 ```
-roman search / download / info / preview / to-fits      <- same commands for everyone
+opentelescope search / download / info / preview / to-fits   <- same commands for everyone
                     |
           --mission roman | jwst | hst | tess | gaia | euclid | sdss | rubin
                     |
@@ -65,7 +65,7 @@ roman search / download / info / preview / to-fits      <- same commands for eve
 ```
 
 So adding a telescope means describing it and, if its archive is new, writing one
-provider; the commands you learned stay the same. `roman missions` lists the missions and
+provider; the commands you learned stay the same. `opentelescope missions` lists the missions and
 whether each one is available yet.
 
 ## Install
@@ -73,7 +73,7 @@ whether each one is available yet.
 Python 3.11 or later. From the repository, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv add "roman-explorer @ git+https://github.com/aliothbl/opentelescope"
+uv add "opentelescope @ git+https://github.com/aliothbl/opentelescope"
 # or, as a standalone command-line tool:
 uv tool install "git+https://github.com/aliothbl/opentelescope"
 ```
@@ -87,7 +87,7 @@ pip install "git+https://github.com/aliothbl/opentelescope"
 ## Python example
 
 ```python
-from roman_explorer import archive, convert, io, viz
+from opentelescope import archive, convert, io, viz
 
 found = archive.search(program=1006, filter="F213", level="L2", limit=10)
 paths = archive.download(found[:1])  # one _cal.asdf (~200 MB) into the cache (see below)
@@ -110,38 +110,38 @@ tracebacks.
 
 | Command | What it does |
 |---|---|
-| `roman search --program 1006 --filter F213 -o found.ecsv` | Search MAST (`--target`, `--ra/--dec/--radius`, `--program`, `--filter`, `--level`, `--limit`, `--since DATE` for observations on or after a date in UTC, `--with-size` for the file size, `--refresh`); `-o` saves the full table (`--overwrite` to replace an existing file) |
-| `roman download DATASET_ID ...` or `roman download --from found.ecsv` | Download one science file per dataset (`--dest DIR`; `--level` to choose L1/L2/L3, otherwise the search's level, or L2 for exposure IDs and L3 for skycell IDs); prints their paths |
-| `roman info FILE` | Level, filter, detector, exposure time, center and size |
-| `roman preview FILE -o out.png` | PNG preview (`--stretch`, `--pmin/--pmax`, `--cmap`, `--size`, `--axes` for RA/Dec axes) |
-| `roman to-fits FILE -o out.fits` | Convert to FITS (`--overwrite`; `-o DIR/` writes into a directory) |
+| `opentelescope search --program 1006 --filter F213 -o found.ecsv` | Search MAST (`--target`, `--ra/--dec/--radius`, `--program`, `--filter`, `--level`, `--limit`, `--since DATE` for observations on or after a date in UTC, `--with-size` for the file size, `--refresh`); `-o` saves the full table (`--overwrite` to replace an existing file) |
+| `opentelescope download DATASET_ID ...` or `opentelescope download --from found.ecsv` | Download one science file per dataset (`--dest DIR`; `--level` to choose L1/L2/L3, otherwise the search's level, or L2 for exposure IDs and L3 for skycell IDs); prints their paths |
+| `opentelescope info FILE` | Level, filter, detector, exposure time, center and size |
+| `opentelescope preview FILE -o out.png` | PNG preview (`--stretch`, `--pmin/--pmax`, `--cmap`, `--size`, `--axes` for RA/Dec axes) |
+| `opentelescope to-fits FILE -o out.fits` | Convert to FITS (`--overwrite`; `-o DIR/` writes into a directory) |
 
 A typical session:
 
 ```bash
-roman search --program 1006 --level L2 --limit 1 -o found.ecsv
-roman download --from found.ecsv
-roman info ~/.cache/roman-explorer/files/<dataset_id>/<file>.asdf
-roman preview <file>.asdf -o preview.png --axes
-roman to-fits <file>.asdf -o image.fits
+opentelescope search --program 1006 --level L2 --limit 1 -o found.ecsv
+opentelescope download --from found.ecsv
+opentelescope info ~/.cache/opentelescope/files/<dataset_id>/<file>.asdf
+opentelescope preview <file>.asdf -o preview.png --axes
+opentelescope to-fits <file>.asdf -o image.fits
 ```
 
 ## Other telescopes (preview: JWST and Hubble)
 
 Phase 1.5 is under way: JWST and Hubble images from MAST already work with the same
-commands. Add `--mission jwst` or `--mission hst` (`roman missions` lists every mission
+commands. Add `--mission jwst` or `--mission hst` (`opentelescope missions` lists every mission
 and whether it is available yet):
 
 ```bash
-roman missions
-roman search --mission jwst --program 1345 --instrument nircam --level L3 -o found.ecsv
-roman download --from found.ecsv              # the mission is read from the table
-roman info <file>_i2d.fits
-roman preview <file>_i2d.fits -o preview.png --axes
+opentelescope missions
+opentelescope search --mission jwst --program 1345 --instrument nircam --level L3 -o found.ecsv
+opentelescope download --from found.ecsv              # the mission is read from the table
+opentelescope info <file>_i2d.fits
+opentelescope preview <file>_i2d.fits -o preview.png --axes
 ```
 
 ```python
-from roman_explorer import io, providers, viz
+from opentelescope import io, providers, viz
 
 found = providers.search("hst", program=12451, filter="F606W", level="L3", limit=5)
 paths = providers.download("hst", found[:1])  # _drc/_drz.fits
@@ -156,8 +156,8 @@ are checked by `uv run pytest -m remote`.
 
 ## Cache and credentials
 
-- Search results and files are cached in `~/.cache/roman-explorer` (or
-  `$XDG_CACHE_HOME/roman-explorer`); set `ROMAN_EXPLORER_CACHE` to use another folder.
+- Search results and files are cached in `~/.cache/opentelescope` (or
+  `$XDG_CACHE_HOME/opentelescope`); set `OPENTELESCOPE_CACHE` to use another folder.
   Delete the folder to clear it.
 - Exclusive-access data needs a MAST token: create one at
   <https://auth.mast.stsci.edu/token> (valid for 60 days) and export it as
@@ -199,7 +199,7 @@ uv run ruff check . && uv run ruff format --check .
 The default suite runs without network access; the `remote` tests check the archive's
 column names, a real search and a real download. `tests/test_install.py` builds the
 wheel and installs it into a clean tool directory (offline from the uv cache, skipped
-when the cache lacks a package); `ROMAN_EXPLORER_INSTALL_TEST=pipx uv run pytest
+when the cache lacks a package); `OPENTELESCOPE_INSTALL_TEST=pipx uv run pytest
 tests/test_install.py` installs it with pipx and network, as the `install` CI job does on
 Linux, macOS and Windows.
 
@@ -209,7 +209,7 @@ Releases go to PyPI from GitHub Actions (`.github/workflows/release.yml`) with T
 Publishing; no token is stored. The one-time setup (trusted publishers on PyPI and
 TestPyPI, GitHub environments `testpypi` and `pypi`) is described at the top of that file.
 
-1. Set `__version__` in `src/roman_explorer/__init__.py` (e.g. `0.1.0`), and in
+1. Set `__version__` in `src/opentelescope/__init__.py` (e.g. `0.1.0`), and in
    `CHANGELOG.md` turn `## [0.1.0] — unreleased` into `## [0.1.0] — YYYY-MM-DD`.
 2. Merge to `main`, then tag that commit and push the tag:
    `git tag v0.1.0 && git push origin v0.1.0`.

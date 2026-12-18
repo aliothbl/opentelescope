@@ -1,4 +1,4 @@
-"""The missions known to roman-explorer, available and planned.
+"""The missions known to opentelescope, available and planned.
 
 MAST column names for JWST and HST come from the astroquery "Mission Searches" docs and
 the MAST JWST metadata notebook (checked 2026-12-10); ``tests/remote/test_missions_live.py``

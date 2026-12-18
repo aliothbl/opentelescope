@@ -14,8 +14,8 @@ from astropy.table import Table
 from tenacity import wait_none
 from typer.testing import CliRunner, Result
 
-from roman_explorer import __version__, archive
-from roman_explorer.cli import app
+from opentelescope import __version__, archive
+from opentelescope.cli import app
 
 from .fakes import DATASET, DATASET_2, FakeMast, default_table
 
@@ -63,7 +63,7 @@ class TestGlobal:
     def test_logging_and_warnings_restored(self, runner: CliRunner, l2_path: Path) -> None:
         import warnings
 
-        logger = logging.getLogger("roman_explorer")
+        logger = logging.getLogger("opentelescope")
         before = (logger.handlers[:], logger.level, logger.propagate, warnings.showwarning)
         runner.invoke(app, ["-v", "info", str(l2_path)])
         after = (logger.handlers[:], logger.level, logger.propagate, warnings.showwarning)
@@ -312,7 +312,7 @@ class TestReviewFixes:
         Table({"foo": [1]}).write(table, format="ascii.ecsv")
         result = runner.invoke(app, ["download", "--from", str(table)])
         assert result.exit_code == 1
-        assert "use a table written by 'roman search -o'" in result.stderr
+        assert "use a table written by 'opentelescope search -o'" in result.stderr
         assert not FakeMast.instances
 
     def test_missing_from_file(self, runner: CliRunner, tmp_path: Path) -> None:
@@ -323,7 +323,7 @@ class TestReviewFixes:
     def test_unexpected_error_has_no_traceback(
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch, l2_path: Path
     ) -> None:
-        import roman_explorer.io as rio
+        import opentelescope.io as rio
 
         def boom(path: object) -> None:
             raise ZeroDivisionError("bug")
@@ -338,7 +338,7 @@ class TestReviewFixes:
         assert "Traceback" in result.stderr
 
     def test_log_records_keep_their_traceback(self) -> None:
-        from roman_explorer.cli import _PrefixFormatter
+        from opentelescope.cli import _PrefixFormatter
 
         try:
             raise ValueError("inner")
@@ -350,8 +350,8 @@ class TestReviewFixes:
 
 
 def _roman(*args: str, tmp_path: Path) -> subprocess.CompletedProcess[str]:
-    """Run the installed ``roman`` script in a fresh process (astropy not yet imported)."""
-    script = Path(sys.executable).parent / "roman"
+    """Run the installed ``opentelescope`` script in a fresh process (astropy not yet imported)."""
+    script = Path(sys.executable).parent / "opentelescope"
     env = {**os.environ, "XDG_CACHE_HOME": str(tmp_path / "xdg")}
     env.pop("MAST_API_TOKEN", None)
     return subprocess.run(
@@ -422,7 +422,7 @@ class TestMissions:
         _ok(result)
         assert "jw01345-o001_t021_nircam_clear-f200w" in result.output
         assert FakeMast.instances[-1].mission == "jwst"
-        assert Table.read(out, format="ascii.ecsv").meta["roman_explorer"]["mission"] == "jwst"
+        assert Table.read(out, format="ascii.ecsv").meta["opentelescope"]["mission"] == "jwst"
 
     def test_download_mission_from_table(self, runner: CliRunner, tmp_path: Path) -> None:
         dataset = "jw01345-o001_t021_nircam_clear-f200w"

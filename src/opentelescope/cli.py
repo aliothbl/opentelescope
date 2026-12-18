@@ -1,4 +1,4 @@
-"""The ``roman`` command line (FR-15, FR-16).
+"""The ``opentelescope`` command line (FR-15, FR-16).
 
 A thin layer over the public functions: ``search``, ``download``, ``info``, ``preview``
 and ``to-fits``. Errors of the package become ``error: <message>`` on stderr with exit
@@ -6,7 +6,7 @@ code 1 (``--debug`` adds the traceback); usage errors exit with code 2. Messages
 textual prefix (``error:``, ``warning:``) and never rely on color.
 
 Logging goes to stderr: WARNING by default, INFO with ``-v``, DEBUG with ``--debug``. Only
-the ``roman_explorer`` loggers are configured; astroquery's logger is left alone (at
+the ``opentelescope`` loggers are configured; astroquery's logger is left alone (at
 DEBUG it would print request headers, including the MAST token cookie).
 """
 
@@ -24,11 +24,11 @@ from typing import Annotated, Any, TypeVar
 
 import typer
 
-from roman_explorer import __version__
-from roman_explorer.errors import RomanExplorerError, RomanExplorerWarning
+from opentelescope import __version__
+from opentelescope.errors import OpenTelescopeError, OpenTelescopeWarning
 
 app = typer.Typer(
-    name="roman",
+    name="opentelescope",
     help="Search, download, open, visualize and convert Roman WFI images (and JWST/Hubble).",
     no_args_is_help=True,
     add_completion=False,
@@ -38,16 +38,16 @@ app = typer.Typer(
 
 
 class Level(StrEnum):
-    """Product level choices for ``roman search --level``."""
+    """Product level choices for ``opentelescope search --level``."""
 
     L1 = "L1"
     L2 = "L2"
     L3 = "L3"
 
 
-logger = logging.getLogger("roman_explorer")
+logger = logging.getLogger("opentelescope")
 
-#: Columns shown by ``roman search`` (logical names of ``archive._COLUMNS``) when present.
+#: Columns shown by ``opentelescope search`` (logical names of ``archive._COLUMNS``) when present.
 _SHOWN = ("dataset", "program", "filter", "level")
 
 _F = TypeVar("_F", bound=Callable[..., Any])
@@ -85,7 +85,7 @@ def _configure_output(ctx: typer.Context, level: int, *, debug: bool) -> None:
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(_PrefixFormatter())
     saved = (logger.handlers[:], logger.level, logger.propagate)
-    archive_logger = logging.getLogger("roman_explorer.archive")
+    archive_logger = logging.getLogger("opentelescope.archive")
     archive_level = archive_logger.level
     logger.handlers[:] = [handler]
     logger.setLevel(level)
@@ -93,7 +93,7 @@ def _configure_output(ctx: typer.Context, level: int, *, debug: bool) -> None:
     ctx.with_resource(warnings.catch_warnings())  # filters and showwarning restored at close
     if not debug:
         warnings.simplefilter("ignore")
-        warnings.filterwarnings("default", category=RomanExplorerWarning)
+        warnings.filterwarnings("default", category=OpenTelescopeWarning)
     warnings.showwarning = _show_warning
 
     def restore() -> None:
@@ -114,7 +114,7 @@ def _show_warning(
     line: str | None = None,
 ) -> None:
     """Our warnings as ``warning: ...``; others (``--debug`` only) with their origin."""
-    if issubclass(category, RomanExplorerWarning):
+    if issubclass(category, OpenTelescopeWarning):
         typer.echo(f"warning: {message}", err=True)
     else:
         typer.echo(f"warning: {category.__name__}: {message} ({filename}:{lineno})", err=True)
@@ -140,7 +140,7 @@ def _handle_errors(func: _F) -> _F:
             return func(*args, **kwargs)
         except (typer.Exit, typer.Abort, typer.TyperException):  # incl. usage errors
             raise
-        except (RomanExplorerError, OSError) as exc:
+        except (OpenTelescopeError, OSError) as exc:
             _traceback()
             raise _error(str(exc) or type(exc).__name__) from None
         except ValueError as exc:  # invalid argument values caught by the library
@@ -164,7 +164,7 @@ def _traceback() -> None:
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"roman-explorer {__version__}")
+        typer.echo(f"opentelescope {__version__}")
         raise typer.Exit()
 
 
@@ -214,7 +214,7 @@ def search(
         str | None, typer.Option("--filter", help="Filter, e.g. F158 (Roman), F200W (JWST).")
     ] = None,
     mission: Annotated[
-        str, typer.Option(help="Mission: roman, jwst or hst (see 'roman missions').")
+        str, typer.Option(help="Mission: roman, jwst or hst (see 'opentelescope missions').")
     ] = "roman",
     instrument: Annotated[
         str | None, typer.Option(help="Instrument, e.g. NIRCAM (JWST) or ACS (Hubble).")
@@ -247,7 +247,7 @@ def search(
     ] = False,
 ) -> None:
     """Search observations at MAST (Roman WFI by default; --mission for JWST or Hubble)."""
-    from roman_explorer import archive, providers
+    from opentelescope import archive, providers
 
     selected = providers.get_mission(mission)
     if target is None and ra is None and program is None and filter is None and instrument is None:
@@ -299,7 +299,7 @@ def download(
     ] = None,
     from_: Annotated[
         Path | None,
-        typer.Option("--from", help="ECSV table written by 'roman search -o'."),
+        typer.Option("--from", help="ECSV table written by 'opentelescope search -o'."),
     ] = None,
     dest: Annotated[
         Path | None, typer.Option(help="Directory for the files (default: the cache).")
@@ -325,7 +325,7 @@ def download(
     JWST _cal/_i2d/_uncal; Hubble _flc or _flt/_drc or _drz/_raw)."""
     from astropy.table import Table
 
-    from roman_explorer import archive, providers
+    from opentelescope import archive, providers
 
     if bool(ids) == (from_ is not None):
         raise typer.BadParameter("give dataset IDs or --from TABLE, not both or neither")
@@ -341,7 +341,7 @@ def download(
         products = _read_search_table(from_, dataset_column)
     selected = providers.get_mission(chosen or "roman")
     # one line per file on stderr, even without -v
-    archive_logger = logging.getLogger("roman_explorer.archive")
+    archive_logger = logging.getLogger("opentelescope.archive")
     if archive_logger.getEffectiveLevel() > logging.INFO:
         archive_logger.setLevel(logging.INFO)
     # astroquery's progress bar goes to stdout: only on a terminal, so that the printed
@@ -365,7 +365,7 @@ def info(
     ],
 ) -> None:
     """Show the level, filter, detector, exposure time, center and size of a file."""
-    from roman_explorer.io import summary
+    from opentelescope.io import summary
 
     typer.echo(str(summary(file)))
 
@@ -391,8 +391,8 @@ def preview(
     ] = False,
 ) -> None:
     """Write a PNG preview of an image."""
-    from roman_explorer import viz
-    from roman_explorer.io import open_image
+    from opentelescope import viz
+    from opentelescope.io import open_image
 
     image = open_image(file)
     if axes:
@@ -425,7 +425,7 @@ def to_fits(
     ] = False,
 ) -> None:
     """Convert an image to FITS (SCI, ERR, DQ) with its WCS."""
-    from roman_explorer.convert import to_fits as convert
+    from opentelescope.convert import to_fits as convert
 
     typer.echo(str(convert(file, output, overwrite=overwrite)))
 
@@ -434,7 +434,7 @@ def to_fits(
 @_handle_errors
 def missions() -> None:
     """List the telescopes (missions) and whether each one is available yet."""
-    from roman_explorer import providers
+    from opentelescope import providers
 
     rows = [
         (m.name, "available" if m.available else "planned", m.archive, m.title, m.description)
@@ -447,19 +447,19 @@ def missions() -> None:
 
 
 def _table_mission(path: Path) -> str | None:
-    """The mission recorded by ``roman search -o`` in an ECSV table, if any."""
+    """The mission recorded by ``opentelescope search -o`` in an ECSV table, if any."""
     from astropy.table import Table
 
     try:
         meta = Table.read(path, format="ascii.ecsv").meta
     except Exception:
         return None  # _read_search_table reports the problem
-    value = meta.get("roman_explorer", {}).get("mission")
+    value = meta.get("opentelescope", {}).get("mission")
     return str(value) if value else None
 
 
 def _read_search_table(path: Path, dataset_column: str) -> Any:
-    """The table saved by ``roman search -o``; a bad file is an error (exit 1), not usage."""
+    """The table saved by ``opentelescope search -o``; a bad file exits 1, not 2 (usage)."""
     from astropy.table import Table
 
     try:
@@ -470,6 +470,7 @@ def _read_search_table(path: Path, dataset_column: str) -> Any:
         raise _error(f"cannot read {path} as an ECSV table ({type(exc).__name__}: {exc})") from None
     if dataset_column not in table.colnames:
         raise _error(
-            f"{path} has no {dataset_column!r} column: use a table written by 'roman search -o'"
+            f"{path} has no {dataset_column!r} column: "
+            "use a table written by 'opentelescope search -o'"
         )
     return table
