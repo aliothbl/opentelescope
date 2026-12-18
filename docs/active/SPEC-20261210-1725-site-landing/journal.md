@@ -2,9 +2,9 @@
 
 ## SNAPSHOT (overwrite — MUST fit in the first 60 lines of the file)
 
-**Last updated:** 2026-12-18 19:01
-**Where I am:** live at opentelescope.click; PR open
-**Next step:** activate the cost tag project; close the SPEC; merge; confirm the first deploy by GitHub Actions
+**Last updated:** 2026-12-18 19:10
+**Where I am:** live; published by GitHub Actions from main; PR #10 merged with the SPEC still active
+**Next step:** activate the cost tag project (Billing has not listed it yet); close the SPEC so docs/active is empty on main
 **Last decision:** —
 **Current blocker:** none
 **On resume, read:** this SPEC's main.md
@@ -63,3 +63,7 @@ Created from the owner's Portuguese draft SPEC (uploaded 2026-12-10 17:21, revie
 ## 2026-12-18 19:01 — [blocker] cost allocation tag project not listed by Billing yet (new tags can take up to 24 h): until it is activated the US$ 10 budget sees no cost
 
 ⎿ commit bbc4453+dirty · 2 files changed, 26 insertions(+), 6 deletions(-)
+
+## 2026-12-18 19:10 — [discovery] GitHub Actions deploy failed (Not authorized to perform sts:AssumeRoleWithWebIdentity): this repository uses immutable OIDC subjects, repo:aliothbl@14023930/opentelescope@1488940165:ref:refs/heads/main, and the role expected repo:aliothbl/opentelescope:... Role fixed; run 50378048096 attempt 2 published the site from main at 19:09 (last-modified 20:09:59 GMT)
+
+⎿ commit 2fe9dfd+dirty · 1 file changed, 6 insertions(+), 3 deletions(-)
